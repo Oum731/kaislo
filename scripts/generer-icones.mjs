@@ -41,10 +41,30 @@ const page = await navigateur.newPage();
 // La tuile : le carré vert du logo, découpé aux coins arrondis (le reste du fond blanc devient transparent)
 TUILE = (await page.evaluate(async (src) => {
   const im = new Image(); im.src = 'data:image/jpeg;base64,' + src; await im.decode();
-  const c = document.createElement('canvas'); c.width = 512; c.height = 512; const x = c.getContext('2d');
-  const [sx, sy, sw, sh, r] = [226, 81, 448, 432, 76];
-  x.beginPath(); x.roundRect(0, 0, 512, 512, r * 512 / sw); x.clip();
-  x.drawImage(im, sx, sy, sw, sh, 0, 0, 512, 512);
+  const T = 512, bord = 17, rayon = 112;
+  const c = document.createElement('canvas'); c.width = T; c.height = T; const x = c.getContext('2d');
+  // Le carré du logo : vert et filet jaune du logo (couleurs mesurées sur l'image), sans les reflets ni les arcs qui débordent
+  x.beginPath(); x.roundRect(0, 0, T, T, rayon); x.fillStyle = '#F5B014'; x.fill();
+  x.beginPath(); x.roundRect(bord, bord, T - 2 * bord, T - 2 * bord, rayon - bord); x.fillStyle = '#05561F'; x.fill();
+  // Le K du logo, tel que dessiné : le blanc de l'image est repris, le reste (vert, jaune) est écarté
+  const [kx, ky, kw, kh] = [318, 140, 300, 330];
+  const k = document.createElement('canvas'); k.width = kw; k.height = kh; const kc = k.getContext('2d'); kc.drawImage(im, kx, ky, kw, kh, 0, 0, kw, kh);
+  const d = kc.getImageData(0, 0, kw, kh); const px = d.data;
+  for (let i = 0; i < px.length; i += 4) { const m = Math.min(px[i], px[i + 1], px[i + 2]); px[i] = px[i + 1] = px[i + 2] = 255; px[i + 3] = Math.max(0, Math.min(255, Math.round((m - 150) * 255 / 90))); }
+  // Ne garder que la plus grande forme blanche (le K) : les petits restes d'arcs jaunes à reflets clairs disparaissent
+  const etiquette = new Int32Array(kw * kh); const tailles = [0]; let n = 0;
+  for (let s0 = 0; s0 < kw * kh; s0++) {
+    if (etiquette[s0] || px[s0 * 4 + 3] < 128) continue;
+    n++; let taille = 0; const pile = [s0]; etiquette[s0] = n;
+    while (pile.length) { const q = pile.pop(); taille++; const X = q % kw, Y = (q - X) / kw;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X2 = X + dx, Y2 = Y + dy; if (X2 < 0 || Y2 < 0 || X2 >= kw || Y2 >= kh) continue; const q2 = Y2 * kw + X2; if (!etiquette[q2] && px[q2 * 4 + 3] >= 128) { etiquette[q2] = n; pile.push(q2); } } }
+    tailles[n] = taille;
+  }
+  const grand = tailles.indexOf(Math.max(...tailles.slice(1)));
+  for (let q = 0; q < kw * kh; q++) if (etiquette[q] !== grand) px[q * 4 + 3] = 0;
+  kc.putImageData(d, 0, 0);
+  const ex = T / 450, ey = T / 435;
+  x.drawImage(k, (kx - 224) * ex, (ky - 79) * ey, kw * ex, kh * ey);
   return c.toDataURL('image/png').split(',')[1];
 }, SOURCE));
 // Le logo complet sans fond : le blanc relié aux bords de l'image devient transparent (le blanc du K, enfermé dans le carré, reste blanc)
