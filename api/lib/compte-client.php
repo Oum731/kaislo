@@ -184,3 +184,30 @@ function routeClientSupprimer(): never
     requete('DELETE FROM clients WHERE id = ?', [$c['id']]);
     repondre(['ok' => true]);
 }
+
+// ---------- Espace Kaislo : retrouver un client et supprimer son compte (code oublié) ----------
+// GET  /api/admin/clients?q=…          recherche par nom ou numéro (20 résultats au plus)
+// POST /api/admin/clients { id }       supprime le compte (le client en crée un nouveau) ; ses commandes restent chez les boutiques
+function routeAdminClients(): never
+{
+    adminConnecte();
+    $q = trim((string) ($_GET['q'] ?? ''));
+    if (mb_strlen($q) < 3) repondre(['ok' => true, 'clients' => []]);
+    $chiffres = ltrim((string) preg_replace('/\D+/', '', $q), '0'); // 0661… et +212661… se retrouvent par 661…
+    $l = requete('SELECT c.id, c.nom, c.telephone, c.pays, c.cree_le, c.derniere_le, (SELECT COUNT(*) FROM commandes_en_ligne o WHERE o.client_id = c.id) AS commandes
+        FROM clients c WHERE c.nom LIKE ? OR (? <> \'\' AND c.cle_telephone LIKE ?) ORDER BY c.cree_le DESC LIMIT 20', ['%' . $q . '%', $chiffres, '%' . $chiffres . '%'])->fetchAll();
+    repondre(['ok' => true, 'clients' => array_map(fn ($c) => ['id' => $c['id'], 'nom' => $c['nom'], 'telephone' => $c['telephone'], 'pays' => $c['pays'], 'creeLe' => $c['cree_le'], 'derniereLe' => $c['derniere_le'], 'commandes' => (int) $c['commandes']], $l)]);
+}
+
+function routeAdminClientSupprimer(): never
+{
+    $admin = adminConnecte();
+    $e = entree();
+    $c = requete('SELECT id FROM clients WHERE id = ?', [(string) ($e['id'] ?? '')])->fetch();
+    if (!$c) throw new ErreurApi('Compte introuvable', 404);
+    requete('UPDATE commandes_en_ligne SET client_id = NULL WHERE client_id = ?', [$c['id']]);
+    requete('DELETE FROM jetons_client WHERE client_id = ?', [$c['id']]);
+    requete('DELETE FROM clients WHERE id = ?', [$c['id']]);
+    journaliser('amorac', null, 'client-supprime', ['par' => $admin['nom']]);
+    repondre(['ok' => true]);
+}
