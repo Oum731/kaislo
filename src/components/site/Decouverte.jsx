@@ -11,6 +11,7 @@ import { appelApi } from '@/lib/api';
 import { chemin } from '@/config';
 import { formatPrix } from '@/lib/utils/format';
 import { PAYS } from '@/lib/donnees/modeles';
+import { NoteMoyenne } from '@/components/site/NoteMoyenne';
 import { trouverPays, choisirPays } from '@/lib/pays-visiteur';
 import { CATEGORIES_ANNUAIRE, categorieAnnuaire } from '@/lib/donnees/boutique';
 import { tr, tt, localeIntl } from '@/lib/i18n';
@@ -51,6 +52,7 @@ function CarteBoutique({ b, ouvrir }) {
         <div className="annuaire-identite">
           <b>{b.nom}</b>
           <span className="petit muet">{[distance(b.distanceKm), lieu].filter(Boolean).join(' · ')}</span>
+          {b.note && <NoteMoyenne note={b.note} />}
         </div>
       </div>
       <div className="annuaire-exemples">

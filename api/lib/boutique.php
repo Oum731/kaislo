@@ -261,6 +261,7 @@ function versCommandeLigne(array $c): array
         'livreur' => !empty($c['livreur_id']) ? ['id' => $c['livreur_id'], 'nom' => (string) $c['livreur_nom'], 'telephone' => (string) (requete(estLivreurIndependant($c['livreur_id']) ? 'SELECT telephone FROM livreurs_pool WHERE id = ?' : 'SELECT telephone FROM livreurs WHERE id = ?', [$c['livreur_id']])->fetch()['telephone'] ?? '')] : null,
         'paiement' => ($c['paiement'] ?? '') === 'en_ligne' ? ['mode' => 'en_ligne', 'statut' => $c['paiement_statut']] : ['mode' => 'livraison', 'statut' => null],
         'independant' => estLivreurIndependant($c['livreur_id'] ?? null),
+        'evaluation' => evaluationDeCommande($c['id']),
         'offre' => !empty($c['offre_le']) && empty($c['livreur_id']) ? ['prix' => (float) $c['offre_prix'], 'expireLe' => date('c', strtotime((string) $c['offre_le']) + OFFRE_DUREE_SECONDES)] : null,
         'lienCourse' => !empty($c['course_cle']) ? lienCourse((string) $c['course_cle']) : null,
         'position' => $c['statut'] === 'en_route' && optionLivraison('carte') ? positionCourse($c['id']) : null,
@@ -424,7 +425,7 @@ function donneesBoutiquePublique(array $b, array $c, bool $gros = false): array
         'slug' => $b['slug'], 'nom' => $c['nom'], 'type' => $c['type'], 'ville' => $c['ville'], 'quartier' => $c['quartier'] ?? '', 'devise' => $c['devise'], 'pays' => $c['pays'],
         'description' => $b['description'], 'livraison' => $b['livraison'], 'whatsapp' => $b['whatsapp_cle'], 'chat' => empty($b['chat_off']), 'logo' => logoBoutique($c['id']),
         'categories' => array_values(array_filter($categories, fn ($x) => isset($utilisees[$x['id']]))), 'produits' => $produits,
-    ] + ($gros ? ['gros' => true] : []) + (livraisonActive() && !$gros ? ['commande' => reglagesCommande($b)] : []);
+    ] + ($gros ? ['gros' => true] : []) + (livraisonActive() && !$gros ? ['commande' => reglagesCommande($b), 'note' => noteBoutique($c['id'])] : []);
 }
 
 // GET /api/public/boutiques : annuaire pour les clients (sans numéro WhatsApp : il n'apparaît que sur la page de la boutique)
@@ -463,6 +464,7 @@ function routeBoutiquesAnnuaire(): never
         $liste[] = [
             'slug' => $c['slug'], 'nom' => $c['nom'], 'type' => $c['type'], 'pays' => $c['pays'], 'ville' => $c['ville'], 'quartier' => $c['quartier'] ?? '',
             'devise' => $c['devise'], 'description' => (string) $c['description'], 'nbArticles' => count($articles), 'exemples' => $exemples, 'logo' => logoBoutique($c['id']),
+            'note' => noteBoutique($c['id']),
             'distanceKm' => $km === null ? null : round($km, 1), // distance arrondie : la position exacte de la boutique n'est jamais envoyée
         ];
     }
@@ -640,5 +642,7 @@ function routeCommandeSuivi(): never
         'code' => $l['statut'] === 'en_route' && !empty($l['code_livraison']) ? (string) $l['code_livraison'] : null,
         'position' => $l['statut'] === 'en_route' && optionLivraison('carte') ? positionCourse($l['id']) : null,
         'paiement' => ($l['paiement'] ?? '') === 'en_ligne' ? ['mode' => 'en_ligne', 'statut' => $l['paiement_statut']] : ['mode' => 'livraison', 'statut' => null],
+        'aLivreur' => !empty($l['livreur_id']),
+        'evaluation' => evaluationDeCommande($l['id']),
     ], 'clePublique' => (function () { try { return cleVapid()['publique']; } catch (Throwable) { return null; } })()]);
 }

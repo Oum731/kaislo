@@ -8,7 +8,7 @@
 // ET écrire l'ALTER TABLE correspondant dans migrer() (bases déjà installées).
 // ------------------------------------------------------------
 
-const VERSION_BASE = 40;
+const VERSION_BASE = 41;
 
 // Types « neutres », traduits pour MySQL ou SQLite
 //   ID : identifiant texte · TEXTE : texte court · LONG : texte long (JSON) · ENTIER · MONTANT · DATE (texte ISO)
@@ -299,6 +299,11 @@ const STRUCTURE = [
     'positions_course' => [
         'colonnes' => ['commande_id' => 'ID', 'lat' => 'DOUBLE', 'lng' => 'DOUBLE', 'precision_m' => 'ENTIER', 'maj_le' => 'DATE'],
         'cle' => ['commande_id'], 'uniques' => [], 'index' => [],
+    ],
+    // Notes des clients après la livraison : une par commande (boutique, et livreur s'il y en a un)
+    'evaluations' => [
+        'colonnes' => ['commande_id' => 'ID', 'commerce_id' => 'ID', 'livreur_id' => 'ID', 'note_boutique' => 'ENTIER', 'texte_boutique' => 'TEXTE', 'note_livreur' => 'ENTIER', 'cree_le' => 'DATE', 'modifie_le' => 'DATE'],
+        'cle' => ['commande_id'], 'uniques' => [], 'index' => [['commerce_id'], ['livreur_id']],
     ],
     // Livreurs indépendants Kaislo (lot L5) : inscrits publiquement, validés par l'équipe, accès par lien secret
     'livreurs_pool' => [

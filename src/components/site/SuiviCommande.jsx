@@ -10,6 +10,51 @@ import { formatPrix } from '@/lib/utils/format';
 import { etapesCommande } from '@/lib/commandes-client';
 import { activerPushSuivi, etatPush, iosNonInstalle } from '@/lib/push-client';
 import { tr, langueActive } from '@/lib/i18n';
+import { ChoixEtoiles } from '@/components/site/NoteMoyenne';
+import { ZoneMessage } from '@/components/ui';
+
+// Noter la boutique (et le livreur) une fois la commande livrée ou retirée : une note par commande, modifiable 48 heures
+function Etoiles({ n }) {
+  return <p style={{ fontSize: 22, color: 'var(--safran)' }} aria-label={n + ' / 5'}>{'★'.repeat(n)}<span className="muet">{'★'.repeat(5 - n)}</span></p>;
+}
+
+function BlocNote({ c, cle, surMaj }) {
+  const ev = c.evaluation;
+  const [note, setNote] = useState(ev?.boutique.note || 0);
+  const [texte, setTexte] = useState(ev?.boutique.texte || '');
+  const [noteLivreur, setNoteLivreur] = useState(ev?.livreur?.note || 0);
+  const [occupe, setOccupe] = useState(false);
+  const [message, setMessage] = useState('');
+  const verrouille = ev && !ev.modifiable;
+  const envoyer = async () => {
+    setOccupe(true);
+    setMessage('');
+    try {
+      const r = await appelApi('POST', '/public/commande-suivi/evaluer', { cle, boutique: { note, texte }, ...(c.aLivreur && noteLivreur ? { livreur: { note: noteLivreur } } : {}) });
+      surMaj(r.evaluation);
+      setMessage(tr('Merci pour votre note !'));
+    } catch (e) { setMessage(e.horsLigne ? tr('Pas de connexion internet : réessayez dans un instant.') : e.message); }
+    setOccupe(false);
+  };
+  return (
+    <div className="carte pile">
+      <b>{ev ? tr('Votre note') : tr('Comment s’est passée votre commande ?')}</b>
+      <p className="petit muet">{tr('La boutique : {0}', [c.boutique])}</p>
+      {verrouille ? <Etoiles n={note} /> : <ChoixEtoiles valeur={note} surChanger={setNote} libelle={tr('Note de la boutique')} />}
+      {c.aLivreur && (
+        <>
+          <p className="petit muet">{tr('Le livreur : {0}', [c.livreur || ''])}</p>
+          {verrouille ? <Etoiles n={noteLivreur} /> : <ChoixEtoiles valeur={noteLivreur} surChanger={setNoteLivreur} libelle={tr('Note du livreur')} />}
+        </>
+      )}
+      {!verrouille && <ZoneMessage valeur={texte} surChanger={setTexte} placeholder={tr('Un commentaire pour la boutique (facultatif)')} maxLength={500} lignes={2} />}
+      {!verrouille && <button className="btn" disabled={occupe || !note} onClick={envoyer}>{ev ? tr('Modifier ma note') : tr('Envoyer ma note')}</button>}
+      {verrouille && <p className="tres-petit muet">{tr('Cette note ne peut plus être modifiée.')}</p>}
+      {message && <p className="petit">{message}</p>}
+      {!verrouille && <p className="tres-petit muet">{tr('Votre commentaire n’est lu que par la boutique. La moyenne des notes est visible de tous.')}</p>}
+    </div>
+  );
+}
 
 export default function SuiviCommande({ cle, surFermer }) {
   const [c, setC] = useState(null);
@@ -100,6 +145,7 @@ export default function SuiviCommande({ cle, surFermer }) {
               <div className="ligne" style={{ justifyContent: 'space-between' }}><b>{tr('Total :').replace(/\s*:$/, '')}</b><b>{formatPrix(c.total, c.devise)}</b></div>
               <p className="petit muet">{tr('Vous payez {0} directement, à la {1} ou comme convenu avec le vendeur.', [c.boutique, c.mode === 'retrait' ? tr('remise') : tr('livraison')])}</p>
             </div>
+            {c.statut === 'livree' && <BlocNote c={c} cle={cle} surMaj={(evaluation) => setC((x) => ({ ...x, evaluation }))} />}
             {c.whatsapp && <a className="btn secondaire bloc" target="_blank" rel="noreferrer" href={'https://wa.me/' + c.whatsapp + '?text=' + encodeURIComponent(tr('Bonjour, à propos de ma commande n° {0}', [c.numero]))}>{tr('Écrire à la boutique sur WhatsApp')}</a>}
             {!fini && <p className="tres-petit muet">{tr('Cette page se met à jour toute seule.')}</p>}
           </>
