@@ -68,6 +68,7 @@ require __DIR__ . '/lib/livreurs-independants.php';
 require __DIR__ . '/lib/evaluations.php';
 require __DIR__ . '/lib/commissions.php';
 require __DIR__ . '/lib/compte-client.php';
+require __DIR__ . '/lib/decouvrir.php';
 require __DIR__ . '/lib/paiement-ligne.php';
 
 ini_set('display_errors', '0'); // jamais de détail technique affiché au visiteur
@@ -82,7 +83,7 @@ $chemin = '/' . trim((string) preg_replace('#^.*?/api(?=/|$)#', '', $chemin), '/
 $methode = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($methode === 'HEAD') $methode = 'GET'; // les aperçus de liens (WhatsApp, réseaux sociaux) testent souvent avec HEAD : même réponse que GET, sans le corps (le serveur le retire)
 // Pages réécrites par .htaccess (/boutique/nom/, /sitemap-boutiques.xml) : l'adresse demandée reste celle du visiteur, la page est choisie ici
-$chemin = ['boutique' => '/page-boutique', 'plan-boutiques' => '/plan-boutiques'][(string) ($_GET['kaislo-page'] ?? '')] ?? $chemin;
+$chemin = ['boutique' => '/page-boutique', 'plan-boutiques' => '/plan-boutiques', 'decouvrir' => '/page-decouvrir', 'plan-decouvrir' => '/plan-decouvrir'][(string) ($_GET['kaislo-page'] ?? '')] ?? $chemin;
 
 try {
     $route = "$methode $chemin";
@@ -143,6 +144,8 @@ try {
         'GET /public/boutique' => routeBoutiquePublique(),
         'GET /page-boutique' => routePageBoutique(),
         'GET /plan-boutiques' => routePlanBoutiques(),
+        'GET /page-decouvrir' => routePageDecouvrir(),
+        'GET /plan-decouvrir' => routePlanDecouvrir(),
         'GET /public/chat' => routeChatPublicLire(),
         'POST /public/chat' => routeChatPublicEcrire(),
         'GET /chats' => routeChatsListe(),
@@ -293,6 +296,7 @@ function routeInscription(): never
     $pays = strtoupper((string) ($commerce['pays'] ?? ''));
     if (!isset(PAYS[$pays])) throw new ErreurApi('Pays non pris en charge');
     $ville = texte($commerce, 'ville', 'la ville', true, 120, 'lieu');
+    controlerVillePays($ville, $pays); // pas « Abidjan » pour le Maroc
     $quartier = texte($commerce, 'quartier', 'le quartier', true, 120, 'lieu');
     // Numéros obligatoires, au format international du pays, uniques dans tout Kaislo
     $numCommerce = telephoneValide(texte($commerce, 'telephone', 'le téléphone du commerce', true, 40), $pays, 'téléphone du commerce');

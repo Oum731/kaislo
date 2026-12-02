@@ -435,6 +435,7 @@ function routeCommercialInscription(): never
         throw new ErreurApi('Ce numéro a déjà un compte commercial : connectez-vous, ou attendez la validation de l’équipe.', 409);
     }
     $ville = texte($e, 'ville', 'votre ville', true, 80, 'lieu');
+    controlerVillePays($ville, $pays);
     $quartier = texte($e, 'quartier', 'votre quartier', true, 80, 'lieu');
     $email = trim((string) ($e['email'] ?? ''));
     if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) throw new ErreurApi('Adresse e-mail invalide');
