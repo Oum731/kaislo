@@ -8,7 +8,7 @@
 // ET écrire l'ALTER TABLE correspondant dans migrer() (bases déjà installées).
 // ------------------------------------------------------------
 
-const VERSION_BASE = 43;
+const VERSION_BASE = 44;
 
 // Types « neutres », traduits pour MySQL ou SQLite
 //   ID : identifiant texte · TEXTE : texte court · LONG : texte long (JSON) · ENTIER · MONTANT · DATE (texte ISO)
@@ -289,6 +289,7 @@ const STRUCTURE = [
             'client_id' => 'ID', // compte client qui a passé la commande (connecté ou rattachée par sa clé de suivi)
             'origine' => 'VARCHAR(10)', 'commission_plateforme' => 'MONTANT', 'commission_taux' => 'MONTANT', 'commission_plateforme_le' => 'DATE', // commission Kaislo sur la commande (modèle « commission »)
             'offre_le' => 'DATE', 'offre_prix' => 'MONTANT', 'gain_livreur' => 'MONTANT', 'commission_livraison' => 'MONTANT', 'commission_reglee_le' => 'DATE', // lot L5 : course proposée aux livreurs Kaislo (prix), gain net du livreur et commission Kaislo à la livraison
+            'remise' => 'MONTANT', 'coupon_code' => 'VARCHAR(20)', // code promo appliqué (remise déjà déduite du total)
             'mode' => 'VARCHAR(10)', 'frais' => 'MONTANT', 'suivi_cle' => 'VARCHAR(24)', // commande dans Kaislo (lot L1) : retrait ou livraison, frais de livraison, clé de suivi du client
         ],
         'cle' => ['id'], 'uniques' => [['commerce_id', 'numero']], 'index' => [['commerce_id', 'cree_le']],
@@ -316,6 +317,11 @@ const STRUCTURE = [
     'commissions_reglees' => [
         'colonnes' => ['commerce_id' => 'ID', 'mois' => 'VARCHAR(7)', 'montant' => 'MONTANT', 'regle_le' => 'DATE', 'par' => 'TEXTE'],
         'cle' => ['commerce_id', 'mois'], 'uniques' => [], 'index' => [],
+    ],
+    // Codes promo des boutiques : pourcentage ou montant, minimum de commande, date de fin, nombre d'utilisations
+    'coupons' => [
+        'colonnes' => ['id' => 'ID', 'commerce_id' => 'ID', 'code' => 'VARCHAR(20)', 'type' => 'VARCHAR(12)', 'valeur' => 'MONTANT', 'minimum' => 'MONTANT', 'expire_le' => 'VARCHAR(10)', 'max_utilisations' => 'ENTIER', 'utilisations' => 'ENTIER', 'actif' => 'ENTIER', 'cree_le' => 'DATE'],
+        'cle' => ['id'], 'uniques' => [['commerce_id', 'code']], 'index' => [],
     ],
     // Notes des clients après la livraison : une par commande (boutique, et livreur s'il y en a un)
     'evaluations' => [
@@ -448,6 +454,13 @@ function migrer(PDO $pdo, string $driver): void
     // Bases en version 1 à 17 : confirmation « outil de gestion » pour la restauration
     if ($version >= 1 && $version < 18) {
         $essayer('ALTER TABLE commerces ADD COLUMN avis_restauration_le VARCHAR(30) NULL');
+    }
+
+    // Bases en version 1 à 43 : codes promo (table « coupons » créée plus haut) et remise sur les commandes
+    if ($version >= 1 && $version < 44) {
+        $montant = $driver !== 'sqlite' ? 'DECIMAL(14,2)' : 'REAL';
+        $essayer("ALTER TABLE commandes_en_ligne ADD COLUMN remise $montant NULL");
+        $essayer('ALTER TABLE commandes_en_ligne ADD COLUMN coupon_code VARCHAR(20) NULL');
     }
 
     // Bases en version 1 à 42 : comptes clients

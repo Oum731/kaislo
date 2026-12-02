@@ -69,6 +69,7 @@ require __DIR__ . '/lib/evaluations.php';
 require __DIR__ . '/lib/commissions.php';
 require __DIR__ . '/lib/compte-client.php';
 require __DIR__ . '/lib/decouvrir.php';
+require __DIR__ . '/lib/coupons.php';
 require __DIR__ . '/lib/paiement-ligne.php';
 
 ini_set('display_errors', '0'); // jamais de détail technique affiché au visiteur
@@ -118,6 +119,8 @@ try {
         'POST /contact' => routeContact(),
         'GET /parrainage' => routeParrainage(),
         'GET /livraison/etat' => routeLivraisonEtat(),
+        'GET /coupons' => routeCouponsLire(),
+        'POST /coupons' => routeCouponsEcrire(),
         'GET /boutique' => routeBoutiqueLire(),
         'POST /boutique' => routeBoutiqueEnregistrer(),
         'GET /commandes-en-ligne' => routeCommandesEnLigneLire(),
@@ -156,6 +159,7 @@ try {
         'POST /public/boutiques' => routeBoutiquesAnnuaire(), // même liste ; la position du visiteur voyage dans le corps (pas dans l'adresse, donc pas dans les journaux du serveur)
         'GET /public/boutique-image' => routeBoutiqueImage(),
         'POST /public/commande' => routeCommandePublique(),
+        'GET /public/coupon' => routeCouponVerifier(),
         'GET /public/commande-suivi' => routeCommandeSuivi(),
         'GET /public/course' => routeCourseLire(),
         'POST /public/course/statut' => routeCourseStatut(),
