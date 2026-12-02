@@ -46,6 +46,7 @@ function routeLivreurInscription(): never
     $pays = codePaysValide($e['pays'] ?? null) ?? throw new ErreurApi('Choisissez votre pays');
     $nom = texte($e, 'nom', 'votre nom', true, 60, 'personne');
     $ville = texte($e, 'ville', 'votre ville', true, 80, 'lieu');
+    controlerVillePays($ville, $pays);
     $tel = telephoneValide(texte($e, 'telephone', 'votre numéro', true, 40), $pays, 'votre numéro');
     $vehicule = in_array($e['vehicule'] ?? '', VEHICULES_LIVREUR, true) ? $e['vehicule'] : throw new ErreurApi('Choisissez votre moyen de transport');
     if (noterEchec($cleIp, 10)) throw new ErreurApi('Trop de demandes depuis cet appareil : réessayez plus tard.', 429);

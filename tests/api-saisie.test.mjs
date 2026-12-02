@@ -52,3 +52,13 @@ test('un nom sans lettres est refusé ; un nom de commerce déjà soigné reste 
   assert.equal(r.statut, 201, JSON.stringify(r));
   assert.equal((r.commerce || (await api('GET', '/commerce', null, r.jeton)).commerce).nom, 'iPhone Store');
 });
+
+test('la ville doit être du pays choisi : Abidjan avec le Maroc est refusé, une petite ville inconnue passe', async () => {
+  const faux = await inscrire({ nom: 'Boutique Ville', telephone: '0661482741', ville: 'Abidjan' }, { nom: 'Hassan', telephone: '0661482742' });
+  assert.equal(faux.statut, 400, JSON.stringify(faux));
+  assert.match(faux.erreur, /ville de Côte d’Ivoire.*Maroc/);
+  const inconnue = await inscrire({ nom: 'Boutique Village', telephone: '0661482743', ville: 'Ouled Teima' }, { nom: 'Karim', telephone: '0661482744' });
+  assert.equal(inconnue.statut, 201, JSON.stringify(inconnue));
+  const ci = await inscrire({ nom: 'Chez Awa', telephone: '0712340088', pays: 'CI', ville: 'abidjan' }, { nom: 'Awa', telephone: '0712340089' });
+  assert.equal(ci.statut, 201, JSON.stringify(ci));
+});

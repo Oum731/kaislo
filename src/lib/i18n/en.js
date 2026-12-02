@@ -2729,4 +2729,5 @@ export const EN = {
   "Les plats de cette catégorie arrivent sur l’écran Cuisine, dans l’onglet correspondant.": "Dishes in this category arrive on the Kitchen screen, under the matching tab.",
   "En ligne n° {0}": "Online no. {0}",
   "à emporter": "takeaway",
+  "« {0} » est une ville de {1}, alors que le pays choisi est {2} : changez le pays ou la ville.": "“{0}” is a city in {1}, but the country chosen is {2}: change the country or the city.",
 };

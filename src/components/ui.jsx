@@ -9,6 +9,7 @@ import { normaliserTelephone, exempleTelephone, indicatifPays } from '@/lib/donn
 import { tr, LANGUES } from '@/lib/i18n';
 import { DONNEES_PAYS } from '@/lib/donnees/liste-pays';
 import { nomPropreSiUniforme } from '@/lib/donnees/saisie';
+import { messageVillePays } from '@/lib/ville-pays';
 
 // Dessins des icônes (style "Lucide", trait de 2 px)
 const DESSINS = {
@@ -312,6 +313,7 @@ export function ChampTelephone({ libelle, valeur, surChanger, pays, aide, autoFo
 // Ville : liste déroulante des villes du pays, et saisie libre quand la ville n'y est pas (majuscules corrigées à la sortie du champ)
 export function ChampVille({ libelle, valeur, surChanger, pays, placeholder }) {
   const villes = DONNEES_PAYS.find((p) => p.id === pays)?.villes || [];
+  const incoherence = messageVillePays(valeur, pays);
   const v = String(valeur || '');
   const [autre, setAutre] = useState(!!v && !villes.includes(v));
   useEffect(() => { if (v && !villes.includes(v)) setAutre(true); }, [v, pays]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -319,7 +321,7 @@ export function ChampVille({ libelle, valeur, surChanger, pays, placeholder }) {
     <input value={v} onChange={(e) => surChanger(e.target.value)} onBlur={(e) => surChanger(nomPropreSiUniforme(e.target.value))}
       placeholder={placeholder || tr('Écrivez le nom de votre ville')} autoComplete="address-level2" maxLength={80} />
   );
-  if (!villes.length) return <label className="champ"><span>{libelle}</span>{libre}</label>;
+  if (!villes.length) return <label className="champ"><span>{libelle}</span>{libre}{incoherence && <span className="alerte petit">{incoherence}</span>}</label>;
   return (
     <label className="champ">
       <span>{libelle}</span>
@@ -329,6 +331,7 @@ export function ChampVille({ libelle, valeur, surChanger, pays, placeholder }) {
         <option value="__autre">{tr('Autre ville…')}</option>
       </select>
       {autre && libre}
+      {incoherence && <span className="alerte petit" role="alert">{incoherence}</span>}
     </label>
   );
 }

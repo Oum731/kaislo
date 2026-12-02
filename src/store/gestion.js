@@ -12,6 +12,7 @@ import { appelApi } from '@/lib/api.js';
 import { cleTelephone, COULEURS } from '@/lib/donnees/modeles.js';
 import { normaliserTelephone } from '@/lib/donnees/telephone.js';
 import { nomPropre, nomPropreSiUniforme, nomAvecLettres } from '@/lib/donnees/saisie.js';
+import { messageVillePays } from '@/lib/ville-pays';
 import { supprimerImage } from '@/lib/donnees/images.js';
 import { postesDe, postePlein, vendeursDuPoste } from '@/lib/donnees/postes.js';
 import { VENDEURS_PAR_POSTE } from '@/lib/donnees/tarifs.js';
@@ -357,6 +358,8 @@ export const trancheGestion = (set, get) => ({
   // ---------- Commerce ----------
   enregistrerInfosCommerce(b) {
     if (!b.nom.trim()) return tr('Le nom du commerce est obligatoire');
+    const incoherence = messageVillePays(b.ville, get().d.commerce.pays);
+    if (incoherence) return incoherence;
     const d = get().majDonnees((d) => ({
       commerce: {
         ...d.commerce,

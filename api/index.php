@@ -293,6 +293,7 @@ function routeInscription(): never
     $pays = strtoupper((string) ($commerce['pays'] ?? ''));
     if (!isset(PAYS[$pays])) throw new ErreurApi('Pays non pris en charge');
     $ville = texte($commerce, 'ville', 'la ville', true, 120, 'lieu');
+    controlerVillePays($ville, $pays); // pas « Abidjan » pour le Maroc
     $quartier = texte($commerce, 'quartier', 'le quartier', true, 120, 'lieu');
     // Numéros obligatoires, au format international du pays, uniques dans tout Kaislo
     $numCommerce = telephoneValide(texte($commerce, 'telephone', 'le téléphone du commerce', true, 40), $pays, 'téléphone du commerce');

@@ -67,3 +67,29 @@ function majusculesPhrases(string $texte): string
     $t = trim((string) preg_replace('/\n{3,}/', "\n\n", (string) preg_replace('/[ \t]+\n/', "\n", str_replace(["\r\n", "\r"], "\n", $texte))));
     return (string) preg_replace_callback('/(^|[.!?…]\s+|\n)(\p{Ll})/u', fn ($m) => $m[1] . mb_strtoupper($m[2]), $t);
 }
+
+/** Nom de ville comparable : sans accents ni majuscules, tirets et apostrophes comme des espaces. Même règle que normaliserVille() de src/lib/donnees/saisie.js. */
+function normaliserVille(string $v): string
+{
+    $v = explode(',', $v)[0];
+    $v = strtr(mb_strtolower($v), ['à' => 'a', 'á' => 'a', 'â' => 'a', 'ä' => 'a', 'ã' => 'a', 'å' => 'a', 'ç' => 'c', 'è' => 'e', 'é' => 'e', 'ê' => 'e', 'ë' => 'e', 'ì' => 'i', 'í' => 'i', 'î' => 'i', 'ï' => 'i',
+        'ñ' => 'n', 'ò' => 'o', 'ó' => 'o', 'ô' => 'o', 'ö' => 'o', 'õ' => 'o', 'ù' => 'u', 'ú' => 'u', 'û' => 'u', 'ü' => 'u', 'ý' => 'y', 'ÿ' => 'y', 'œ' => 'oe', 'æ' => 'ae']);
+    return trim((string) preg_replace('/\s+/u', ' ', (string) preg_replace('/[-’\'._]+/u', ' ', $v)));
+}
+
+/** Refuse une ville connue d'un AUTRE pays que celui choisi (« Abidjan » avec le pays Maroc). Ville inconnue ou connue du pays choisi : acceptée. */
+function controlerVillePays(string $ville, string $paysId): void
+{
+    $v = normaliserVille($ville);
+    if (mb_strlen($v) < 3) return;
+    $choisi = null;
+    foreach (LISTE_PAYS as $p) if ($p['id'] === $paysId) $choisi = $p;
+    if (!$choisi) return;
+    foreach ($choisi['villes'] ?? [] as $x) if (normaliserVille($x) === $v) return;
+    foreach (LISTE_PAYS as $p) {
+        if ($p['id'] === $paysId) continue;
+        foreach ($p['villes'] ?? [] as $x) {
+            if (normaliserVille($x) === $v) throw new ErreurApi('« ' . trim(explode(',', $ville)[0]) . ' » est une ville de ' . $p['nom'] . ', alors que le pays choisi est ' . $choisi['nom'] . ' : changez le pays ou la ville.');
+        }
+    }
+}
