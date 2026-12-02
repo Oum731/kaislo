@@ -1,0 +1,39 @@
+# Kaislo
+
+> Kaislo aide les commerçants d'Afrique, du Maghreb et d'Europe à tenir leur caisse et leur stock (même sans internet), et aide les clients à trouver les boutiques, les produits et les plats près de chez eux. Édité par Amorac SARL AU, Casablanca, Maroc. Chaque boutique est tenue par un commerçant indépendant ; Kaislo n'encaisse pas l'argent des clients.
+
+Langues : français (par défaut), anglais (/en/), arabe pour le parcours client (/ar/).
+
+## Pour les clients
+
+- [Accueil : boutiques et produits près de chez vous](https://kaislo.com/): classement par proximité, recherche d'un produit ou d'un plat, commande en retrait ou en livraison.
+- [Version Markdown de l'accueil](https://kaislo.com/accueil.md): le même contenu, sans mise en page.
+- [Découvrir au Maroc](https://kaislo.com/decouvrir/ma/): boutiques et produits par ville (pages ajoutées quand des boutiques publient des articles).
+
+## Pour les commerçants
+
+- [Présentation pour les vendeurs](https://kaislo.com/vendeurs/): caisse, stock, crédit des clients, boutique en ligne, livraison.
+- [Tarifs](https://kaislo.com/tarifs/): abonnement ou commission selon le métier.
+- [Guides gratuits](https://kaislo.com/guides/): gérer le stock, la marge, le crédit, un restaurant, une épicerie.
+- [Tutoriels](https://kaislo.com/tutoriels/)
+- [Livreurs indépendants](https://kaislo.com/livreurs/)
+
+## Société et informations légales
+
+- [À propos](https://kaislo.com/a-propos/)
+- [Contact](https://kaislo.com/contact/): contact@kaislo.com, WhatsApp +212 649 31 84 08
+- [Mentions légales](https://kaislo.com/mentions-legales/)
+- [Confidentialité](https://kaislo.com/confidentialite/)
+- [Conditions d'utilisation](https://kaislo.com/conditions-utilisation/)
+- [Sécurité](https://kaislo.com/securite/)
+
+## Pour les agents
+
+- [Serveur MCP (lecture seule)](https://kaislo.com/api/mcp): recherche de boutiques et de produits, informations sur Kaislo.
+- [Carte du serveur MCP](https://kaislo.com/.well-known/mcp/server-card.json)
+- [Plan du site](https://kaislo.com/sitemap.xml) et [plan des pages Découvrir](https://kaislo.com/sitemap-decouvrir.xml)
+
+## Optional
+
+- [English version](https://kaislo.com/en/)
+- [Version arabe](https://kaislo.com/ar/)

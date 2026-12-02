@@ -1,0 +1,100 @@
+{
+    "$schema": "https://static.modelcontextprotocol.io/schemas/mcp-server-card/v1.json",
+    "version": "1.0",
+    "protocolVersion": "2025-06-18",
+    "serverInfo": {
+        "name": "kaislo",
+        "title": "Kaislo",
+        "version": "1.0.0"
+    },
+    "description": "Boutiques, produits et plats publiés sur Kaislo, par pays et par ville (lecture seule, données publiques). Kaislo est édité par Amorac SARL AU, Casablanca, Maroc.",
+    "iconUrl": "https://kaislo.com/icons/icone-512.png",
+    "documentationUrl": "https://kaislo.com/llms.txt",
+    "transport": {
+        "type": "streamable-http",
+        "endpoint": "https://kaislo.com/api/mcp"
+    },
+    "capabilities": {
+        "tools": {
+            "listChanged": false
+        }
+    },
+    "authentication": {
+        "required": false
+    },
+    "tools": [
+        {
+            "name": "rechercher_boutiques",
+            "title": "Rechercher des boutiques",
+            "description": "Liste les boutiques publiées sur Kaislo (nom, type de commerce, quartier, nombre d’articles) pour un pays et, si voulu, une ville.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "pays": {
+                        "type": "string",
+                        "description": "Code pays à 2 lettres (MA, CI, SN, FR…). Par défaut : MA."
+                    },
+                    "ville": {
+                        "type": "string",
+                        "description": "Nom de la ville (ex : Casablanca). Facultatif."
+                    }
+                },
+                "additionalProperties": false
+            },
+            "annotations": {
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false
+            }
+        },
+        {
+            "name": "rechercher_produits",
+            "title": "Rechercher un produit ou un plat",
+            "description": "Cherche un produit, un plat ou une marque dans les boutiques publiées : renvoie, par ville, les boutiques qui le vendent et leurs prix.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "produit": {
+                        "type": "string",
+                        "description": "Texte à chercher (ex : poulet braisé)."
+                    },
+                    "pays": {
+                        "type": "string",
+                        "description": "Code pays à 2 lettres (MA, CI, SN, FR…). Par défaut : MA."
+                    },
+                    "ville": {
+                        "type": "string",
+                        "description": "Nom de la ville (ex : Casablanca). Facultatif."
+                    }
+                },
+                "required": [
+                    "produit"
+                ],
+                "additionalProperties": false
+            },
+            "annotations": {
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false
+            }
+        },
+        {
+            "name": "infos_kaislo",
+            "title": "Informations sur Kaislo",
+            "description": "Ce qu’est Kaislo, qui l’édite, comment le contacter et où trouver les pages principales.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+            },
+            "annotations": {
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false
+            }
+        }
+    ]
+}
