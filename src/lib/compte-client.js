@@ -1,0 +1,83 @@
+// ------------------------------------------------------------
+// COMPTE CLIENT (site public, derrière « LivraisonActive ») : numéro + code à 6 chiffres.
+// Le jeton de connexion reste dans cet appareil ; le profil (nom, adresses, boutiques favorites) vit sur le serveur.
+// ------------------------------------------------------------
+import { useEffect, useState } from 'react';
+import { appelApi } from '@/lib/api';
+
+const CLE = 'kaislo-compte-client';
+const EVENEMENT = 'kaislo-compte-client';
+
+export function lireCompte() {
+  try { const c = JSON.parse(localStorage.getItem(CLE)); return c && c.jeton ? c : null; } catch { return null; }
+}
+
+function ecrireCompte(c) {
+  try { if (c) localStorage.setItem(CLE, JSON.stringify(c)); else localStorage.removeItem(CLE); } catch { /* stockage bloqué : la connexion ne dure que cette page */ }
+  window.dispatchEvent(new Event(EVENEMENT));
+}
+
+/** { jeton, client } ou null, mis à jour quand le compte change (connexion, profil, déconnexion). */
+export function useCompteClient() {
+  const [compte, setCompte] = useState(null);
+  useEffect(() => {
+    const maj = () => setCompte(lireCompte());
+    maj();
+    window.addEventListener(EVENEMENT, maj);
+    window.addEventListener('storage', maj);
+    return () => { window.removeEventListener(EVENEMENT, maj); window.removeEventListener('storage', maj); };
+  }, []);
+  return compte;
+}
+
+const appel = (methode, chemin, corps) => appelApi(methode, '/public/client' + chemin, corps, lireCompte()?.jeton || null);
+
+export async function ouvrirCompte(mode, donnees) {
+  const r = await appelApi('POST', '/public/client/' + (mode === 'inscription' ? 'inscription' : 'connexion'), donnees);
+  ecrireCompte({ jeton: r.jeton, client: r.client });
+  return r.client;
+}
+
+export async function actualiserCompte() {
+  try {
+    const r = await appel('GET', '/moi');
+    ecrireCompte({ jeton: lireCompte().jeton, client: r.client });
+    return r.client;
+  } catch (e) {
+    if (e.statut === 401) ecrireCompte(null); // session expirée ou compte supprimé
+    throw e;
+  }
+}
+
+export async function enregistrerProfil(modif) {
+  const r = await appel('POST', '/profil', modif);
+  ecrireCompte({ jeton: lireCompte().jeton, client: r.client });
+  return r.client;
+}
+
+export const commandesDuCompte = () => appel('GET', '/commandes').then((r) => r.commandes);
+export const rattacherCommandes = (cles) => appel('POST', '/rattacher', { cles });
+
+export async function fermerCompte() {
+  try { await appel('POST', '/deconnexion', {}); } catch { /* hors ligne : le jeton local est quand même effacé */ }
+  ecrireCompte(null);
+}
+
+export async function supprimerCompte(code) {
+  await appel('POST', '/supprimer', { code });
+  ecrireCompte(null);
+}
+
+/** Ajoute ou retire une boutique des favoris du compte connecté. */
+export async function basculerFavori(slug) {
+  const actuel = lireCompte()?.client?.favoris || [];
+  return enregistrerProfil({ favoris: actuel.includes(slug) ? actuel.filter((s) => s !== slug) : [...actuel, slug] });
+}
+
+/** Garde une adresse de livraison dans le compte si elle n'y est pas déjà. */
+export async function memoriserAdresse(adresse) {
+  const c = lireCompte()?.client;
+  if (!c || !adresse || adresse.trim().length < 3) return;
+  if (c.adresses.some((a) => a.adresse.toLowerCase() === adresse.trim().toLowerCase()) || c.adresses.length >= 10) return;
+  await enregistrerProfil({ adresses: [...c.adresses, { libelle: 'Adresse', adresse: adresse.trim() }] });
+}

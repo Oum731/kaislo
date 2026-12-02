@@ -93,3 +93,12 @@ Chaque lot ajoute sa part de migration (numéro de base suivant) ; rien n'est cr
 - **Commission** : fixée à la livraison (`commission_livraison`, `gain_livreur`) ; l'équipe voit « commission due » par livreur et la marque réglée. Kaislo ne touche pas l'argent des courses.
 - **Pas encore fait** : paiement automatique de la commission, notes des livreurs, documents (pièce d'identité) téléchargés, assurance, notifications push aux livreurs (la page se rafraîchit toute seule toutes les 20 s).
 - **À valider avant ouverture** : statut du livreur indépendant, assurance, conditions propres aux livreurs, CNDP pour la position.
+
+## Compte client (base v43, derrière `LivraisonActive`)
+- **Connexion :** numéro de téléphone + code à 6 chiffres choisi par le client (refus des codes évidents : 123456, 111111, 121212…). Pas de SMS : le numéro n'est pas vérifié. Cinq essais ratés bloquent la connexion pendant quelques minutes (par numéro, et par appareil).
+- **Ce que le compte garde :** nom, adresses (10 au plus, la dernière adresse de livraison est ajoutée toute seule), boutiques favorites (50 au plus) et l'historique des 50 dernières commandes.
+- **Historique :** seules les commandes passées une fois connecté, ou rattachées avec leur clé de suivi (preuve de possession), apparaissent. Jamais celles « du même numéro » : sans SMS, un numéro n'est pas une preuve. À la connexion, les commandes déjà suivies sur l'appareil sont rattachées.
+- **Code oublié :** le client écrit à Kaislo (WhatsApp) ; l'équipe supprime l'ancien compte (à la main dans la base : table `clients`) et le client en crée un nouveau. Il n'y a pas encore d'outil de réinitialisation dans l'espace Kaislo.
+- **Suppression :** le client supprime lui-même son compte (code exigé) ; les boutiques gardent leurs commandes, sans lien avec le compte.
+- **Écrans :** accueil → « Mon compte » (profil, adresses, favoris, commandes) ; cœur « favori » sur la page d'une boutique ; adresses proposées au moment de commander.
+- **À valider :** CNDP (nouvelle finalité : compte client), mention dans la page Confidentialité.

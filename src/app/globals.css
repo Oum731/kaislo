@@ -1521,3 +1521,6 @@ html[dir='rtl'] .vitrine-centre { text-align: right; }
 .etoiles-choix { display: flex; gap: 4px; }
 .etoiles-choix button { width: 44px; height: 44px; border: 1px solid var(--bordure); border-radius: 8px; background: var(--surface); color: var(--encre-3); font-size: 24px; line-height: 1; cursor: pointer; }
 .etoiles-choix button.plein { color: var(--safran); border-color: var(--safran); background: var(--safran-clair); }
+
+.decouverte-compte { display: flex; justify-content: flex-end; margin: 0 0 8px; }
+html[dir='rtl'] .decouverte-compte { justify-content: flex-start; }

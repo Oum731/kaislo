@@ -604,6 +604,7 @@ function routeCommandePublique(): never
         throw $err;
     }
     if ($l1) requete('UPDATE commandes_en_ligne SET mode = ?, frais = ?, suivi_cle = ? WHERE id = ?', [$mode, $frais, $suivi, $id]);
+    if ($cl = clientOptionnel()) requete('UPDATE commandes_en_ligne SET client_id = ? WHERE id = ?', [$cl['id'], $id]); // client connecté : la commande rejoint son historique
     requete('UPDATE commandes_en_ligne SET origine = ? WHERE id = ?', [($e['origine'] ?? '') === 'direct' ? 'direct' : 'accueil', $id]); // d'où vient le client : accueil de Kaislo ou lien direct du commerçant
     $urlPaiement = null;
     if ($enLigne) {
