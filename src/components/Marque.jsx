@@ -5,5 +5,5 @@
 import { chemin } from '@/config';
 
 export default function Marque({ taille, className = '' }) {
-  return <img className={'logo-marque ' + className} src={chemin('/logo/kaislo-marque-96.png')} width={taille} height={taille} alt="" aria-hidden="true" />;
+  return <img className={'logo-marque ' + className} src={chemin('/logo/kaislo-marque-96.png')} width={taille} height={taille} alt="Logo Kaislo" />;
 }

@@ -27,13 +27,23 @@ export default function Accueil({ lang }) {
       <main>
         <section className="section decouverte-section">
           <div className="site-largeur">
-            <h1 className="sr-only">{tr('Les boutiques et produits près de chez vous.')}</h1>
+            <h1 className="sr-only">{tr('Kaislo : boutiques et produits près de chez vous')}</h1>
             <Decouverte />
             <div className="decouverte-texte" style={{ maxWidth: 720, margin: '28px auto 0' }}>
               <h2>{tr('Comment trouver les boutiques et produits près de chez vous')}</h2>
               <p>{tr('Kaislo classe les boutiques de votre quartier de la plus proche à la plus lointaine. Autorisez votre position, ou choisissez votre ville, et vous voyez tout de suite ce qui se vend autour de vous : épiceries, boulangeries, restaurants, boutiques de vêtements, de téléphones, de cosmétiques et bien d’autres.')}</p>
               <p>{tr('Chaque boutique est tenue par un commerçant indépendant. Vous consultez ses produits et ses prix, puis vous commandez directement auprès d’elle, en retrait en boutique ou en livraison quand elle la propose. Le commerçant confirme sa disponibilité et vous suivez l’état de votre commande.')}</p>
               <p>{tr('Vous êtes commerçant ? Kaislo est aussi une caisse et une gestion de stock qui marchent sans internet, sur un simple téléphone. Découvrez la présentation pour les vendeurs, ou devenez livreur pour gagner de l’argent près de chez vous.')}</p>
+              <h2>{tr('Que trouve-t-on sur Kaislo ?')}</h2>
+              <p>{tr("Des plats cuisinés, des produits d’épicerie, du pain frais, des vêtements, des téléphones, des produits de beauté et bien d’autres articles vendus par des commerçants de votre ville. Chaque boutique publie ses articles avec leur prix, et vous comparez avant de choisir. Vous pouvez chercher un produit précis, comme un plat ou une marque, et voir quelles boutiques le proposent près de vous.")}</p>
+              <h2>{tr('Comment commander ?')}</h2>
+              <p>{tr("Choisissez une boutique, ajoutez des articles à votre panier, puis envoyez votre commande. Le commerçant la reçoit tout de suite, confirme qu’il a les articles et prépare votre commande. Vous suivez chaque étape depuis votre téléphone, de la préparation jusqu’à la remise. Vous pouvez créer un compte client pour retrouver vos commandes, vos adresses et vos boutiques préférées.")}</p>
+              <h2>{tr('Retrait en boutique ou livraison')}</h2>
+              <p>{tr("Selon la boutique, vous récupérez votre commande sur place ou vous la recevez chez vous par un livreur. Le prix de la livraison et le moyen de paiement sont indiqués avant que vous validiez. Le suivi de la commande vous montre où elle en est, et vous pouvez noter la boutique et le livreur une fois la commande reçue.")}</p>
+              <h2>{tr('Une application pour les commerçants et les livreurs')}</h2>
+              <p>{tr("Kaislo aide aussi les commerçants à tenir leur caisse, leurs ventes et leur stock, même sans connexion internet, depuis un simple téléphone. Les boutiques peuvent ensuite recevoir des commandes en ligne et les préparer. Les livreurs indépendants s’inscrivent gratuitement et choisissent les courses près d’eux.")}</p>
+              <h2>{tr('Questions fréquentes')}</h2>
+              <p>{tr("Kaislo est-il gratuit pour les clients ? Oui, consulter les boutiques et passer commande ne coûte rien de plus que le prix des articles et, le cas échéant, la livraison. Qui est responsable de ma commande ? La boutique prépare et vend les articles : Kaislo met en relation et n’encaisse aucun paiement à la place du commerçant. Que faire si un article manque ? Contactez la boutique depuis le suivi de commande pour convenir d’un remplacement ou d’un remboursement.")}</p>
             </div>
             <p className="tres-petit muet annuaire-avertissement">{tr('Les boutiques sont tenues par des commerçants indépendants. Kaislo est un outil qui relie les boutiques et leurs clients : il n’est pas le vendeur et n’encaisse aucun paiement. Confirmez le prix et la disponibilité avec la boutique.')}</p>
           </div>
