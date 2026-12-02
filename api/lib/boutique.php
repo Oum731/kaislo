@@ -353,6 +353,7 @@ function routeCommandesEnLigneStatut(): never
     // Abonnement non payé : on peut encore refuser (annuler) une commande, mais plus la valider
     if ($statut !== 'annulee' && $statut !== 'nouvelle') exigerAbonnementPaye($u['commerce_id'], 'Abonnement non payé : activez-le pour valider vos commandes.');
     requete('UPDATE commandes_en_ligne SET statut = ?, modifie_le = ? WHERE id = ?', [$statut, maintenant(), $c['id']]);
+    if ($statut === 'livree') fixerCommissionCommande($c); // modèle « commission » : la commission de Kaislo est fixée à la livraison ou au retrait
     if ($statut === 'annulee' && $c['paiement_statut'] === 'paye') requete("UPDATE commandes_en_ligne SET paiement_statut = 'a_rembourser' WHERE id = ?", [$c['id']]); // payée en ligne puis annulée : à rembourser
     if (in_array($statut, ['livree', 'annulee', 'confirmee', 'prete'], true)) effacerPositionCourse($c['id']);
     if ($statut !== $c['statut']) notifierClientCommande($c, $statut); // le client qui suit sa commande est prévenu (lot L1)
@@ -603,6 +604,7 @@ function routeCommandePublique(): never
         throw $err;
     }
     if ($l1) requete('UPDATE commandes_en_ligne SET mode = ?, frais = ?, suivi_cle = ? WHERE id = ?', [$mode, $frais, $suivi, $id]);
+    requete('UPDATE commandes_en_ligne SET origine = ? WHERE id = ?', [($e['origine'] ?? '') === 'direct' ? 'direct' : 'accueil', $id]); // d'où vient le client : accueil de Kaislo ou lien direct du commerçant
     $urlPaiement = null;
     if ($enLigne) {
         requete("UPDATE commandes_en_ligne SET paiement = 'en_ligne' WHERE id = ?", [$id]);

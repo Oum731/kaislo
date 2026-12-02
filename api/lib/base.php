@@ -8,7 +8,7 @@
 // ET écrire l'ALTER TABLE correspondant dans migrer() (bases déjà installées).
 // ------------------------------------------------------------
 
-const VERSION_BASE = 41;
+const VERSION_BASE = 42;
 
 // Types « neutres », traduits pour MySQL ou SQLite
 //   ID : identifiant texte · TEXTE : texte court · LONG : texte long (JSON) · ENTIER · MONTANT · DATE (texte ISO)
@@ -22,6 +22,7 @@ const STRUCTURE = [
             'conditions_acceptees_le' => 'DATE', 'cree_le' => 'DATE', 'modifie_le' => 'DATE',
             'cle_telephone' => 'VARCHAR(20)', // numéro du commerce (chiffres du format international) : unique
             'notes' => 'LONG', // notes internes de l'équipe Kaislo
+            'modele_tarif' => 'VARCHAR(12)', // 'abonnement' (par défaut) ou 'commission' : voir lib/commissions.php
             'commercial_id' => 'ID', // commercial Kaislo qui a apporté le commerce (code parrain)
             'fondateur' => 'ENTIER', // 1 = tarif fondateur (remise à vie, 20 premiers clients)
             'commission_validee_le' => 'DATE', // 6 mois payés et utilisés : commissions du commercial débloquées
@@ -285,6 +286,7 @@ const STRUCTURE = [
             'gros' => 'ENTIER', // 1 = commande passée par le lien des grossistes (prix de gros, au carton)
             'paiement' => 'VARCHAR(12)', 'paiement_statut' => 'VARCHAR(14)', 'paiement_ref' => 'VARCHAR(40)', 'commission' => 'MONTANT', // lot L4 : paiement en ligne (livraison | en_ligne), son état, la référence chez le prestataire, la commission
             'livreur_id' => 'ID', 'livreur_nom' => 'TEXTE', 'course_cle' => 'VARCHAR(24)', 'code_livraison' => 'VARCHAR(8)', // lot L2 : livreur du commerçant, lien de sa course, code que le client donne à la remise
+            'origine' => 'VARCHAR(10)', 'commission_plateforme' => 'MONTANT', 'commission_taux' => 'MONTANT', 'commission_plateforme_le' => 'DATE', // commission Kaislo sur la commande (modèle « commission »)
             'offre_le' => 'DATE', 'offre_prix' => 'MONTANT', 'gain_livreur' => 'MONTANT', 'commission_livraison' => 'MONTANT', 'commission_reglee_le' => 'DATE', // lot L5 : course proposée aux livreurs Kaislo (prix), gain net du livreur et commission Kaislo à la livraison
             'mode' => 'VARCHAR(10)', 'frais' => 'MONTANT', 'suivi_cle' => 'VARCHAR(24)', // commande dans Kaislo (lot L1) : retrait ou livraison, frais de livraison, clé de suivi du client
         ],
@@ -299,6 +301,11 @@ const STRUCTURE = [
     'positions_course' => [
         'colonnes' => ['commande_id' => 'ID', 'lat' => 'DOUBLE', 'lng' => 'DOUBLE', 'precision_m' => 'ENTIER', 'maj_le' => 'DATE'],
         'cle' => ['commande_id'], 'uniques' => [], 'index' => [],
+    ],
+    // Commissions du mois déjà réglées à Kaislo par un commerce (modèle « commission »)
+    'commissions_reglees' => [
+        'colonnes' => ['commerce_id' => 'ID', 'mois' => 'VARCHAR(7)', 'montant' => 'MONTANT', 'regle_le' => 'DATE', 'par' => 'TEXTE'],
+        'cle' => ['commerce_id', 'mois'], 'uniques' => [], 'index' => [],
     ],
     // Notes des clients après la livraison : une par commande (boutique, et livreur s'il y en a un)
     'evaluations' => [
@@ -431,6 +438,16 @@ function migrer(PDO $pdo, string $driver): void
     // Bases en version 1 à 17 : confirmation « outil de gestion » pour la restauration
     if ($version >= 1 && $version < 18) {
         $essayer('ALTER TABLE commerces ADD COLUMN avis_restauration_le VARCHAR(30) NULL');
+    }
+
+    // Bases en version 1 à 41 : modèle « commission » (à la place de l'abonnement)
+    if ($version >= 1 && $version < 42) {
+        $montant = $driver !== 'sqlite' ? 'DECIMAL(14,2)' : 'REAL';
+        $essayer('ALTER TABLE commerces ADD COLUMN modele_tarif VARCHAR(12) NULL');
+        $essayer('ALTER TABLE commandes_en_ligne ADD COLUMN origine VARCHAR(10) NULL');
+        $essayer("ALTER TABLE commandes_en_ligne ADD COLUMN commission_plateforme $montant NULL");
+        $essayer("ALTER TABLE commandes_en_ligne ADD COLUMN commission_taux $montant NULL");
+        $essayer('ALTER TABLE commandes_en_ligne ADD COLUMN commission_plateforme_le VARCHAR(30) NULL');
     }
 
     // Bases en version 1 à 39 : livreurs indépendants (lot L5)

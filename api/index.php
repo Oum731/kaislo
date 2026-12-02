@@ -66,6 +66,7 @@ require __DIR__ . '/lib/virement.php';
 require __DIR__ . '/lib/livraison.php';
 require __DIR__ . '/lib/livreurs-independants.php';
 require __DIR__ . '/lib/evaluations.php';
+require __DIR__ . '/lib/commissions.php';
 require __DIR__ . '/lib/paiement-ligne.php';
 
 ini_set('display_errors', '0'); // jamais de détail technique affiché au visiteur
@@ -124,6 +125,7 @@ try {
         'POST /commandes-en-ligne/rembourser' => routeCommandeRembourser(),
         'GET /paiements-en-ligne' => routePaiementsEnLigne(),
         'POST /livreurs' => routeLivreursEcrire(),
+        'GET /commissions' => routeCommissions(),
         'POST /commandes-en-ligne/offrir' => routeCommandeOffrir(),
         'POST /public/livreur/inscription' => routeLivreurInscription(),
         'GET /public/livreur' => routeLivreurLire(),
@@ -160,6 +162,8 @@ try {
         'GET /avis' => routeAvisPublics(),
         'GET /mon-avis' => routeMonAvis(),
         'POST /avis' => routeAvisEnvoyer(),
+        'GET /admin/commissions-commandes' => routeAdminCommissionsCommandes(),
+        'POST /admin/commissions-commandes' => routeAdminCommissionsCommandesAgir(),
         'GET /admin/livreurs' => routeAdminLivreurs(),
         'POST /admin/livreurs' => routeAdminLivreurAgir(),
         'GET /admin/avis' => routeAdminAvis(),
@@ -320,6 +324,7 @@ function routeInscription(): never
             $idCommerce, $code, $nom, $type, $pays, PAYS[$pays], $ville, $quartier, $numCommerce['affichage'], $numCommerce['cle'],
             'essai', 'essai', maintenant($joursEssai * 86400), null, maintenant(), maintenant(), maintenant(), $commercial['id'] ?? null, $parrainCommerce['id'] ?? null, $parrainCommerce ? JOURS_BONUS_FILLEUL : 0,
         ]);
+        requete('UPDATE commerces SET modele_tarif = ? WHERE id = ?', [modeleNouveauCommerce($type), $idCommerce]); // abonnement ou commission (lib/commissions.php)
         if ($avisRestaurationLe) requete('UPDATE commerces SET avis_restauration_le = ? WHERE id = ?', [$avisRestaurationLe, $idCommerce]);
         $utilisateur = [
             'id' => nouvelId('u'), 'commerce_id' => $idCommerce, 'nom' => $nomGerant, 'telephone' => $telGerant,
