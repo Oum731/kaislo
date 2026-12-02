@@ -114,3 +114,19 @@ test('suppression du compte : le code est exigé, le compte et le jeton disparai
   assert.equal((await api('GET', '/commandes-en-ligne', null, jetonCommerce)).commandes.length, 1, 'la boutique garde sa commande');
   assert.equal((await inscription(api)).statut, 201, 'le numéro peut recréer un compte');
 });
+
+test('espace Kaislo : retrouver un client par numéro ou nom et supprimer son compte (code oublié)', async () => {
+  const { api, admin } = await demarrer(ACTIF);
+  const r = await inscription(api);
+  assert.equal((await api('GET', '/admin/clients?q=0661482735')).statut, 401);
+  assert.equal((await api('GET', '/admin/clients?q=06', null, admin)).clients.length, 0, 'recherche trop courte');
+  const parNumero = (await api('GET', '/admin/clients?q=0661482735', null, admin)).clients;
+  assert.equal(parNumero.length, 1);
+  assert.equal(parNumero[0].nom, 'Sara Benali');
+  assert.equal((await api('GET', '/admin/clients?q=benali', null, admin)).clients.length, 1);
+  assert.equal(JSON.stringify(parNumero).includes('code_hash'), false);
+  assert.equal((await api('POST', '/admin/clients', { id: parNumero[0].id }, admin)).ok, true);
+  assert.equal((await api('GET', '/public/client/moi', null, r.jeton)).statut, 401);
+  assert.equal((await inscription(api, { code: '735291' })).statut, 201, 'nouveau compte avec un nouveau code');
+  assert.equal((await api('POST', '/admin/clients', { id: 'inconnu' }, admin)).statut, 404);
+});

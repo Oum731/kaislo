@@ -173,6 +173,8 @@ try {
         'POST /avis' => routeAvisEnvoyer(),
         'GET /admin/commissions-commandes' => routeAdminCommissionsCommandes(),
         'POST /admin/commissions-commandes' => routeAdminCommissionsCommandesAgir(),
+        'GET /admin/clients' => routeAdminClients(),
+        'POST /admin/clients' => routeAdminClientSupprimer(),
         'GET /admin/livreurs' => routeAdminLivreurs(),
         'POST /admin/livreurs' => routeAdminLivreurAgir(),
         'GET /admin/avis' => routeAdminAvis(),
