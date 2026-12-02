@@ -2893,4 +2893,6 @@ export const EN = {
   "Total {0}": "Total {0}",
   "D’après les ventes déjà envoyées au serveur : un appareil resté hors connexion apparaît après sa synchronisation.": "Based on sales already sent to the server: a device that stayed offline shows up after it syncs.",
   "La TVA n’est pas activée : tout est compté à 0 %. Cochez « Mon commerce applique la TVA » ci-dessus pour obtenir le HT et la TVA.": "VAT is not enabled: everything is counted at 0%. Tick “My business charges VAT” above to get the net amounts and the VAT.",
+  "À propos": "About",
+  "Nous contacter": "Contact us",
 };

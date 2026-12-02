@@ -3,7 +3,7 @@
 // ------------------------------------------------------------
 import { Bricolage_Grotesque, DM_Sans, Noto_Sans_Arabic } from 'next/font/google';
 import { sensLangue } from '@/lib/i18n';
-import { SITE_URL, SITE_NOM, SITE_SLOGAN, GOOGLE_VERIFICATION, BASE_PATH, RESEAUX, chemin } from '@/config';
+import { SITE_URL, SITE_NOM, SITE_SLOGAN, GOOGLE_VERIFICATION, BASE_PATH, RESEAUX, chemin, CONTACT_EMAIL, CONTACT_TELEPHONE } from '@/config';
 import '@/app/globals.css';
 import BandeauMesure from '@/components/site/BandeauMesure';
 import { SCRIPT_GARDE_BARRES } from '@/lib/garde-barres';
@@ -47,7 +47,7 @@ export function metadataRacine(lang) {
 
 // Qui édite Kaislo et quel est le site officiel (lu par Google)
 const donneesSite = (lang) => [
-  { '@context': 'https://schema.org', '@type': 'Organization', name: SITE_NOM, url: SITE_URL, logo: SITE_URL + '/icons/icone-512.png', parentOrganization: { '@type': 'Organization', name: 'Amorac', url: 'https://amorac.com' }, sameAs: Object.values(RESEAUX).filter(Boolean) },
+  { '@context': 'https://schema.org', '@type': 'Organization', name: SITE_NOM, url: SITE_URL, logo: SITE_URL + '/icons/icone-512.png', parentOrganization: { '@type': 'Organization', name: 'Amorac', legalName: 'Amorac SARL AU', url: 'https://amorac.com' }, legalName: 'Amorac SARL AU', email: CONTACT_EMAIL, telephone: CONTACT_TELEPHONE, address: { '@type': 'PostalAddress', streetAddress: '5 Rue Ennoussour, RDC', postalCode: '20250', addressLocality: 'Casablanca', addressCountry: 'MA' }, contactPoint: [{ '@type': 'ContactPoint', contactType: 'customer support', telephone: CONTACT_TELEPHONE, email: CONTACT_EMAIL, availableLanguage: ['fr', 'en', 'ar'], url: SITE_URL + '/contact/' }], sameAs: Object.values(RESEAUX).filter(Boolean) },
   { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NOM, alternateName: ['Kaislo.com'], url: SITE_URL, inLanguage: lang, potentialAction: { '@type': 'SearchAction', target: { '@type': 'EntryPoint', urlTemplate: SITE_URL + '/?q={search_term_string}' }, 'query-input': 'required name=search_term_string' } },
 ];
 
