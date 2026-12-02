@@ -41,6 +41,10 @@ export function FeuilleProduit({ produit, categorieId }) {
   const majOption = (gi, oi, x) => majGroupe(gi, { options: b.groupes[gi].options.map((o, i) => (i === oi ? { ...o, ...x } : o)) });
   const prixVente = b.promo > 0 && b.promo < b.prix ? b.promo : b.prix;
   const marge = b.prixAchat > 0 && prixVente > 0 ? prixVente - b.prixAchat : null;
+  // Recette : les ingrédients possibles sont les autres articles dont le stock est suivi (et qui n'ont pas eux-mêmes de recette)
+  const ingredientsPossibles = d.produits.filter((p) => p.id !== b.id && p.suiviStock && !p.recette?.length);
+  const coutsRecette = (b.recette || []).map((r) => Number(ingredientsPossibles.find((p) => p.id === r.produitId)?.prixAchat) * Number(r.quantite));
+  const coutRecette = b.recette?.length && coutsRecette.every((c) => c > 0) ? coutsRecette.reduce((x, c) => x + c, 0) : null;
 
   const enregistrer = async () => {
     let p = b;
@@ -132,6 +136,32 @@ export function FeuilleProduit({ produit, categorieId }) {
           <div className="grille-2">
             <label className="champ"><span>{tr('Quantité en stock ({0})', [b.unite || tr('pièce')])}</span><ChampMontant valeur={b.stock} surChanger={(v) => maj({ stock: v })} /></label>
             <label className="champ"><span>{tr('Alerte à partir de')}</span><ChampMontant valeur={b.seuilAlerte} surChanger={(v) => maj({ seuilAlerte: v })} /></label>
+          </div>
+        )}
+        {ingredientsPossibles.length > 0 && (
+          <div className="pile">
+            <Reglage titre={tr('Recette (ingrédients)')} aide={tr('Quand ce plat est vendu, le stock de ses ingrédients baisse tout seul. Les ingrédients sont des articles dont vous suivez le stock (farine, poulet, huile…).')}
+              actif={!!b.recette} surChanger={(v) => maj({ recette: v ? [{ produitId: ingredientsPossibles[0].id, quantite: null }] : null })} />
+            {b.recette && (
+              <>
+                {b.recette.map((r, i) => {
+                  const ing = ingredientsPossibles.find((p) => p.id === r.produitId);
+                  return (
+                    <div key={i} className="ligne" style={{ gap: 8, alignItems: 'flex-end' }}>
+                      <label className="champ grandit"><span>{tr('Ingrédient')}</span>
+                        <select value={r.produitId} onChange={(e) => maj({ recette: b.recette.map((x, j) => (j === i ? { ...x, produitId: e.target.value } : x)) })}>
+                          {ingredientsPossibles.map((p) => <option key={p.id} value={p.id}>{p.nom}</option>)}
+                        </select>
+                      </label>
+                      <label className="champ" style={{ width: 110 }}><span>{tr('Par plat ({0})', [ing?.unite || tr('pièce')])}</span><ChampMontant valeur={r.quantite} surChanger={(v) => maj({ recette: b.recette.map((x, j) => (j === i ? { ...x, quantite: v } : x)) })} /></label>
+                      <button type="button" className="icone-btn" onClick={() => maj({ recette: b.recette.filter((_, j) => j !== i).length ? b.recette.filter((_, j) => j !== i) : null })} aria-label={tr('Retirer cet ingrédient')}><Icone nom="fermer" taille="sm" /></button>
+                    </div>
+                  );
+                })}
+                <button type="button" className="btn secondaire" onClick={() => maj({ recette: [...b.recette, { produitId: ingredientsPossibles[0].id, quantite: null }] })}><Icone nom="plus" taille="sm" /> {tr('Ajouter un ingrédient')}</button>
+                {coutRecette !== null && <p className="info-verte petit">{tr('Coût de revient estimé : {0} par plat', [s.prix(coutRecette)])}{prixVente > 0 ? ' · ' + tr('marge {0}', [s.prix(prixVente - coutRecette)]) : ''}</p>}
+              </>
+            )}
           </div>
         )}
         {!b.groupes.length && grosDisponible(d.commerce) && (

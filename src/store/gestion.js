@@ -51,6 +51,17 @@ export const trancheGestion = (set, get) => ({
     if (g.erreur) return g.erreur;
     if (g.gros && (b.groupes || []).length) return tr('La vente en gros n’est pas possible pour un article avec options');
     if (g.gros) b.gros = g.gros; else delete b.gros;
+    // Recette : [{ produitId, quantite }] ; un ingrédient est un autre article du commerce, sans recette lui-même
+    if (Array.isArray(b.recette)) {
+      b.recette = b.recette.map((r) => ({ produitId: r.produitId, quantite: nombre(r.quantite) })).filter((r) => r.produitId);
+      for (const r of b.recette) {
+        const ing = get().d.produits.find((p) => p.id === r.produitId);
+        if (!ing || ing.id === b.id) return tr('Un ingrédient de la recette n’existe plus');
+        if (ing.recette?.length) return tr('« {0} » a lui-même une recette : choisissez un ingrédient simple', [ing.nom]);
+        if (!(r.quantite > 0)) return tr('Indiquez la quantité de « {0} » dans la recette', [ing.nom]);
+      }
+      if (!b.recette.length) delete b.recette;
+    }
     b.stock = nombre(b.stock) || 0;
     b.seuilAlerte = nombre(b.seuilAlerte) ?? 5;
     for (const g of b.groupes) {
