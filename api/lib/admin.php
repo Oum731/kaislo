@@ -245,6 +245,10 @@ function routeAdminActionCommerce(): never
             $jours = max(1, min(90, (int) ($e['jours'] ?? 15)));
             requete("UPDATE commerces SET essai_fin = ?, statut = CASE WHEN statut = 'actif' THEN 'actif' ELSE 'essai' END, modifie_le = ? WHERE id = ?", [prolongerDate($c['essai_fin'], $jours), maintenant(), $id]);
             break;
+        case 'modele':
+            $modele = ($e['modele'] ?? '') === 'commission' ? 'commission' : 'abonnement';
+            requete('UPDATE commerces SET modele_tarif = ?, modifie_le = ? WHERE id = ?', [$modele, maintenant(), $id]);
+            break;
         case 'notes':
             requete('UPDATE commerces SET notes = ?, modifie_le = ? WHERE id = ?', [mb_substr((string) ($e['notes'] ?? ''), 0, 5000), maintenant(), $id]);
             break;

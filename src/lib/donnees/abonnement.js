@@ -50,6 +50,7 @@ export function nouvelAbonnement(maintenant = new Date()) {
 export function etatAbonnement(ab, maintenant = new Date()) {
   if (!ab) return { statut: 'actif', joursRestants: null, fin: null };
   if (ab.statut === 'suspendu') return { statut: 'suspendu', joursRestants: 0, fin: null };
+  if (ab.modele === 'commission') return { statut: 'actif', joursRestants: null, fin: null }; // modèle « commission » : pas d'essai ni d'échéance
   const fin = ab.statut === 'essai' ? ab.essaiFin : ab.periodeFin;
   const joursRestants = fin ? Math.ceil((new Date(fin) - maintenant) / JOUR) : null;
   if (fin && joursRestants <= 0) return { statut: 'expire', joursRestants: 0, fin };

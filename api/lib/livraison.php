@@ -210,6 +210,7 @@ function routeCourseStatut(): never
     requete('UPDATE commandes_en_ligne SET statut = ?, modifie_le = ? WHERE id = ?', [$nouveau, maintenant(), $c['id']]);
     if ($nouveau === 'livree') {
         effacerPositionCourse($c['id']);
+        fixerCommissionCommande($c);
         if (estLivreurIndependant($c['livreur_id'] ?? null) && (float) ($c['offre_prix'] ?? 0) > 0) { // lot L5 : la commission de Kaislo est fixée à la livraison
             $com = commissionLivreur((float) $c['offre_prix'], $c['devise']);
             requete('UPDATE commandes_en_ligne SET commission_livraison = ?, gain_livreur = ? WHERE id = ?', [$com, (float) $c['offre_prix'] - $com, $c['id']]);

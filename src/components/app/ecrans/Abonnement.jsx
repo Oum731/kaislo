@@ -4,7 +4,7 @@
 // prix au mois et à l'année (2 mois offerts), tarif fondateur.
 // Commerce en ligne : tarif calculé par le serveur. Démo / sans serveur : grille par défaut.
 // ------------------------------------------------------------
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useKaislo } from '@/store/kaislo';
 import { etatAbonnement, LIBELLES_STATUT, DUREE_ESSAI_JOURS } from '@/lib/donnees/abonnement';
 import { FORMULES, formuleDuType, prixAbonnement, REGLES_TARIFS } from '@/lib/donnees/tarifs';
@@ -13,6 +13,7 @@ import { formatDate } from '@/lib/utils/format';
 import { ListeFactures } from '../feuilles/FeuilleFactures';
 import { estServeur } from '@/lib/donnees/synchro';
 import { Icone } from '@/components/ui';
+import { appelApi } from '@/lib/api';
 import { tr } from '@/lib/i18n';
 
 // Tarif du commerce : { nom, postes, parMois, annuel, prixPoste, fondateur }
@@ -34,7 +35,64 @@ export function tarifDuCommerce(d) {
   };
 }
 
+// Modèle « commission » : le relevé du mois (à la place de l'abonnement)
+function ReleveCommissions() {
+  const s = useKaislo();
+  const [mois, setMois] = useState(new Date().toISOString().slice(0, 7));
+  const [r, setR] = useState(null);
+  const [erreur, setErreur] = useState('');
+  useEffect(() => {
+    setErreur('');
+    appelApi('GET', '/commissions?mois=' + mois, null, s.jetonServeur()).then(setR).catch((e) => setErreur(e.horsLigne ? tr('Pas de connexion internet : réessayez dans un instant.') : e.message));
+  }, [mois]); // eslint-disable-line react-hooks/exhaustive-deps
+  const decaler = (n) => { const [a, m] = mois.split('-').map(Number); const d = new Date(Date.UTC(a, m - 1 + n, 1)); setMois(d.toISOString().slice(0, 7)); };
+  const releve = r?.releve;
+  const prix = (x) => s.prix(x);
+  return (
+    <div className="pile">
+      <div className="carte pile abo-etat">
+        <p className="petit muet">{tr('Formule commission')}</p>
+        <h3>{tr('Pas d’abonnement : vous payez seulement quand vous vendez')}</h3>
+        <p className="petit">{r ? tr('Kaislo prélève {0} % sur les commandes trouvées grâce à Kaislo et {1} % sur celles de vos propres clients (lien direct), hors frais de livraison. La caisse et le stock restent sans frais.', [String(r.taux.accueil).replace('.', ','), String(r.taux.direct).replace('.', ',')]) : ''}</p>
+      </div>
+      <div className="carte pile">
+        <div className="ligne espace">
+          <button className="btn secondaire petit" onClick={() => decaler(-1)} aria-label={tr('Mois précédent')}>‹</button>
+          <b>{mois}</b>
+          <button className="btn secondaire petit" onClick={() => decaler(1)} aria-label={tr('Mois suivant')} disabled={mois >= new Date().toISOString().slice(0, 7)}>›</button>
+        </div>
+        {erreur && <p className="alerte">{erreur}</p>}
+        {releve && (
+          <>
+            <div className="ligne espace"><span>{tr('Clients venus par Kaislo')}</span><b>{prix(releve.accueil)}</b></div>
+            <div className="ligne espace"><span>{tr('Vos clients directs')}</span><b>{prix(releve.directApresPlafond)}</b></div>
+            {releve.plafond !== null && releve.direct > releve.plafond && <p className="tres-petit muet">{tr('Plafond du mois atteint : {0} au lieu de {1}.', [prix(releve.plafond), prix(releve.direct)])}</p>}
+            <div className="ligne espace"><b>{tr('Commission du mois')}</b><b>{prix(releve.total)}</b></div>
+            <p className={releve.regleLe ? 'info-verte petit' : 'tres-petit muet'}>{releve.regleLe ? tr('Réglée le {0}. Merci !', [formatDate(releve.regleLe)]) : releve.total > 0 ? tr('À régler à Kaislo le mois suivant. L’équipe vous écrit pour le paiement.') : tr('Aucune commission ce mois-ci.')}</p>
+            {releve.lignes.length > 0 && (
+              <div className="pile">
+                {releve.lignes.map((l) => (
+                  <div key={l.numero} className="ligne espace petit">
+                    <span>{tr('Commande n° {0}', [l.numero])} · {l.origine === 'direct' ? tr('direct') : tr('Kaislo')} · {String(l.taux).replace('.', ',')} %</span>
+                    <span className={l.remboursee ? 'muet' : ''}>{l.remboursee ? tr('remboursée') : prix(l.commission)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+      <p className="tres-petit muet">{tr('Une question sur la commission ? Bouton « Discuter avec nous » ou écran Aide.')}</p>
+    </div>
+  );
+}
+
 export default function AbonnementCommerce() {
+  const s = useKaislo();
+  return s.d.commerce.abonnement?.modele === 'commission' && estServeur(s.d) && !s.estDemoActuel() ? <ReleveCommissions /> : <AbonnementClassique />;
+}
+
+function AbonnementClassique() {
   const s = useKaislo();
   const [attente, setAttente] = useState(false);
   const ab = s.d.commerce.abonnement;

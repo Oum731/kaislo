@@ -18,6 +18,7 @@
 /** L'essai ou la période payée est terminé (aujourd'hui, sans délai de grâce) ? Un commerce suspendu n'est pas concerné (il a son propre message). */
 function abonnementTermine(array $commerce): bool
 {
+    if (($commerce['modele_tarif'] ?? '') === 'commission') return false; // pas d'échéance avec la commission
     if (($commerce['statut'] ?? '') === 'suspendu') return false;
     $fin = ($commerce['statut'] ?? '') === 'actif' ? ($commerce['periode_fin'] ?? null) : ($commerce['essai_fin'] ?? null);
     return $fin !== null && $fin !== '' && $fin < maintenant();
