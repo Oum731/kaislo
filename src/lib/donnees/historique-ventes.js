@@ -66,7 +66,7 @@ export function filtrerVentes(ventes = [], filtres = {}, maintenant = new Date()
       if (r) {
         const trouve = String(v.numero) === r
           || [v.clientNom, v.table, v.vendeurNom, v.refPaiement].some((x) => simple(x).includes(r))
-          || (v.lignes || []).some((l) => simple(l.produitNom || l.nom).includes(r));
+          || (v.lignes || []).some((l) => simple(l.produitNom || l.nom).includes(r) || (l.series || []).some((x) => simple(x).includes(r.replace(/[\s-]+/g, ''))));
         if (!trouve) return false;
       }
       return true;

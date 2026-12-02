@@ -3,6 +3,8 @@
 // commandes par table (restaurant), envoi en cuisine, annulation.
 // ------------------------------------------------------------
 import { stockDe } from '@/lib/donnees/stock.js';
+import { creerLignePoids } from '@/lib/donnees/poids.js';
+import { erreurSerie, nettoyerSerie } from '@/lib/donnees/series.js';
 import { creerLigne, cleLigne, sousTotal, montantRemise, separerLignes } from '@/lib/donnees/vente.js';
 import { produitPourMode, aPrixGros } from '@/lib/donnees/gros.js';
 import { soldeClient } from '@/lib/donnees/credit.js';
@@ -86,7 +88,42 @@ export const trancheCaisse = (set, get) => ({
     if (typeof navigator !== 'undefined') navigator.vibrate?.(15);
   },
 
+  // Article vendu au poids : la quantité pesée donne une ligne dont le prix est « prix × poids » (voir lib/donnees/poids.js)
+  ajouterAuPoids(produit, poids) {
+    const q = Number(poids);
+    if (!(q > 0)) return tr('Indiquez le poids');
+    const { d } = get();
+    const cat = d.categories.find((x) => x.id === produit.categorieId);
+    const ligne = creerLignePoids(produit, q, d.commerce.devise, cat?.nom);
+    const panier = [...get().panier];
+    const i = panier.findIndex((l) => !l.envoyee && cleLigne(l) === cleLigne(ligne));
+    if (i >= 0) panier[i] = { ...panier[i], quantite: panier[i].quantite + 1, total: arrondir(panier[i].prixUnitaire * (panier[i].quantite + 1), d.commerce.devise) };
+    else panier.push(ligne);
+    set({ panier });
+    if (produit.suiviStock && stockDe(produit) < q) get().message(tr('Stock de « {0} » : {1} seulement', [produit.nom, stockDe(produit)]), 'erreur');
+    if (typeof navigator !== 'undefined') navigator.vibrate?.(15);
+    return null;
+  },
+
+  // Appareil avec numéro de série / IMEI : une ligne par appareil, le numéro est écrit sur le ticket (voir lib/donnees/series.js)
+  ajouterAvecSerie(produit, serie) {
+    const { d } = get();
+    const n = nettoyerSerie(serie);
+    const err = erreurSerie(n, d.ventes, produit.id);
+    if (err) { const m = err.match(/^(.*) \(ticket n° (\d+)\)$/); return m ? tr(m[1]) + ' (' + tr('ticket n° {0}', [m[2]]) + ')' : tr(err); }
+    if (get().panier.some((l) => (l.series || []).includes(n))) return tr('Ce numéro est déjà dans le panier');
+    const cat = d.categories.find((x) => x.id === produit.categorieId);
+    const ligne = creerLigne(produit, {}, 1, d.commerce.devise, cat?.nom);
+    ligne.series = [n];
+    ligne.details = [...ligne.details, (/^\d{15}$/.test(n) ? 'IMEI ' : tr('N° de série') + ' ') + n];
+    set({ panier: [...get().panier, ligne] });
+    if (produit.suiviStock && stockDe(produit) <= 0) get().message(tr('Stock de « {0} » à zéro : pensez à le mettre à jour', [produit.nom]), 'erreur');
+    if (typeof navigator !== 'undefined') navigator.vibrate?.(15);
+    return null;
+  },
+
   changerQuantite(index, delta) {
+    if (delta > 0 && get().panier[index]?.series?.length) return get().message(tr('Un numéro de série par appareil : ajoutez l’appareil suivant depuis la liste des articles'), 'erreur');
     const dev = get().devise();
     const panier = get().panier
       .map((l, i) => (i === index ? { ...l, quantite: l.quantite + delta, total: arrondir(l.prixUnitaire * (l.quantite + delta), dev) } : l))

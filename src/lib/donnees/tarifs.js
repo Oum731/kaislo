@@ -76,7 +76,7 @@ export const FORMULES = [
   },
   {
     id: 'pro', nom: 'Commerce de gros', famille: 'Commerces professionnels',
-    types: ['grossiste', 'pharmacie'], // « pharmacie » : anciens commerces seulement (plus proposé à l'inscription)
+    types: ['grossiste'],
     prix: { MAD: 319, FCFA: 19000, EUR: 29, CAD: 43, USD: 32, GNF: 285000 },
     prixPoste: { MAD: 89, FCFA: 5000, EUR: 8, CAD: 11, USD: 8, GNF: 75000 },
   },

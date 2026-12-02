@@ -71,7 +71,7 @@ export function choixComplets(produit, choix) {
 
 // Clé qui permet de regrouper deux fois le même article avec les mêmes options.
 export function cleLigne(ligne) {
-  return ligne.produitId + '|' + ligne.options.map((o) => o.groupe + ':' + o.nom).join(',') + (ligne.gros ? (ligne.demi ? '|demi' : '|gros') : '');
+  return ligne.produitId + '|' + ligne.options.map((o) => o.groupe + ':' + o.nom).join(',') + (ligne.gros ? (ligne.demi ? '|demi' : '|gros') : '') + (ligne.poids ? '|poids' + ligne.poids : '') + (ligne.series?.length ? '|' + ligne.series.join('+') : '');
 }
 
 export function sousTotal(lignes, devise) {
