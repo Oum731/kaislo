@@ -36,7 +36,7 @@ function cellule(type, valeur, devise) {
 }
 
 // Nom de feuille valide : 31 caractères au plus, sans * ? : \ / [ ]
-const nomFeuille = (titre, deja) => {
+export const nomFeuille = (titre, deja) => {
   let base = String(titre).replace(/[*?:\\/[\]]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 31) || 'Feuille';
   let nom = base, n = 2;
   while (deja.has(nom.toLowerCase())) nom = base.slice(0, 28) + ' ' + n++;
@@ -45,7 +45,7 @@ const nomFeuille = (titre, deja) => {
 };
 
 // Écrit un tableau à partir de la ligne `debut` ; renvoie { ligneEntete, derniere, suivante }
-function ecrireTableau(feuille, t, debut, devise, { titre = true } = {}) {
+export function ecrireTableau(feuille, t, debut, devise, { titre = true } = {}) {
   let ligne = debut;
   if (titre) {
     const c = feuille.getCell(ligne, 1);
@@ -98,7 +98,7 @@ function ecrireTableau(feuille, t, debut, devise, { titre = true } = {}) {
   return { entete, premiere, derniere: premiere + Math.max(t.lignes.length, 1) - 1, suivante: ligne + 1 };
 }
 
-function mettreEnPage(feuille, colonnes) {
+export function mettreEnPage(feuille, colonnes) {
   feuille.pageSetup = { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 } };
   feuille.headerFooter = { oddFooter: '&LKaislo&CPage &P / &N&R&D' };
   if (colonnes) colonnes.forEach((col, i) => { feuille.getColumn(i + 1).width = col.largeur || 14; });

@@ -20,6 +20,7 @@ import { VENDEURS_PAR_POSTE } from '@/lib/donnees/tarifs.js';
 import { stockDe, departStock, groupeStock } from '@/lib/donnees/stock.js';
 import { peutEtreAuPoids } from '@/lib/donnees/poids.js';
 import { listeDeSeries } from '@/lib/donnees/series.js';
+import { erreurCreneau } from '@/lib/donnees/planning.js';
 import { nettoyerGros, grosDisponible } from '@/lib/donnees/gros.js';
 import { articlesAPublier } from '@/lib/donnees/boutique.js';
 import { ligneJournal, ajouterAuJournal } from '@/lib/donnees/journal.js';
@@ -67,6 +68,11 @@ export const trancheGestion = (set, get) => ({
     }
     if (b.suiviSerie && (b.auPoids || (b.groupes || []).length)) delete b.suiviSerie;
     if (!b.suiviSerie) delete b.suiviSerie;
+    if (b.tva === null || b.tva === undefined || b.tva === '' || !(Number(b.tva) >= 0 && Number(b.tva) <= 100)) delete b.tva; else b.tva = Number(b.tva);
+    // Réapprovisionnement : fournisseur habituel et stock à retrouver
+    if (!b.suiviStock || !b.fournisseurId) delete b.fournisseurId;
+    b.stockCible = nombre(b.stockCible);
+    if (!b.suiviStock || !(b.stockCible > 0)) delete b.stockCible;
     // Vente au poids : seulement pour une unité mesurable, sans options ; code balance unique
     if (b.auPoids && (!peutEtreAuPoids(b) || (b.groupes || []).length)) delete b.auPoids;
     if (b.auPoids) b.enLigne = false; // la boutique en ligne vend à la pièce : pas d'article au poids
@@ -392,6 +398,15 @@ export const trancheGestion = (set, get) => ({
   },
 
   // ---------- Commerce ----------
+  // TVA du commerce : activée ou non, taux par défaut (%), numéro d'identification fiscale (voir lib/donnees/compta.js)
+  enregistrerTva({ actif, taux, numero }) {
+    const t = Number(taux);
+    if (actif && !(t >= 0 && t <= 100)) return tr('Indiquez un taux de TVA entre 0 et 100');
+    const d = get().majDonnees((d) => ({ commerce: { ...d.commerce, tva: { actif: !!actif, taux: actif ? t : 0, numero: String(numero || '').trim().slice(0, 40) } } }));
+    majCompte(d.commerce);
+    return null;
+  },
+
   enregistrerInfosCommerce(b) {
     if (!b.nom.trim()) return tr('Le nom du commerce est obligatoire');
     const incoherence = messageVillePays(b.ville, get().d.commerce.pays);
@@ -618,6 +633,29 @@ export const trancheGestion = (set, get) => ({
 
   // ---------- Fournisseurs et achats (voir lib/donnees/achats.js) ----------
   // Renvoie un message d'erreur, ou null ; la fiche créée est donnée à `surCree(fournisseur)`
+  // Bon de commande envoyé à un fournisseur : on s'en souvient pour ne pas le redemander (lib/donnees/reappro.js)
+  noterCommandeFournisseur({ fournisseurId, fournisseurNom, lignes }) {
+    const l = (lignes || []).map((x) => ({ produitId: x.produitId, produitNom: x.produitNom, quantite: Number(x.quantite) })).filter((x) => x.quantite > 0);
+    if (!l.length) return tr('Indiquez au moins une quantité');
+    get().majDonnees((d) => ({ commandesFournisseurs: [...(d.commandesFournisseurs || []), { id: genId('cf'), date: new Date().toISOString(), fournisseurId, fournisseurNom, lignes: l, statut: 'envoyee' }] }));
+    return null;
+  },
+  annulerCommandeFournisseur(id) {
+    get().majDonnees((d) => ({ commandesFournisseurs: (d.commandesFournisseurs || []).map((c) => (c.id === id ? { ...c, statut: 'annulee' } : c)) }));
+  },
+
+  // Planning de l'équipe : un créneau par personne et par jour (lib/donnees/planning.js)
+  enregistrerCreneau(c) {
+    const creneau = { id: c.id || genId('pl'), date: c.date, utilisateurId: c.utilisateurId, debut: c.debut, fin: c.fin, note: String(c.note || '').trim().slice(0, 100) };
+    const err = erreurCreneau(creneau, get().d.plannings || []);
+    if (err) return tr(err.replace(/ \(.*\)$/, '')) + (err.match(/ \(.*\)$/)?.[0] || '');
+    get().majDonnees((d) => ({ plannings: c.id ? (d.plannings || []).map((x) => (x.id === c.id ? creneau : x)) : [...(d.plannings || []), creneau] }));
+    return null;
+  },
+  supprimerCreneau(id) {
+    get().majDonnees((d) => ({ plannings: (d.plannings || []).filter((x) => x.id !== id) }));
+  },
+
   enregistrerFournisseur(b, surCree) {
     const nom = nomPropreSiUniforme(b.nom || '');
     if (!nom) return tr('Indiquez le nom du fournisseur');

@@ -104,6 +104,7 @@ try {
         'GET /sauvegardes' => routeSauvegardesLire(),
         'POST /sauvegardes' => routeSauvegardesCreer(),
         'POST /sauvegardes/restaurer' => routeSauvegardesRestaurer(),
+        'GET /commerces/resume' => routeCommercesResume(),
         'POST /changer-commerce' => routeChangerCommerce(),
         'POST /ajouter-commerce' => routeAjouterCommerce(),
         'GET /admin/catalogue' => routeAdminCatalogue(),

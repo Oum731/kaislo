@@ -142,6 +142,8 @@ export function creerCommerce(infos, serveur = null) {
     mouvements: [],
     journal: [], // journal d'activité (lib/donnees/journal.js)
     fournisseurs: [], achats: [], reglementsFournisseurs: [], // achats et fournisseurs (lib/donnees/achats.js)
+    commandesFournisseurs: [], // bons de commande envoyés aux fournisseurs (lib/donnees/reappro.js)
+    plannings: [], // planning des équipes : un créneau par employé et par jour (lib/donnees/planning.js)
     commandes: [],
     ticketsCuisine: [], // billets envoyés en cuisine : à préparer, prêts, servis (écran Cuisine)
     prochainNumero: 1,
@@ -168,7 +170,7 @@ export function commerceDepuisServeur(rep) {
       tables: [], creeLe: c.creeLe, conditionsAccepteesLe: c.conditionsAccepteesLe, abonnement: { ...nouvelAbonnement(), ...c.abonnement },
     },
     utilisateurs: [rep.utilisateur],
-    categories: [], produits: [], ventes: [], depenses: [], sessionsCaisse: [], clients: [], remboursements: [], dettes: [], mouvements: [], journal: [], fournisseurs: [], achats: [], reglementsFournisseurs: [], commandes: [],
+    categories: [], produits: [], ventes: [], depenses: [], sessionsCaisse: [], clients: [], remboursements: [], dettes: [], mouvements: [], journal: [], fournisseurs: [], achats: [], reglementsFournisseurs: [], commandesFournisseurs: [], plannings: [], commandes: [],
     prochainNumero: 1,
   };
   ecrire('commerce:' + c.id, donnees);

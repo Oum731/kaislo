@@ -8,6 +8,7 @@ import { useMemo, useState } from 'react';
 import { useKaislo } from '@/store/kaislo';
 import { Feuille, Segment, Icone } from '@/components/ui';
 import { construireRapport } from '@/lib/donnees/rapport';
+import { construireCompta, reglageTva, tableauEnCsv } from '@/lib/donnees/compta';
 import { livrerFichier, MIME_XLSX, MIME_PDF } from '@/lib/export/livrer';
 import { tr } from '@/lib/i18n';
 
@@ -105,6 +106,85 @@ export function FeuilleRapport({ periode = 'jour' }) {
         )}
         <p className="tres-petit muet">{tr('Le fichier Excel contient un onglet par tableau : ventes, articles, paiements, dépenses, crédits, stock. Les montants sont de vrais nombres : vous pouvez trier, filtrer et calculer.')}</p>
         {message && <p className="astuce" role="status">{message.texte}</p>}
+      </div>
+    </Feuille>
+  );
+}
+
+// ---------- Comptabilité et TVA : journaux et récapitulatif pour le comptable ----------
+export function FeuilleCompta() {
+  const s = useKaislo();
+  const d = s.d;
+  const [type, setType] = useState('mois');
+  const [ref, setRef] = useState(() => new Date());
+  const [occupe, setOccupe] = useState(null);
+  const [message, setMessage] = useState(null);
+  const reglage = reglageTva(d.commerce);
+  const [form, setForm] = useState({ actif: reglage.actif, taux: reglage.taux || '', numero: reglage.numero });
+  const compta = useMemo(() => construireCompta(d, type, ref), [d, type, ref]);
+  const recap = compta.tableaux.find((t) => t.id === 'recap');
+  const decalerPeriode = (n) => setRef((r) => { const x = new Date(r.getFullYear(), r.getMonth(), 1, 12); x.setMonth(x.getMonth() + n * (type === 'annee' ? 12 : type === 'trimestre' ? 3 : 1)); return x; });
+  const libelle = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(compta.meta.debut) + (type === 'mois' ? '' : ' → ' + new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(new Date(compta.meta.fin - 86400000)));
+  const enregistrer = () => { const err = s.enregistrerTva({ actif: form.actif, taux: Number(String(form.taux).replace(',', '.')) || 0, numero: form.numero }); err ? s.message(err, 'erreur') : s.message(tr('Réglage de TVA enregistré')); };
+  const nom = (ext) => `kaislo-compta-${type}-${compta.meta.debut.getFullYear()}-${String(compta.meta.debut.getMonth() + 1).padStart(2, '0')}.${ext}`;
+
+  async function creer(format) {
+    setOccupe(format);
+    setMessage(null);
+    try {
+      let r;
+      if (format === 'xlsx') r = await livrerFichier(await (await import('@/lib/export/compta-excel')).octetsComptaExcel(compta), nom('xlsx'), MIME_XLSX);
+      else {
+        const t = compta.tableaux.find((x) => x.id === 'ventes');
+        r = await livrerFichier(new TextEncoder().encode(tableauEnCsv({ ...t, colonnes: t.colonnes.map((c) => ({ ...c })) }, tr)), nom('csv'), 'text/csv');
+      }
+      if (r !== 'annule') setMessage({ ok: true, texte: tr('Fichier prêt.') });
+    } catch (e) {
+      console.error(e);
+      setMessage({ ok: false, texte: tr('Le fichier n’a pas pu être créé. Réessayez.') });
+    } finally {
+      setOccupe(null);
+    }
+  }
+
+  return (
+    <Feuille titre={tr('Comptabilité et TVA')} sousTitre={tr('Journaux et récapitulatif pour votre comptable')} surFermer={s.fermer}
+      pied={
+        <div className="grille-2">
+          <button className="btn grand" disabled={!!occupe || compta.meta.vide} onClick={() => creer('xlsx')}><Icone nom="carnet" /> {occupe === 'xlsx' ? tr('Création…') : tr('Excel (.xlsx)')}</button>
+          <button className="btn grand secondaire" disabled={!!occupe || compta.meta.vide} onClick={() => creer('csv')}><Icone nom="carnet" /> {tr('Ventes en CSV')}</button>
+        </div>
+      }>
+      <div className="pile">
+        <div className="carte pile">
+          <label className="case-accord"><input type="checkbox" checked={form.actif} onChange={(e) => setForm({ ...form, actif: e.target.checked })} /><span>{tr('Mon commerce applique la TVA')}<br /><small className="muet">{tr('Vos prix restent TTC (ce que paie le client) ; Kaislo en déduit le HT et la TVA.')}</small></span></label>
+          {form.actif && (
+            <div className="grille-2">
+              <label className="champ"><span>{tr('Taux par défaut (%)')}</span><input inputMode="decimal" value={form.taux} onChange={(e) => setForm({ ...form, taux: e.target.value })} placeholder="20" /></label>
+              <label className="champ"><span>{tr('N° de TVA / identifiant fiscal')}</span><input value={form.numero} onChange={(e) => setForm({ ...form, numero: e.target.value })} /></label>
+            </div>
+          )}
+          <button type="button" className="btn secondaire bloc" onClick={enregistrer}>{tr('Enregistrer')}</button>
+          {form.actif && <p className="tres-petit muet">{tr('Un taux différent pour un article (10 %, 0 %…) se règle dans sa fiche.')}</p>}
+        </div>
+        <Segment options={[['mois', tr('Mois')], ['trimestre', tr('Trimestre')], ['annee', tr('Année')]]} valeur={type} surChanger={(t) => { setType(t); setMessage(null); }} />
+        <div className="ligne" style={{ justifyContent: 'space-between' }}>
+          <button type="button" className="btn secondaire petit" onClick={() => decalerPeriode(-1)}>‹</button>
+          <b>{libelle}</b>
+          <button type="button" className="btn secondaire petit" onClick={() => decalerPeriode(1)}>›</button>
+        </div>
+        {compta.meta.vide ? <p className="muet">{tr('Aucune donnée pour cette période.')}</p> : (
+          <div className="carte pile">
+            <b>{tr('Récapitulatif de TVA')}</b>
+            {!compta.meta.tvaActive && <p className="petit muet" style={{ margin: 0 }}>{tr('La TVA n’est pas activée : tout est compté à 0 %. Cochez « Mon commerce applique la TVA » ci-dessus pour obtenir le HT et la TVA.')}</p>}
+            {recap.lignes.map((l) => (
+              <p key={l.taux} className="petit" style={{ margin: 0 }}>{l.taux} % : {tr('collectée')} {s.prix(l.collectee)} · {tr('déductible')} {s.prix(l.deductible)}</p>
+            ))}
+            <p className="vitrine-total" style={{ margin: 0 }}>{recap.total.aPayer >= 0 ? tr('TVA à payer :') : tr('Crédit de TVA :')} <b>{s.prix(Math.abs(recap.total.aPayer))}</b></p>
+            <p className="tres-petit muet">{tr('Les prix d’achat sont considérés TTC (facture du fournisseur). Chiffres calculés par Kaislo : à faire valider par votre comptable avant toute déclaration.')}</p>
+          </div>
+        )}
+        {message && <p className={message.ok ? 'info-verte' : 'alerte'}>{message.texte}</p>}
       </div>
     </Feuille>
   );

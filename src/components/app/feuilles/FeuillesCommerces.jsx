@@ -8,7 +8,8 @@ import { reglementRestauration } from '@/lib/donnees/restauration';
 import { ConfirmationRestauration } from '../AvisRestauration';
 import { useEffect, useState } from 'react';
 import { useKaislo } from '@/store/kaislo';
-import { Feuille, Icone, ChampVille } from '@/components/ui';
+import { Feuille, Icone, ChampVille, Segment } from '@/components/ui';
+import { appelApi } from '@/lib/api';
 import { TYPES_COMMERCE } from '@/lib/donnees/modeles';
 import { etatAbonnement, LIBELLES_STATUT } from '@/lib/donnees/abonnement';
 import { formuleDuType, prixAbonnement, catalogueEnVigueur, REGLES_TARIFS } from '@/lib/donnees/tarifs';
@@ -17,6 +18,38 @@ import { chemin } from '@/config';
 import { tr, tt } from '@/lib/i18n';
 
 const libelleType = (id) => tt(TYPES_COMMERCE.find((t) => t.id === id)?.nom || id);
+
+// ---------- Vue d'ensemble : ventes de tous mes commerces sur une période ----------
+function VueEnsemble() {
+  const s = useKaislo();
+  const [periode, setPeriode] = useState('jour');
+  const [r, setR] = useState(null);
+  const [erreur, setErreur] = useState('');
+  useEffect(() => {
+    const debut = new Date(); debut.setHours(0, 0, 0, 0);
+    if (periode === 'semaine') debut.setDate(debut.getDate() - 6);
+    if (periode === 'mois') debut.setDate(1);
+    const fin = new Date(); fin.setHours(23, 59, 59, 999);
+    setErreur('');
+    appelApi('GET', '/commerces/resume?du=' + encodeURIComponent(debut.toISOString()) + '&au=' + encodeURIComponent(new Date(fin.getTime() + 1).toISOString()), null, s.jetonServeur())
+      .then(setR).catch((e) => { setR(null); setErreur(e.horsLigne ? tr('Pas de connexion internet : réessayez quand le réseau est revenu.') : e.message); });
+  }, [periode]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div className="carte pile">
+      <b>{tr('Vue d’ensemble de mes commerces')}</b>
+      <Segment options={[['jour', tr('Aujourd’hui')], ['semaine', tr('7 jours')], ['mois', tr('Ce mois')]]} valeur={periode} surChanger={setPeriode} />
+      {erreur && <p className="alerte petit">{erreur}</p>}
+      {r && r.commerces.map((c) => (
+        <div key={c.commerceId} className="ligne" style={{ justifyContent: 'space-between', gap: 8 }}>
+          <span className="petit"><b>{c.nom}</b><br /><span className="tres-petit muet">{tr('{0} ticket(s)', [c.tickets])}{c.depenses > 0 ? ' · ' + tr('dépenses {0}', [formatPrix(c.depenses, c.devise)]) : ''}</span></span>
+          <b className="chiffre">{formatPrix(c.chiffreAffaires, c.devise)}</b>
+        </div>
+      ))}
+      {r && r.totaux.map((t) => <p key={t.devise} className="petit" style={{ margin: 0 }}><b>{tr('Total {0}', [t.devise])} : {formatPrix(t.chiffreAffaires, t.devise)}</b> · {tr('{0} ticket(s)', [t.tickets])}</p>)}
+      <p className="tres-petit muet">{tr('D’après les ventes déjà envoyées au serveur : un appareil resté hors connexion apparaît après sa synchronisation.')}</p>
+    </div>
+  );
+}
 
 // ---------- Liste des commerces et total ----------
 export function FeuilleCommerces() {
@@ -38,6 +71,7 @@ export function FeuilleCommerces() {
         <p className="petit muet">{tr('Un seul numéro et un seul code PIN pour tous vos commerces. Chaque activité a son propre abonnement, son stock, ses ventes et ses comptes du soir : rien ne se mélange.')}</p>
         {demo && <p className="info-verte petit">{tr('Démo : essayez d’ajouter un commerce pour voir le prix et le total. Rien n’est créé.')}</p>}
         {erreur && <p className="alerte">{erreur}</p>}
+        {!demo && liste.length > 1 && <VueEnsemble />}
         <div className="liste">
           {liste.map((c) => {
             const etat = etatAbonnement(c.abonnement);
