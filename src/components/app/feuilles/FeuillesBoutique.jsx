@@ -54,6 +54,10 @@ export function FeuilleBoutique() {
     } catch (e) { setErreur(messageErreur(e)); }
     setOccupe(false);
   };
+  const lienDirect = b.slug ? 'https://kaislo.com/?b=' + b.slug : '';
+  const copierDirect = async () => {
+    try { await navigator.clipboard.writeText(lienDirect); setMessage(tr('Lien direct copié.')); } catch { setErreur(tr('Copie impossible : utilisez le bouton WhatsApp.')); }
+  };
   const copierPro = async () => {
     try { await navigator.clipboard.writeText(b.lienPro); setMessage(tr('Lien des grossistes copié.')); } catch { setErreur(tr('Copie impossible : utilisez le bouton WhatsApp.')); }
   };
@@ -135,6 +139,17 @@ export function FeuilleBoutique() {
                   </>
                 )}
                 <label className="champ"><span>{tr('Commande minimum (facultatif)')}</span><input inputMode="decimal" value={b.commande.minimumCommande ?? ''} onChange={(e) => maj({ commande: { ...b.commande, minimumCommande: e.target.value === '' ? null : Number(e.target.value.replace(',', '.')) || 0 } })} /></label>
+              </div>
+            )}
+            {b.actif && lienDirect && (
+              <div className="carte pile">
+                <b>{tr('Lien direct pour vos clients')}</b>
+                <p className="petit" style={{ wordBreak: 'break-all' }}>{lienDirect}</p>
+                <p className="tres-petit muet">{s.d.commerce.abonnement?.modele === 'commission' ? tr('Partagez-le à vos propres clients (WhatsApp, réseaux, affiche) : ils ouvrent directement votre boutique. Ces commandes portent la commission « clients directs », plus basse.') : tr('Partagez-le à vos propres clients (WhatsApp, réseaux, affiche) : ils ouvrent directement votre boutique.')}</p>
+                <div className="grille-2">
+                  <button className="btn secondaire" onClick={copierDirect}><Icone nom="ok" /> {tr('Copier le lien')}</button>
+                  <a className="btn" target="_blank" rel="noreferrer" href={'https://wa.me/?text=' + encodeURIComponent(tr('Commandez chez {0} sur Kaislo : {1}', [s.d.commerce.nom, lienDirect]))}>{tr('Envoyer par WhatsApp')}</a>
+                </div>
               </div>
             )}
             <p className="petit">{tr('{0} article(s) publié(s) en ligne. Pour en publier d’autres : ouvrez la fiche de l’article et cochez « Vendre en ligne ».', [b.articlesPublies])}</p>

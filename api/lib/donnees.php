@@ -70,7 +70,7 @@ function routeDonneesLire(): never
 function routeDonneesEcrire(): never
 {
     $u = utilisateurConnecte();
-    $commerce = requete('SELECT statut, essai_fin, periode_fin FROM commerces WHERE id = ?', [$u['commerce_id']])->fetch();
+    $commerce = requete('SELECT statut, essai_fin, periode_fin, modele_tarif FROM commerces WHERE id = ?', [$u['commerce_id']])->fetch();
     if (($commerce['statut'] ?? '') === 'suspendu') throw new ErreurApi('Ce commerce est suspendu. Contactez Kaislo.', 403);
     // Abonnement non payé : la lecture reste possible, mais plus l'enregistrement de nouvelles données
     // (elles restent dans la file d'attente de l'appareil et partent dès que l'abonnement est réglé)
@@ -103,6 +103,7 @@ function routeDonneesEcrire(): never
 const JOURS_DE_GRACE = 7;
 function abonnementExpire(array $commerce): bool
 {
+    if (($commerce['modele_tarif'] ?? '') === 'commission') return false; // pas d'échéance avec la commission
     $fin = ($commerce['statut'] ?? '') === 'actif' ? ($commerce['periode_fin'] ?? null) : ($commerce['essai_fin'] ?? null);
     if (!$fin) return false;
     return substr((string) $fin, 0, 10) < gmdate('Y-m-d', time() - JOURS_DE_GRACE * 86400);

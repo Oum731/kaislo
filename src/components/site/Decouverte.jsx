@@ -78,6 +78,7 @@ export default function Decouverte() {
   const [texte, setTexte] = useState('');
   const [rayon, setRayon] = useState('');
   const [ouverte, setOuverte] = useState('');
+  const [origine, setOrigine] = useState('accueil'); // 'direct' : le client est venu par le lien direct d'un commerçant (kaislo.com/?b=nom)
   const [commandes, setCommandes] = useState([]); // commandes passées depuis cet appareil (commande dans Kaislo, quand le chantier est activé)
   const [suivie, setSuivie] = useState('');
   useEffect(() => { livraisonActive().then((a) => { if (a) setCommandes(lireCommandesSuivies()); }); }, []);
@@ -98,6 +99,11 @@ export default function Decouverte() {
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
     );
   };
+  // Lien direct d'un commerçant (kaislo.com/?b=nom-du-commerce) : la boutique s'ouvre tout de suite ; la commande est comptée « client direct »
+  useEffect(() => {
+    const b = (new URLSearchParams(window.location.search).get('b') || '').toLowerCase();
+    if (/^[a-z0-9-]{3,60}$/.test(b)) { setOrigine('direct'); setOuverte(b); }
+  }, []);
   // Position demandée à l'arrivée (une seule fois) ; refusée, le pays déduit suffit et les boutiques restent affichées sans distance
   useEffect(() => { if (!lirePosition()) localiser(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -146,7 +152,7 @@ export default function Decouverte() {
     return (
       <div className="decouverte-boutique" role="dialog" aria-modal="true">
         <div className="decouverte-boutique-barre"><button type="button" className="btn secondaire petit" onClick={fermer}>← {tr('Retour aux boutiques')}</button></div>
-        <Boutique slugFixe={ouverte} />
+        <Boutique slugFixe={ouverte} origine={origine} />
       </div>
     );
   }
@@ -218,7 +224,7 @@ export default function Decouverte() {
       {filtrees.length > 0 && (
         <section className="annuaire-rayon">
           <h2>{position ? tr('Boutiques près de vous') : tr('Boutiques')} <span className="petit muet">({filtrees.length})</span></h2>
-                    <div className="annuaire-grille">{filtrees.map((b) => <CarteBoutique key={b.slug} b={b} ouvrir={setOuverte} />)}</div>
+                    <div className="annuaire-grille">{filtrees.map((b) => <CarteBoutique key={b.slug} b={b} ouvrir={(slug) => { setOrigine('accueil'); setOuverte(slug); }} />)}</div>
         </section>
       )}
     </div>

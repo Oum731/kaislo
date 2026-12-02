@@ -181,7 +181,7 @@ function TableauAdmin({ admin, jeton, surDeconnexion }) {
   useEffect(() => { recharger(); const m = setInterval(recharger, 60000); return () => clearInterval(m); }, [recharger]);
 
   const estAdmin = admin.role === 'admin';
-  const liens = [['tableau', 'Accueil', 'accueil'], ['commerces', 'Commerces', 'produits'], ['messages', 'Messages', 'whatsapp', nonLus || null], ['paiements', 'Paiements', 'ventes', paiementsAttente || null], ['avis', 'Avis', 'etoile', avisAttente || null], ['retours', 'Retours', 'whatsapp'], ['livreurs', 'Livreurs', 'clients'],
+  const liens = [['tableau', 'Accueil', 'accueil'], ['commerces', 'Commerces', 'produits'], ['messages', 'Messages', 'whatsapp', nonLus || null], ['paiements', 'Paiements', 'ventes', paiementsAttente || null], ['avis', 'Avis', 'etoile', avisAttente || null], ['retours', 'Retours', 'whatsapp'], ['livreurs', 'Livreurs', 'clients'], ['commissions', 'Commissions', 'ventes'],
     ...(estAdmin ? [['commerciaux', 'Commerciaux', 'hausse', commerciauxAttente || null], ['tarifs', 'Tarifs', 'remise'], ['equipe', 'Équipe', 'clients']] : [])];
   const fiche = donnees?.commerces.find((c) => c.id === ouvert);
   useRetourTelephone(!!fiche, () => setOuvert(null), annoncer);
@@ -233,6 +233,7 @@ function TableauAdmin({ admin, jeton, surDeconnexion }) {
             {ecran === 'paiements' && <VuePaiements commerces={donnees.commerces} ctx={ctx} />}
             {ecran === 'avis' && <VueAvis ctx={ctx} />}
             {ecran === 'livreurs' && <VueLivreurs ctx={ctx} />}
+            {ecran === 'commissions' && <VueCommissions ctx={ctx} />}
             {ecran === 'retours' && <VueRetours ctx={ctx} commerces={donnees.commerces} EnTeteAdmin={EnTeteAdmin} />}
             {ecran === 'tarifs' && <VueTarifs ctx={ctx} />}
             {ecran === 'commerciaux' && <VueCommerciaux ctx={ctx} EnTeteAdmin={EnTeteAdmin} />}
@@ -665,6 +666,49 @@ function VueAvis({ ctx }) {
         <Puces enveloppe options={[['attente', `À relire (${nb('attente')})`], ['publie', `Publiés (${nb('publie')})`], ['refuse', `Refusés (${nb('refuse')})`], ['tous', 'Tous']]} valeur={filtre} surChanger={setFiltre} />
         {message && <p className="alerte">{message}</p>}
         {!liste ? <p className="muet petit">Chargement…</p> : !vus.length ? <p className="muet petit">Aucun avis ici pour le moment.</p> : vus.map((a) => <CarteAvis key={a.id} a={a} agir={agir} LIBELLE={LIBELLE} />)}
+      </div>
+    </>
+  );
+}
+
+// Commissions des commerces au modèle « commission » : total du mois à réclamer, et « réglé »
+function VueCommissions({ ctx }) {
+  const [mois, setMois] = useState(new Date().toISOString().slice(0, 7));
+  const [liste, setListe] = useState(null);
+  const [message, setMessage] = useState(null);
+  const charger = useCallback(async () => setListe((await ctx.api('GET', '/admin/commissions-commandes?mois=' + mois)).commerces), [ctx, mois]);
+  useEffect(() => { setListe(null); charger().catch((e) => setMessage(e.message)); }, [charger]);
+  const agir = async (commerceId, action) => {
+    try { await ctx.api('POST', '/admin/commissions-commandes', { commerceId, mois, action }); await charger(); setMessage(null); } catch (e) { setMessage(e.message); }
+  };
+  const decaler = (n) => { const [a, m] = mois.split('-').map(Number); setMois(new Date(Date.UTC(a, m - 1 + n, 1)).toISOString().slice(0, 7)); };
+  const prix = (x, d) => `${String(Math.round(x * 100) / 100).replace('.', ',')} ${d}`;
+  return (
+    <>
+      <EnTeteAdmin surTitre="Commerces au modèle commission" titre="Commissions" />
+      <div className="contenu pile" style={{ maxWidth: 760 }}>
+        <p className="petit muet">Chaque commande livrée ou retirée porte la commission de Kaislo (taux dans le fichier .env : CommissionKaislo, CommissionDirecte, CommissionPlafond). Le commerçant voit son relevé dans l’application ; écrivez-lui en début de mois, puis marquez « réglé » quand l’argent est reçu. Pour mettre un commerce à la commission : sa fiche → Modèle de tarif.</p>
+        <div className="ligne espace">
+          <button className="btn secondaire petit" onClick={() => decaler(-1)}>‹</button>
+          <b>{mois}</b>
+          <button className="btn secondaire petit" onClick={() => decaler(1)} disabled={mois >= new Date().toISOString().slice(0, 7)}>›</button>
+        </div>
+        {message && <p className="alerte">{message}</p>}
+        {!liste ? <p className="muet petit">Chargement…</p> : !liste.length ? <p className="muet petit">Aucun commerce n’est au modèle commission.</p> : liste.map((c) => (
+          <div key={c.commerceId} className="carte pile">
+            <div className="ligne espace" style={{ flexWrap: 'wrap', gap: 8 }}>
+              <b>{c.nom}</b>
+              <span className={`badge ${c.regleLe ? '' : c.total > 0 ? 'safran' : ''}`}>{c.regleLe ? 'Réglé' : c.total > 0 ? 'À réclamer' : 'Rien à payer'}</span>
+            </div>
+            <p className="petit">{c.ville} ({c.pays}) · {c.commandes} commande{c.commandes > 1 ? 's' : ''} · Kaislo {prix(c.accueil, c.devise)} · directs {prix(c.direct, c.devise)} · <b>total {prix(c.total, c.devise)}</b></p>
+            {ctx.estAdmin && (
+              <div className="grille-2">
+                {!c.regleLe && c.total > 0 && <button className="btn petit" onClick={() => agir(c.commerceId, 'regler')}>Marquer réglé</button>}
+                {c.regleLe && <button className="btn secondaire petit" onClick={() => agir(c.commerceId, 'annuler-reglement')}>Annuler le règlement</button>}
+              </div>
+            )}
+          </div>
+        ))}
       </div>
     </>
   );
@@ -1181,6 +1225,14 @@ function FicheCommerce({ c, ctx, fermer }) {
               Formule : <b>{c.tarif.nom}</b> · {c.tarif.postes} poste(s) · <b>{formatPrix(c.tarif.parMois, dev)}</b>/mois{c.commerce.fondateur ? ' (fondateur)' : ''}
               {c.etat.fin && <> · {c.etat.statut === 'expire' ? 'terminé le ' : 'jusqu’au '}{formatDate(c.etat.fin)}{c.etat.joursRestants > 0 ? ' (' + c.etat.joursRestants + ' j)' : ''}</>}
             </p>
+            {ctx.estAdmin && (
+              <label className="champ petit"><span>Modèle de tarif</span>
+                <select value={c.commerce.abonnement?.modele === 'commission' ? 'commission' : 'abonnement'} onChange={(e) => action({ action: 'modele', modele: e.target.value }, e.target.value === 'commission' ? 'Modèle commission : plus d’échéance, commission sur les commandes' : 'Modèle abonnement')}>
+                  <option value="abonnement">Abonnement</option>
+                  <option value="commission">Commission sur les commandes</option>
+                </select>
+              </label>
+            )}
             {ctx.estAdmin && c.etat.statut !== 'suspendu' && (
               <div className="grille-2">
                 <button className="btn secondaire petit" onClick={() => action({ action: 'prolonger-essai', jours: 15 }, 'Essai prolongé de 15 jours')}>+15 jours d’essai</button>

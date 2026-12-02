@@ -37,7 +37,7 @@ const garderClient = (slug, c) => {
 };
 
 // slugFixe : la boutique s'ouvre dans l'accueil du site (sans adresse propre) ; sinon elle se lit dans l'adresse (démo, lien des grossistes)
-export default function Boutique({ slugFixe = '' }) {
+export default function Boutique({ slugFixe = '', origine = 'accueil' }) {
   const [slug, setSlug] = useState(null);
   const [boutique, setBoutique] = useState(null);
   const [erreur, setErreur] = useState('');
@@ -166,7 +166,7 @@ export default function Boutique({ slugFixe = '' }) {
         return;
       }
       const r = await appelApi('POST', '/public/commande', {
-        b: slug, ...(pro ? { pro } : {}), ...(cmd ? { mode: modeEff, paiement: cmd.paiementEnLigne && payer === 'en_ligne' ? 'en_ligne' : 'livraison' } : {}), site: form.site, note: form.note, client: { nom: form.nom.trim(), telephone: form.telephone, adresse: form.adresse.trim() },
+        b: slug, origine, ...(pro ? { pro } : {}), ...(cmd ? { mode: modeEff, paiement: cmd.paiementEnLigne && payer === 'en_ligne' ? 'en_ligne' : 'livraison' } : {}), site: form.site, note: form.note, client: { nom: form.nom.trim(), telephone: form.telephone, adresse: form.adresse.trim() },
         lignes: panier.map((l) => ({ produitId: l.produitId, quantite: l.quantite, options: l.optionIds })),
       });
       if (!r.commande) { setOccupe(false); return; }

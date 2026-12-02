@@ -113,7 +113,7 @@ function routeSauvegardesRestaurer(): never
         throw new ErreurApi('Code PIN incorrect', 401);
     }
     effacerEchecs($cleTel);
-    $commerce = requete('SELECT statut, essai_fin, periode_fin FROM commerces WHERE id = ?', [$u['commerce_id']])->fetch();
+    $commerce = requete('SELECT statut, essai_fin, periode_fin, modele_tarif FROM commerces WHERE id = ?', [$u['commerce_id']])->fetch();
     if (($commerce['statut'] ?? '') === 'suspendu') throw new ErreurApi('Ce commerce est suspendu. Contactez Kaislo.', 403);
     $copie = requete('SELECT * FROM sauvegardes WHERE id = ? AND commerce_id = ?', [(string) ($e['id'] ?? ''), $u['commerce_id']])->fetch();
     if (!$copie) throw new ErreurApi('Copie introuvable', 404);
