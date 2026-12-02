@@ -56,3 +56,29 @@ export function majusculesPhrases(texte) {
   const t = String(texte ?? '').replace(/\r\n?/g, '\n').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
   return t.replace(/(^|[.!?…]\s+|\n)(\p{Ll})/gu, (_, avant, lettre) => avant + lettre.toLocaleUpperCase());
 }
+
+/** Nom de ville comparable : sans accents ni majuscules, tirets et apostrophes comme des espaces (« Saint-Louis » = « saint louis »). */
+export function normaliserVille(v) {
+  return String(v ?? '').split(',')[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[-’'._]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * La ville écrite appartient-elle à un AUTRE pays que celui choisi ? (« Abidjan » avec le pays Maroc.)
+ * pays : liste des pays [{ id, nom, villes: [] }]. Renvoie { ville, paysNom } du premier autre pays qui la connaît, sinon null.
+ * Une ville inconnue (village, quartier éloigné) n'est jamais refusée ; une ville connue du pays choisi non plus.
+ */
+export function villeD_unAutrePays(ville, paysId, pays) {
+  const v = normaliserVille(ville);
+  if (v.length < 3) return null;
+  const choisi = pays.find((p) => p.id === paysId);
+  if (!choisi) return null;
+  if ((choisi.villes || []).some((x) => normaliserVille(x) === v)) return null;
+  const autre = pays.find((p) => p.id !== paysId && (p.villes || []).some((x) => normaliserVille(x) === v));
+  return autre ? { ville: String(ville).split(',')[0].trim(), paysNom: autre.nom, choisiNom: choisi.nom } : null;
+}
+
+/** Message à montrer, ou chaîne vide. */
+export function erreurVillePays(ville, paysId, pays) {
+  const r = villeD_unAutrePays(ville, paysId, pays);
+  return r ? `« ${r.ville} » est une ville de ${r.paysNom}, alors que le pays choisi est ${r.choisiNom} : changez le pays ou la ville.` : '';
+}

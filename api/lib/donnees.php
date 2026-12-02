@@ -142,6 +142,11 @@ function enregistrerElement(array $u, array $e): ?string
         // Majuscules et minuscules : « abidjan » ou « ÉPICERIE DU COIN » sont corrigés, « iPhone Store » reste tel quel
         if (isset($contenu['nom'])) $contenu['nom'] = nomPropreSiUniforme((string) $contenu['nom']);
         if (isset($contenu['ville'])) $contenu['ville'] = nomPropreSiUniforme((string) $contenu['ville']);
+        // La ville doit être du pays du commerce (le pays ne change pas depuis l'appareil)
+        if (!empty($contenu['ville'])) {
+            $paysDuCommerce = (string) (requete('SELECT pays FROM commerces WHERE id = ?', [$u['commerce_id']])->fetch()['pays'] ?? '');
+            try { controlerVillePays((string) $contenu['ville'], $paysDuCommerce); } catch (ErreurApi $err) { return $err->getMessage(); }
+        }
         $json = json_encode($contenu, JSON_UNESCAPED_UNICODE);
         $nom = trim((string) ($contenu['nom'] ?? ''));
         if ($nom !== '') {

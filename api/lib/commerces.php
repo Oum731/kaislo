@@ -121,6 +121,7 @@ function routeAjouterCommerce(): never
     if (!isset(PAYS[$pays])) throw new ErreurApi('Pays non pris en charge');
     $avisRestaurationLe = controlerRestauration($pays, $type, $e); // pays aux règles particulières pour les restaurants : confirmation obligatoire
     $ville = texte($c, 'ville', 'la ville', true, 120, 'lieu');
+    controlerVillePays($ville, $pays);
     $quartier = texte($c, 'quartier', 'le quartier', true, 120, 'lieu');
     // Numéro du commerce : le sien par défaut, ou un autre numéro qui n'appartient à personne d'autre
     $telSaisi = trim((string) ($c['telephone'] ?? ''));

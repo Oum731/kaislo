@@ -18,6 +18,7 @@ import { ConfirmationRestauration } from './AvisRestauration';
 import { symbole, NOMS_DEVISES } from '@/lib/utils/format';
 import { CONTACT_WHATSAPP, chemin } from '@/config';
 import { nomPropre, nomPropreSiUniforme } from '@/lib/donnees/saisie';
+import { messageVillePays } from '@/lib/ville-pays';
 import { Icone, Avatar, ImageStockee, ChampTelephone, ChampVille, SelecteurLangueDiscret } from '@/components/ui';
 import { normaliserTelephone } from '@/lib/donnees/telephone';
 import { nomBiometrie } from '@/lib/biometrie';
@@ -265,6 +266,8 @@ function Inscription() {
   const continuer = () => {
     if (!f.nom.trim()) return s.message(tr('Indiquez le nom de votre commerce'), 'erreur');
     if (!f.ville.trim()) return s.message(tr('Indiquez la ville'), 'erreur');
+    const incoherence = messageVillePays(f.ville, f.pays);
+    if (incoherence) return s.message(incoherence, 'erreur');
     if (!f.quartier.trim()) return s.message(tr('Indiquez le quartier'), 'erreur');
     // Le numéro du commerce est obligatoire : il identifie le commerce (unique dans tout Kaislo)
     const n = normaliserTelephone(f.telephone, f.pays);

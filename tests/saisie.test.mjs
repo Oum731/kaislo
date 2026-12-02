@@ -52,3 +52,25 @@ test('majusculesPhrases : majuscule après le point, retours à la ligne gardés
   const code = `require 'api/lib/saisie.php'; echo json_encode(array_map(fn($x) => majusculesPhrases($x[0]), ${JSON.stringify(PHRASES)}));`;
   assert.deepEqual(JSON.parse(execFileSync('php', ['-r', code], { encoding: 'utf8' })), PHRASES.map((x) => x[1]));
 });
+
+import { normaliserVille, villeD_unAutrePays, erreurVillePays } from '../src/lib/donnees/saisie.js';
+import donneesPays from '../api/lib/pays.json' with { type: 'json' };
+
+const VILLES = [
+  ['Abidjan', 'MA', true], ['abidjan', 'MA', true], ['ABIDJAN', 'MA', true], ['Abidjân', 'MA', true], ['Abidjan, Cocody', 'MA', true],
+  ['Casablanca', 'MA', false], ['casablanca', 'MA', false], ['Ouled Teima', 'MA', false], ['Village inconnu', 'MA', false],
+  ['Abidjan', 'CI', false], ['Dakar', 'CI', true], ['Dakar', 'SN', false], ['Casablanca', 'FR', true], ['Paris', 'MA', true], ['', 'MA', false], ['ab', 'MA', false],
+];
+
+test('une ville connue d’un autre pays est refusée ; une ville inconnue ou du bon pays passe', () => {
+  for (const [ville, pays, refus] of VILLES) assert.equal(!!villeD_unAutrePays(ville, pays, donneesPays), refus, `${ville} / ${pays}`);
+  assert.equal(erreurVillePays('Abidjan', 'MA', donneesPays), '« Abidjan » est une ville de Côte d’Ivoire, alors que le pays choisi est Maroc : changez le pays ou la ville.');
+  assert.equal(erreurVillePays('Casablanca', 'MA', donneesPays), '');
+  assert.equal(normaliserVille('  Saint-Louis, Sénégal '), 'saint louis');
+});
+
+test('le serveur PHP refuse et accepte les mêmes villes que l’application', () => {
+  const code = `require 'api/lib/outils.php'; $r = []; foreach (${JSON.stringify(VILLES)} as $x) { try { controlerVillePays($x[0], $x[1]); $r[] = false; } catch (ErreurApi $e) { $r[] = true; } } echo json_encode($r);`;
+  const r = JSON.parse(execFileSync('php', ['-r', code], { encoding: 'utf8' }));
+  assert.deepEqual(r, VILLES.map((x) => x[2]));
+});
