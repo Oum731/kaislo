@@ -379,7 +379,13 @@ export function ContenuPanier({ dansFeuille = false }) {
           {illustre && voixDisponible() && <button type="button" className="bouton-voix" onClick={() => dire(phrasePanier(panier, t.total, devise))} aria-label={tr('Écouter le total')}><Icone nom="voix" /></button>}
           <span className="total-grand">{s.prix(t.total)}</span>
         </div>
-        {(commande || s.aTables()) && (
+        {commande && s.resteTable?.commandeId === commande.id && (
+          <p className="astuce petit">{tr('Paiement d’une partie de la table : {0} restent à payer ensuite.', [s.prix(s.resteTable.lignes.reduce((x, l) => x + l.total, 0))])} <button type="button" className="lien" onClick={() => s.annulerDivision()}>{tr('Remettre toute la table')}</button></p>
+        )}
+        {commande && !s.resteTable && panier.length > 0 && (
+          <button className="btn secondaire bloc" style={{ marginBottom: 8 }} onClick={() => s.ouvrir('diviser')}>{tr('Diviser l’addition')}</button>
+        )}
+        {(commande || s.aTables()) && !s.resteTable && (
           <button className="btn secondaire bloc" style={{ marginBottom: 8 }} onClick={() => (commande ? s.envoyerEnCuisine() : s.ouvrir('choixTable'))}>
             <Icone nom="cuisine" /> {commande ? tr('Envoyer en cuisine') : tr('Mettre sur une table')}
           </button>

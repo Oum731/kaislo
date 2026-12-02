@@ -4,7 +4,7 @@
 // ------------------------------------------------------------
 import { useKaislo } from '@/store/kaislo';
 import {
-  FeuilleOptions, FeuillePanier, FeuilleTicket, FeuilleAnnulation, FeuilleRetourArticle, FeuilleCuisine, FeuilleRemise,
+  FeuilleOptions, FeuillePanier, FeuilleTicket, FeuilleAnnulation, FeuilleRetourArticle, FeuilleCuisine, FeuilleDiviser, FeuilleRemise,
   FeuilleChoixClient, FeuilleChoixTable, FeuilleScan, FeuilleCloture, FeuilleTicketCloture, FeuilleOuverture,
 } from './FeuillesVente';
 import {
@@ -33,6 +33,7 @@ const FEUILLES = {
   annulation: FeuilleAnnulation,
   retourArticle: FeuilleRetourArticle,
   cuisine: FeuilleCuisine,
+  diviser: FeuilleDiviser,
   remise: FeuilleRemise,
   choixClient: FeuilleChoixClient,
   choixTable: FeuilleChoixTable,
