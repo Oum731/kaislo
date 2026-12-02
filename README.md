@@ -199,6 +199,8 @@ en cas d'échec, GitHub envoie un e-mail au propriétaire du dépôt. Si `/api/s
 Le stock n'est plus un nombre réécrit à chaque vente (deux appareils hors ligne s'écrasaient). Il se calcule :
 `stock = quantité de départ (stockBase) + entrées et corrections d'inventaire (mouvements) − articles vendus (ventes non annulées)`, comptés depuis `stockDepuis`.
 Ventes et mouvements ne changent jamais une fois enregistrés : à la synchronisation, tout s'additionne sans conflit. La fiche du produit n'est plus renvoyée au serveur à chaque vente
+
+**Variantes (tailles, pointures, couleurs)** : un groupe d'options à choix unique obligatoire peut avoir `stockParOption`. Chaque option a sa quantité de départ (`option.stockBase`), ses entrées (`mouvement.optionId`) et ses ventes (`ligne.options[].optionId`) ; le produit affiche la somme et garde le détail dans `stockOptions` (calculé sur l'appareil, jamais envoyé au serveur). Pas de migration. Limite : la boutique en ligne ne connaît pas encore le stock par option.
 (le stock calculé, `stockActuel`, reste dans l'appareil). Code : `src/lib/donnees/stock.js`, tests : `tests/stock.test.mjs`.
 Produits d'avant ce changement : l'ancien champ `stock` sert de départ, compté depuis le 5 octobre 2026 (`DEPUIS_ANCIENS`).
 

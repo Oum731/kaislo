@@ -2734,4 +2734,10 @@ export const EN = {
   "Résultats pour « {0} »": "Results for “{0}”",
   "Boutiques à {0}": "Shops in {0}",
   "Voir toutes les boutiques": "See all shops",
+  "Total de toutes les options : {0}": "Total of all options: {0}",
+  "Stock de chaque option": "Stock for each option",
+  "Pour les tailles, pointures ou couleurs : chaque option a sa propre quantité et baisse quand elle est vendue.": "For sizes, shoe sizes or colours: each option has its own quantity, which drops when it is sold.",
+  "En stock": "In stock",
+  "épuisé": "sold out",
+  "Choisissez {0}": "Choose {0}",
 };
