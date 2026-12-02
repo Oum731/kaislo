@@ -2770,4 +2770,7 @@ export const EN = {
   "Ce code promo n’existe pas ou n’est plus valable": "This promo code does not exist or is no longer valid",
   "Ce code promo est expiré": "This promo code has expired",
   "Ce code promo a déjà été utilisé le nombre de fois autorisé": "This promo code has already been used the allowed number of times",
+  "Cosmétiques / beauté": "Cosmetics / beauty",
+  "Produits de beauté et cosmétiques": "Beauty products and cosmetics",
+  "Oui : restaurants et maquis, bars, boulangeries, épiceries, grossistes et dépôts, boutiques, quincailleries, cosmétiques et beauté, téléphonie, librairies et papeteries… À l’inscription, Kaislo prépare les catégories et l’unité de vente de votre métier (pièce, kg, litre, mètre, carton…), et vous pouvez tout modifier.": "Yes: restaurants and casual eateries, bars, bakeries, grocery shops, wholesalers and depots, boutiques, hardware stores, cosmetics and beauty, phones and electronics, bookshops and stationers… When you sign up, Kaislo prepares the categories and the selling unit for your type of business (piece, kg, litre, metre, carton…), and you can change everything.",
 };

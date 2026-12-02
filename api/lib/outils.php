@@ -10,8 +10,8 @@ define('LISTE_PAYS', json_decode((string) file_get_contents(__DIR__ . '/pays.jso
 define('PAYS', array_column(LISTE_PAYS, 'devise', 'id'));
 // Métiers proposés à l'inscription (les métiers réglementés comme la pharmacie ne sont plus proposés)
 const TYPES_COMMERCE_OFFERTS = ['restaurant', 'maquis', 'bar', 'boulangerie', 'epicerie', 'grossiste', 'boutique', 'quincaillerie', 'beaute', 'telephonie', 'librairie', 'autre'];
-// Tous les types connus : les anciens commerces « pharmacie » gardent leur formule de prix
-const TYPES_COMMERCE = ['restaurant', 'maquis', 'bar', 'boulangerie', 'epicerie', 'grossiste', 'boutique', 'quincaillerie', 'pharmacie', 'beaute', 'telephonie', 'librairie', 'autre'];
+// Tous les types connus (un ancien commerce « pharmacie » n’existe plus : il est traité comme « autre »)
+const TYPES_COMMERCE = ['restaurant', 'maquis', 'bar', 'boulangerie', 'epicerie', 'grossiste', 'boutique', 'quincaillerie', 'beaute', 'telephonie', 'librairie', 'autre'];
 // Restauration et règles locales (champ « restauration » de pays.json) : '' | 'avis' | 'desactive'. Types à tables : restaurant, maquis, bar.
 const TYPES_RESTAURATION = ['restaurant', 'maquis', 'bar'];
 function reglementRestauration(string $pays, string $type): string
