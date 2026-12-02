@@ -60,7 +60,8 @@ export default function Caisse() {
   const voix = !!s.prefs.modeIllustre && s.prefs.voix !== false;
   const toucher = (p) => {
     if (voix) dire(`${p.nom}, ${montantParle(prixDeBase(produitPourMode(p, s.modeGros)), s.devise())}`);
-    if (p.auPoids && !p.groupes.length) s.ouvrir('poids', { produit: p });
+    if (p.suiviSerie && !p.groupes.length) s.ouvrir('serie', { produit: p });
+    else if (p.auPoids && !p.groupes.length) s.ouvrir('poids', { produit: p });
     else if (p.groupes.length) s.ouvrir('options', { produit: p });
     else s.ajouterAuPanier(p, {}, 1);
   };

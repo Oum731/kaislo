@@ -15,6 +15,7 @@ import { ContenuPanier } from '../ecrans/Caisse';
 import BoutonContacts from '../BoutonContacts';
 import { venteEnGros } from '@/lib/donnees/gros';
 import { lirePoidsBalance } from '@/lib/donnees/poids';
+import { seriesEnStock } from '@/lib/donnees/series';
 import { estRetour, retoursDe, retourPossible, lignesRetournables, montantLigneRendue, resteARendre, CREDIT as MODE_CREDIT } from '@/lib/donnees/retours';
 import { tr, tt } from '@/lib/i18n';
 
@@ -449,6 +450,35 @@ export function FeuillePoids({ produit }) {
         <label className="champ"><span>{tr('Poids ou quantité ({0})', [tr(produit.unite)])}</span><ChampMontant valeur={poids} surChanger={setPoids} grand autoFocus /></label>
         {typeof navigator !== 'undefined' && navigator.serial && (
           <button type="button" className="btn secondaire bloc" onClick={lireBalance} disabled={lecture}>{lecture ? tr('Lecture de la balance…') : tr('Lire la balance')}</button>
+        )}
+      </div>
+    </Feuille>
+  );
+}
+
+// ---------- Appareil avec numéro de série / IMEI : on saisit ou on scanne le numéro ----------
+export function FeuilleSerie({ produit, depart = '' }) {
+  const s = useKaislo();
+  const [serie, setSerie] = useState(depart);
+  const enStock = seriesEnStock(produit.id, s.d.mouvements, s.d.ventes);
+  const valider = (n = serie) => { const err = s.ajouterAvecSerie(produit, n); err ? s.message(err, 'erreur') : s.fermer(); };
+  return (
+    <Feuille titre={produit.nom} sousTitre={s.prix(prixDeBase(produit))} surFermer={s.fermer}
+      pied={<button className="btn bloc" disabled={!serie.trim()} onClick={() => valider()}>{tr('Ajouter l’appareil · {0}', [s.prix(prixDeBase(produit))])}</button>}>
+      <div className="pile">
+        <label className="champ"><span>{tr('IMEI ou numéro de série')}</span>
+          <div className="ligne" style={{ gap: 8 }}>
+            <input className="saisie grandit" inputMode="text" autoFocus autoCapitalize="characters" value={serie} onChange={(e) => setSerie(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && serie.trim() && valider()} placeholder={tr('15 chiffres (composez *#06# sur le téléphone)')} />
+            <button type="button" className="icone-btn" aria-label={tr('Scanner un code-barres')} onClick={() => s.ouvrir('scan', { surCode: (code) => s.ouvrir('serie', { produit, depart: code }) })}><Icone nom="scan" /></button>
+          </div>
+        </label>
+        {enStock.length > 0 && (
+          <div className="pile">
+            <span className="petit muet">{tr('Reçus en stock ({0}) : touchez pour choisir', [enStock.length])}</span>
+            <div className="ligne" style={{ flexWrap: 'wrap', gap: 6 }}>
+              {enStock.slice(0, 40).map((n) => <button key={n} type="button" className="badge" style={{ cursor: 'pointer' }} onClick={() => setSerie(n)}>{n}</button>)}
+            </div>
+          </div>
         )}
       </div>
     </Feuille>

@@ -647,3 +647,8 @@ Prestataire de simulation « essai » pour tester sans argent ; interface `Inter
 
 ### Livreurs indépendants, lot L5 (base v40, option `independants`)
 Inscription sur `/livreurs/`, validation par l'équipe (espace Kaislo → Livreurs), espace personnel `/espace-livreur/?k=…`, offre de course du commerçant, acceptation par le premier livreur, commission fixée à la livraison (`CommissionLivreur`) : voir `docs/chantier-livraison.md`.
+
+## Vente au poids et numéros de série / IMEI
+
+- **Au poids** (`src/lib/donnees/poids.js`) : article en kg, g, litre ou mètre avec « Vendu au poids ». À la caisse : saisie du poids, lecture d'une balance USB/série (Web Serial, navigateurs compatibles) ou scan de l'étiquette EAN-13 de la balance (`2 PPPPP VVVVV C`, poids en grammes, « code balance » de l'article). La ligne garde `quantite = 1`, `poids`, `prixUnitaire = prix × poids` ; le stock retire `quantite × poids`. Pas de vente au poids en boutique en ligne.
+- **Numéro de série / IMEI** (`src/lib/donnees/series.js`) : une ligne par appareil (`ligne.series`), numéro écrit sur le ticket, IMEI contrôlé (Luhn), numéro déjà vendu refusé, numéros reçus enregistrés à l'entrée de stock (`mouvement.series`), recherche par IMEI dans l'historique des ventes.

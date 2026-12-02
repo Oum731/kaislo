@@ -19,6 +19,7 @@ import { VENDEURS_PAR_POSTE } from '@/lib/donnees/tarifs.js';
 
 import { stockDe, departStock, groupeStock } from '@/lib/donnees/stock.js';
 import { peutEtreAuPoids } from '@/lib/donnees/poids.js';
+import { listeDeSeries } from '@/lib/donnees/series.js';
 import { nettoyerGros, grosDisponible } from '@/lib/donnees/gros.js';
 import { articlesAPublier } from '@/lib/donnees/boutique.js';
 import { ligneJournal, ajouterAuJournal } from '@/lib/donnees/journal.js';
@@ -64,6 +65,8 @@ export const trancheGestion = (set, get) => ({
       }
       if (!b.recette.length) delete b.recette;
     }
+    if (b.suiviSerie && (b.auPoids || (b.groupes || []).length)) delete b.suiviSerie;
+    if (!b.suiviSerie) delete b.suiviSerie;
     // Vente au poids : seulement pour une unité mesurable, sans options ; code balance unique
     if (b.auPoids && (!peutEtreAuPoids(b) || (b.groupes || []).length)) delete b.auPoids;
     if (b.auPoids) b.enLigne = false; // la boutique en ligne vend à la pièce : pas d'article au poids
@@ -685,7 +688,7 @@ export const trancheGestion = (set, get) => ({
 
   // ---------- Stock ----------
   // Arrivée de marchandise : le stock augmente, le prix d'achat peut être mis à jour
-  entreeStock({ produitId, optionId, quantite, prixAchat, fournisseur, note }) {
+  entreeStock({ produitId, optionId, quantite, prixAchat, fournisseur, note, series }) {
     const q = Number(quantite);
     if (!(q > 0)) return tr('Indiquez la quantité reçue');
     const p = get().d.produits.find((x) => x.id === produitId);
@@ -694,8 +697,10 @@ export const trancheGestion = (set, get) => ({
     const gv = groupeStock(p);
     const option = gv?.options.find((o) => o.id === optionId);
     if (gv && !option) return tr('Choisissez {0}', [gv.nom.toLowerCase()]);
+    const numeros = p.suiviSerie ? listeDeSeries(series) : [];
+    if (numeros.length && numeros.length !== q) return tr('Vous avez saisi {0} numéro(s) pour une quantité de {1}', [numeros.length, q]);
     const mouvement = {
-      id: genId('m'), date: new Date().toISOString(), produitId, ...(option ? { optionId } : {}), produitNom: p.nom + (option ? ' – ' + option.nom : ''), type: 'entree',
+      id: genId('m'), date: new Date().toISOString(), produitId, ...(option ? { optionId } : {}), ...(numeros.length ? { series: numeros } : {}), produitNom: p.nom + (option ? ' – ' + option.nom : ''), type: 'entree',
       quantite: q, prixAchat: pa ?? p.prixAchat, fournisseur: (fournisseur || '').trim(), note: (note || '').trim(),
       utilisateurNom: get().utilisateur.nom,
     };

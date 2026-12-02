@@ -5,6 +5,7 @@
 // ------------------------------------------------------------
 import { stockDe, groupeStock } from '@/lib/donnees/stock.js';
 import { peutEtreAuPoids } from '@/lib/donnees/poids.js';
+import { listeDeSeries } from '@/lib/donnees/series.js';
 import { Fragment, useEffect, useState } from 'react';
 import { postesDe, vendeursDuPoste } from '@/lib/donnees/postes';
 import { VENDEURS_PAR_POSTE } from '@/lib/donnees/tarifs';
@@ -12,7 +13,7 @@ import { useKaislo } from '@/store/kaislo';
 import { genId, formatDate, formatHeure, symbole, quantiteUnite } from '@/lib/utils/format';
 import { CATEGORIES_DEPENSES, COULEURS, UNITES, typeCommerce } from '@/lib/donnees/modeles';
 import { historiqueClient, soldeClient, lienRappelWhatsApp } from '@/lib/donnees/credit';
-import { Feuille, Icone, Segment, Reglage, ChampMontant, ApercuTicket, Avatar, ChoixImage, initiales, ChampTelephone } from '@/components/ui';
+import { Feuille, Icone, Segment, Reglage, ChampMontant, ApercuTicket, Avatar, ChoixImage, initiales, ChampTelephone, ZoneMessage } from '@/components/ui';
 import { enregistrerImage, supprimerImage } from '@/lib/donnees/images';
 import { UNITES_GROS, grosDisponible } from '@/lib/donnees/gros';
 import { dire, voixDisponible } from '@/lib/voix';
@@ -133,7 +134,10 @@ export function FeuilleProduit({ produit, categorieId }) {
           </label>
           {s.gereStock() && <label className="champ"><span>{tr('Code-barres')}</span><input inputMode="numeric" value={b.codeBarre} onChange={(e) => maj({ codeBarre: e.target.value })} placeholder={tr('Facultatif')} /></label>}
         </div>
-        {peutEtreAuPoids(b) && !b.groupes.length && (
+        {!b.groupes.length && !b.auPoids && (
+          <Reglage titre={tr('Numéro de série / IMEI')} aide={tr('Chaque appareil vendu garde son numéro sur le ticket (garantie, réparation). Un numéro déjà vendu est refusé.')} actif={!!b.suiviSerie} surChanger={(v) => maj({ suiviSerie: v })} />
+        )}
+        {peutEtreAuPoids(b) && !b.groupes.length && !b.suiviSerie && (
           <>
             <Reglage titre={tr('Vendu au poids')} aide={tr('À la caisse, vous indiquez le poids (ou la balance l’envoie) : le prix est celui d’une unité ({0}) × la quantité pesée.', [tr(b.unite)])} actif={!!b.auPoids} surChanger={(v) => maj({ auPoids: v })} />
             {b.auPoids && (
@@ -544,7 +548,7 @@ export function FeuilleRecuRemboursement({ remboursement, client, soldeApres }) 
 export function FeuilleEntreeStock({ produitId }) {
   const s = useKaislo();
   const produits = [...s.d.produits].sort((a, b) => a.nom.localeCompare(b.nom));
-  const [b, setB] = useState({ produitId: produitId || '', optionId: '', quantite: null, prixAchat: null, fournisseur: '', note: '' });
+  const [b, setB] = useState({ produitId: produitId || '', optionId: '', series: '', quantite: null, prixAchat: null, fournisseur: '', note: '' });
   const p = s.d.produits.find((x) => x.id === b.produitId);
   const valider = () => { const err = s.entreeStock(b); err ? s.message(err, 'erreur') : s.fermer(); };
   const fournisseurs = [...new Set((s.d.mouvements || []).map((m) => m.fournisseur).filter(Boolean))];
@@ -563,6 +567,11 @@ export function FeuilleEntreeStock({ produitId }) {
               <option value="">{tr('Choisir…')}</option>
               {groupeStock(p).options.map((o) => <option key={o.id} value={o.id}>{o.nom} ({tr('stock {0}', [p.stockOptions?.[o.id] ?? 0])})</option>)}
             </select>
+          </label>
+        )}
+        {p?.suiviSerie && (
+          <label className="champ"><span>{tr('IMEI / numéros de série reçus (un par ligne, facultatif)')}</span>
+            <ZoneMessage lignes={4} valeur={b.series} surChanger={(v) => setB({ ...b, series: v, quantite: listeDeSeries(v).length || b.quantite })} maxLength={6000} placeholder={tr('Un numéro par ligne. La quantité se calcule toute seule.')} />
           </label>
         )}
         <div className="grille-2">
