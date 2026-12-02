@@ -1,17 +1,27 @@
 // ------------------------------------------------------------
 // Mise en page commune à toutes les pages (site + application)
 // ------------------------------------------------------------
-import { Bricolage_Grotesque, DM_Sans, Noto_Sans_Arabic } from 'next/font/google';
+import localFont from 'next/font/local';
 import { sensLangue } from '@/lib/i18n';
 import { SITE_URL, SITE_NOM, SITE_SLOGAN, GOOGLE_VERIFICATION, BASE_PATH, RESEAUX, chemin, CONTACT_EMAIL, CONTACT_TELEPHONE } from '@/config';
 import '@/app/globals.css';
 import BandeauMesure from '@/components/site/BandeauMesure';
 import { SCRIPT_GARDE_BARRES } from '@/lib/garde-barres';
 
-// Polices téléchargées au moment du "build" et servies par le site lui-même
-const titre = Bricolage_Grotesque({ subsets: ['latin'], weight: ['600', '700', '800'], variable: '--font-titre', display: 'swap' });
-const arabe = Noto_Sans_Arabic({ subsets: ['arabic'], weight: ['400', '500', '600', '700', '800'], variable: '--font-arabe', display: 'swap', preload: false });
-const texte = DM_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], variable: '--font-texte', display: 'swap' });
+// Polices hébergées dans le dépôt (src/app/fonts, licence SIL OFL : voir LICENSE.txt) : plus de téléchargement chez Google au moment du « build »,
+// qui échouait de temps en temps sur GitHub Actions (« An error occurred in next/font »).
+const titre = localFont({ src: [{ path: '../app/fonts/bricolage-grotesque-latin-wght-normal.woff2', weight: '200 800', style: 'normal' }], variable: '--font-titre', display: 'swap' });
+const arabe = localFont({
+  src: [
+    { path: '../app/fonts/noto-sans-arabic-arabic-400-normal.woff2', weight: '400', style: 'normal' },
+    { path: '../app/fonts/noto-sans-arabic-arabic-500-normal.woff2', weight: '500', style: 'normal' },
+    { path: '../app/fonts/noto-sans-arabic-arabic-600-normal.woff2', weight: '600', style: 'normal' },
+    { path: '../app/fonts/noto-sans-arabic-arabic-700-normal.woff2', weight: '700', style: 'normal' },
+    { path: '../app/fonts/noto-sans-arabic-arabic-800-normal.woff2', weight: '800', style: 'normal' },
+  ],
+  variable: '--font-arabe', display: 'swap', preload: false,
+});
+const texte = localFont({ src: [{ path: '../app/fonts/dm-sans-latin-wght-normal.woff2', weight: '100 1000', style: 'normal' }], variable: '--font-texte', display: 'swap' });
 
 // Informations lues par Google et par les réseaux sociaux
 export function metadataRacine(lang) {
