@@ -12,6 +12,7 @@ import { Icone, Avatar } from '@/components/ui';
 import Accueil from './ecrans/Accueil';
 import Caisse from './ecrans/Caisse';
 import Tables from './ecrans/Tables';
+import Cuisine from './ecrans/Cuisine';
 import Ventes from './ecrans/Ventes';
 import Clients from './ecrans/Clients';
 import Produits from './ecrans/Produits';
@@ -33,6 +34,7 @@ export function liensMenu(s) {
   if (gerant) liens.push(['accueil', tr('Accueil'), 'accueil']);
   liens.push(['caisse', tr('Vendre'), 'caisse']);
   if (s.aTables()) liens.push(['tables', tr('Tables'), 'tables', (s.d.commandes || []).filter((c) => c.lignes.length).length || null]);
+  if (s.aTables()) liens.push(['cuisine', tr('Cuisine'), 'cuisine', (s.d.ticketsCuisine || []).filter((t) => t.statut !== 'servi').length || null]);
   liens.push(['ventes', gerant ? tr('Ventes') : tr('Mes ventes'), 'ventes']);
   liens.push(['clients', tr('Crédit'), 'carnet']);
   if (s.peut('peutGererProduits')) liens.push(['produits', tr('Produits'), 'produits']);
@@ -47,7 +49,7 @@ export function liensMenu(s) {
   return liens;
 }
 
-const ECRANS = { accueil: Accueil, caisse: Caisse, tables: Tables, ventes: Ventes, clients: Clients, produits: Produits, stock: Stock, reglages: Reglages, imprimante: EcranImprimante, aide: Aide, discussions: Discussions };
+const ECRANS = { accueil: Accueil, caisse: Caisse, tables: Tables, cuisine: Cuisine, ventes: Ventes, clients: Clients, produits: Produits, stock: Stock, reglages: Reglages, imprimante: EcranImprimante, aide: Aide, discussions: Discussions };
 
 export default function Coque() {
   const s = useKaislo();
@@ -100,7 +102,7 @@ export default function Coque() {
         <Ecran />
       </main>
       {/* Bulle de discussion : pas sur l'écran de vente ni les tables (boutons de validation en bas), ni sur Aide (messagerie déjà affichée) */}
-      {!['aide', 'caisse', 'tables', 'discussions'].includes(s.ecran) && (
+      {!['aide', 'caisse', 'tables', 'cuisine', 'discussions'].includes(s.ecran) && (
         <BulleChat position="app" nonLus={s.messagesNonLus} messagerie={estServeur(s.d) ? <Messagerie /> : null} />
       )}
       <Feuilles />
