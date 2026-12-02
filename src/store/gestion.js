@@ -17,7 +17,7 @@ import { supprimerImage } from '@/lib/donnees/images.js';
 import { postesDe, postePlein, vendeursDuPoste } from '@/lib/donnees/postes.js';
 import { VENDEURS_PAR_POSTE } from '@/lib/donnees/tarifs.js';
 
-import { stockDe, departStock } from '@/lib/donnees/stock.js';
+import { stockDe, departStock, groupeStock } from '@/lib/donnees/stock.js';
 import { nettoyerGros, grosDisponible } from '@/lib/donnees/gros.js';
 import { articlesAPublier } from '@/lib/donnees/boutique.js';
 import { ligneJournal, ajouterAuJournal } from '@/lib/donnees/journal.js';
@@ -71,13 +71,37 @@ export const trancheGestion = (set, get) => ({
       if (!g.nom) return tr('Chaque groupe d’options doit avoir un nom');
       if (!g.options.length) return tr('Le groupe « {0} » n’a aucune option', [g.nom]);
       for (const o of g.options) o.prix = Number(o.prix) || 0;
+      if (g.stockParOption && (g.type !== 'unique' || !g.obligatoire || !b.suiviStock || g !== b.groupes.find((x) => x.stockParOption))) delete g.stockParOption; // un seul groupe (choix unique obligatoire) et seulement si le stock est suivi
     }
+    // Variantes : quantité saisie pour chaque option (o.qte, champ de l'éditeur) ; voir lib/donnees/stock.js
+    const groupeVar = groupeStock(b);
+    const quantitesOptions = {};
+    for (const g of b.groupes) for (const o of g.options) { if (g.stockParOption) quantitesOptions[o.id] = Math.max(0, nombre(o.qte) || 0); delete o.qte; if (!g.stockParOption) delete o.stockBase; }
     // Stock : voir lib/donnees/stock.js. La fiche ne garde que la quantité de départ ; une correction faite ici devient un mouvement.
     const quantite = b.stock;
     delete b.stockActuel;
     const ancien = b.id ? get().d.produits.find((p) => p.id === b.id) : null;
     let mouvement = null;
-    if (!b.suiviStock) {
+    const mouvementsOptions = [];
+    const ancienGroupe = ancien ? groupeStock(ancien) : null;
+    if (groupeVar && ancien?.suiviStock && ancienGroupe?.id === groupeVar.id) {
+      // Produit déjà suivi par option : départ inchangé ; une quantité modifiée devient une correction ; une option nouvelle démarre à sa quantité
+      b.stockBase = ancien.stockBase; b.stockDepuis = ancien.stockDepuis;
+      for (const c of ['stockBase', 'stockDepuis']) if (b[c] === undefined) delete b[c];
+      delete b.stock;
+      for (const o of groupeVar.options) {
+        const avant = ancienGroupe.options.find((x) => x.id === o.id);
+        if (!avant) { o.stockBase = quantitesOptions[o.id]; continue; }
+        o.stockBase = avant.stockBase;
+        const ecart = quantitesOptions[o.id] - (ancien.stockOptions?.[o.id] ?? Number(avant.stockBase) ?? 0);
+        if (ecart !== 0) mouvementsOptions.push({ id: genId('m'), date: new Date().toISOString(), produitId: ancien.id, optionId: o.id, produitNom: b.nom + ' – ' + o.nom, type: 'ajustement', quantite: ecart, prixAchat: b.prixAchat, fournisseur: '', note: 'Correction à la fiche produit', utilisateurNom: get().utilisateur.nom });
+      }
+    } else if (groupeVar) {
+      // Stock par option pour la première fois : chaque option démarre à sa quantité, on recompte à partir de maintenant
+      delete b.stock;
+      Object.assign(b, departStock(0));
+      for (const o of groupeVar.options) o.stockBase = quantitesOptions[o.id];
+    } else if (!b.suiviStock) {
       delete b.stock; delete b.stockBase; delete b.stockDepuis;
     } else if (ancien?.suiviStock) {
       // Produit déjà suivi : départ inchangé ; une quantité modifiée à la main devient une correction d'inventaire
@@ -100,7 +124,7 @@ export const trancheGestion = (set, get) => ({
       ...(b.id
         ? { produits: d.produits.map((p) => (p.id === b.id ? b : p)) }
         : { produits: [...d.produits, { ...b, id: genId('p') }] }),
-      ...(mouvement ? { mouvements: [...(d.mouvements || []), mouvement] } : {}),
+      ...(mouvement || mouvementsOptions.length ? { mouvements: [...(d.mouvements || []), ...(mouvement ? [mouvement] : []), ...mouvementsOptions] } : {}),
       ...(prixChange ? { journal: get().noterJournal(d, 'prix', { produit: b.nom, avant: Number(ancien.prix), apres: Number(b.prix) }) } : {}),
     }));
     get().message(tr('Produit enregistré'));
@@ -652,14 +676,17 @@ export const trancheGestion = (set, get) => ({
 
   // ---------- Stock ----------
   // Arrivée de marchandise : le stock augmente, le prix d'achat peut être mis à jour
-  entreeStock({ produitId, quantite, prixAchat, fournisseur, note }) {
+  entreeStock({ produitId, optionId, quantite, prixAchat, fournisseur, note }) {
     const q = Number(quantite);
     if (!(q > 0)) return tr('Indiquez la quantité reçue');
     const p = get().d.produits.find((x) => x.id === produitId);
     if (!p) return tr('Choisissez un produit');
     const pa = nombre(prixAchat);
+    const gv = groupeStock(p);
+    const option = gv?.options.find((o) => o.id === optionId);
+    if (gv && !option) return tr('Choisissez {0}', [gv.nom.toLowerCase()]);
     const mouvement = {
-      id: genId('m'), date: new Date().toISOString(), produitId, produitNom: p.nom, type: 'entree',
+      id: genId('m'), date: new Date().toISOString(), produitId, ...(option ? { optionId } : {}), produitNom: p.nom + (option ? ' – ' + option.nom : ''), type: 'entree',
       quantite: q, prixAchat: pa ?? p.prixAchat, fournisseur: (fournisseur || '').trim(), note: (note || '').trim(),
       utilisateurNom: get().utilisateur.nom,
     };
@@ -673,18 +700,19 @@ export const trancheGestion = (set, get) => ({
       }),
       mouvements: [...(d.mouvements || []), mouvement],
     }));
-    get().message('+' + q + ' ' + p.nom);
+    get().message('+' + q + ' ' + p.nom + (option ? ' – ' + option.nom : ''));
     return null;
   },
 
   // Inventaire : on compte et on corrige la quantité réelle
-  ajusterStock(produitId, quantiteReelle, note) {
+  ajusterStock(produitId, quantiteReelle, note, optionId) {
     const q = Number(quantiteReelle);
     if (!(q >= 0)) return tr('Indiquez la quantité comptée');
     const p = get().d.produits.find((x) => x.id === produitId);
-    const ecart = q - stockDe(p);
+    const option = optionId ? groupeStock(p)?.options.find((o) => o.id === optionId) : null;
+    const ecart = q - (option ? (p.stockOptions?.[optionId] ?? 0) : stockDe(p));
     const mouvement = {
-      id: genId('m'), date: new Date().toISOString(), produitId, produitNom: p.nom, type: 'ajustement',
+      id: genId('m'), date: new Date().toISOString(), produitId, ...(option ? { optionId } : {}), produitNom: p.nom + (option ? ' – ' + option.nom : ''), type: 'ajustement',
       quantite: ecart, prixAchat: p.prixAchat, fournisseur: '', note: (note || '').trim() || 'Inventaire',
       utilisateurNom: get().utilisateur.nom,
     };

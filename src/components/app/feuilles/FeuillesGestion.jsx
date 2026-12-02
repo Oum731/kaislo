@@ -3,8 +3,8 @@
 // Fenêtres de gestion : produit, catégorie, vendeur, dépense,
 // client et remboursement, stock, compte, menu "Plus".
 // ------------------------------------------------------------
-import { stockDe } from '@/lib/donnees/stock.js';
-import { useEffect, useState } from 'react';
+import { stockDe, groupeStock } from '@/lib/donnees/stock.js';
+import { Fragment, useEffect, useState } from 'react';
 import { postesDe, vendeursDuPoste } from '@/lib/donnees/postes';
 import { VENDEURS_PAR_POSTE } from '@/lib/donnees/tarifs';
 import { useKaislo } from '@/store/kaislo';
@@ -31,7 +31,7 @@ export function FeuilleProduit({ produit, categorieId }) {
   const { d } = s;
   const [b, setB] = useState(() =>
     produit
-      ? { ...JSON.parse(JSON.stringify(produit)), stock: stockDe(produit) } // le champ « stock » du formulaire montre le stock actuel (calculé)
+      ? (() => { const c = { ...JSON.parse(JSON.stringify(produit)), stock: stockDe(produit) }; for (const g of c.groupes || []) if (g.stockParOption) g.options = g.options.map((o) => ({ ...o, qte: produit.stockOptions?.[o.id] ?? 0 })); return c; })() // le champ « stock » du formulaire montre le stock actuel (calculé)
       : { id: null, categorieId: categorieId || d.categories[0]?.id, nom: '', prix: null, promo: null, prixAchat: null, emoji: '', image: null, codeBarre: '', unite: typeCommerce(d.commerce.type).unite, suiviStock: false, stock: 0, seuilAlerte: 5, actif: true, groupes: [] }
   );
   const [nouvelleImage, setNouvelleImage] = useState(null); // photo choisie, pas encore enregistrée
@@ -135,7 +135,9 @@ export function FeuilleProduit({ produit, categorieId }) {
         <Reglage titre={tr('Suivre le stock')} aide={tr('Le stock baisse à chaque vente ; alerte quand il devient bas.')} actif={b.suiviStock} surChanger={(v) => maj({ suiviStock: v })} />
         {b.suiviStock && (
           <div className="grille-2">
-            <label className="champ"><span>{tr('Quantité en stock ({0})', [b.unite || tr('pièce')])}</span><ChampMontant valeur={b.stock} surChanger={(v) => maj({ stock: v })} /></label>
+            {b.groupes.some((x) => x.stockParOption)
+              ? <div className="champ"><span>{tr('Quantité en stock ({0})', [b.unite || tr('pièce')])}</span><p className="petit muet" style={{ margin: 0 }}>{tr('Total de toutes les options : {0}', [b.groupes.filter((x) => x.stockParOption).flatMap((x) => x.options).reduce((t, o) => t + (Number(o.qte) || 0), 0)])}</p></div>
+              : <label className="champ"><span>{tr('Quantité en stock ({0})', [b.unite || tr('pièce')])}</span><ChampMontant valeur={b.stock} surChanger={(v) => maj({ stock: v })} /></label>}
             <label className="champ"><span>{tr('Alerte à partir de')}</span><ChampMontant valeur={b.seuilAlerte} surChanger={(v) => maj({ seuilAlerte: v })} /></label>
           </div>
         )}
@@ -214,15 +216,26 @@ export function FeuilleProduit({ produit, categorieId }) {
             <button className="icone-btn danger" onClick={() => maj({ groupes: b.groupes.filter((_, i) => i !== gi) })} aria-label={tr('Supprimer le groupe')}><Icone nom="poubelle" /></button>
           </div>
           <Segment options={[['unique', tr('Un seul choix')], ['multiple', tr('Plusieurs choix')]]} valeur={g.type} surChanger={(v) => majGroupe(gi, { type: v })} />
-          <Reglage titre={tr('Choix obligatoire')} actif={g.obligatoire} surChanger={(v) => majGroupe(gi, { obligatoire: v })} />
+          <Reglage titre={tr('Choix obligatoire')} actif={g.obligatoire} surChanger={(v) => majGroupe(gi, { obligatoire: v, ...(v ? {} : { stockParOption: false }) })} />
+          {b.suiviStock && g.type === 'unique' && g.obligatoire && (!b.groupes.some((x) => x.stockParOption) || g.stockParOption) && (
+            <Reglage titre={tr('Stock de chaque option')} aide={tr('Pour les tailles, pointures ou couleurs : chaque option a sa propre quantité et baisse quand elle est vendue.')} actif={!!g.stockParOption}
+              surChanger={(v) => majGroupe(gi, { stockParOption: v, options: g.options.map((o) => ({ ...o, qte: o.qte ?? (produit?.stockOptions?.[o.id] ?? 0) })) })} />
+          )}
           <div>
             <div className="option-edition tres-petit muet" style={{ marginTop: 0 }}><span>{tr('Option')}</span><span>{tr('Supplément')}</span><span /></div>
             {g.options.map((o, oi) => (
-              <div key={o.id} className="option-edition">
+              <Fragment key={o.id}>
+              <div className="option-edition">
                 <input className="saisie" value={o.nom} onChange={(e) => majOption(gi, oi, { nom: e.target.value })} placeholder={tr('Ex : Poisson grillé')} />
                 <input className="saisie chiffre" type="number" inputMode="decimal" step="any" value={o.prix} onChange={(e) => majOption(gi, oi, { prix: e.target.value === '' ? 0 : Number(e.target.value) })} />
                 <button className="icone-btn danger" onClick={() => majGroupe(gi, { options: g.options.filter((_, i) => i !== oi) })} aria-label={tr('Supprimer l’option')}><Icone nom="fermer" taille="sm" /></button>
               </div>
+              {g.stockParOption && (
+                <label className="tres-petit muet" style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0 0 8px 4px' }}>{tr('En stock')}
+                  <input className="saisie chiffre" style={{ maxWidth: 90 }} type="number" inputMode="decimal" min="0" step="any" value={o.qte ?? 0} onChange={(e) => majOption(gi, oi, { qte: e.target.value === '' ? 0 : Number(e.target.value) })} />
+                </label>
+              )}
+              </Fragment>
             ))}
             <button className="lien" style={{ marginTop: 10 }} onClick={() => majGroupe(gi, { options: [...g.options, { id: genId('o'), nom: '', prix: 0 }] })}>{tr('+ Ajouter une option')}</button>
           </div>
@@ -521,7 +534,7 @@ export function FeuilleRecuRemboursement({ remboursement, client, soldeApres }) 
 export function FeuilleEntreeStock({ produitId }) {
   const s = useKaislo();
   const produits = [...s.d.produits].sort((a, b) => a.nom.localeCompare(b.nom));
-  const [b, setB] = useState({ produitId: produitId || '', quantite: null, prixAchat: null, fournisseur: '', note: '' });
+  const [b, setB] = useState({ produitId: produitId || '', optionId: '', quantite: null, prixAchat: null, fournisseur: '', note: '' });
   const p = s.d.produits.find((x) => x.id === b.produitId);
   const valider = () => { const err = s.entreeStock(b); err ? s.message(err, 'erreur') : s.fermer(); };
   const fournisseurs = [...new Set((s.d.mouvements || []).map((m) => m.fournisseur).filter(Boolean))];
@@ -534,6 +547,14 @@ export function FeuilleEntreeStock({ produitId }) {
             {produits.map((x) => <option key={x.id} value={x.id}>{x.nom}{x.suiviStock ? ' (' + tr('stock {0}', [stockDe(x)]) + ')' : ''}</option>)}
           </select>
         </label>
+        {p && groupeStock(p) && (
+          <label className="champ"><span>{groupeStock(p).nom}</span>
+            <select value={b.optionId} onChange={(e) => setB({ ...b, optionId: e.target.value })}>
+              <option value="">{tr('Choisir…')}</option>
+              {groupeStock(p).options.map((o) => <option key={o.id} value={o.id}>{o.nom} ({tr('stock {0}', [p.stockOptions?.[o.id] ?? 0])})</option>)}
+            </select>
+          </label>
+        )}
         <div className="grille-2">
           <label className="champ"><span>{tr('Quantité reçue')}</span><ChampMontant valeur={b.quantite} surChanger={(v) => setB({ ...b, quantite: v })} /></label>
           <label className="champ"><span>{tr('Prix d’achat unitaire')}</span><ChampMontant valeur={b.prixAchat} surChanger={(v) => setB({ ...b, prixAchat: v })} placeholder={p?.prixAchat ? String(p.prixAchat) : '—'} /></label>
@@ -549,14 +570,24 @@ export function FeuilleEntreeStock({ produitId }) {
 // ---------- Stock : inventaire ----------
 export function FeuilleAjustement({ produit }) {
   const s = useKaislo();
-  const [q, setQ] = useState(stockDe(produit));
+  const gv = groupeStock(produit);
+  const [optionId, setOptionId] = useState(gv?.options[0]?.id || '');
+  const actuel = gv ? (produit.stockOptions?.[optionId] ?? 0) : stockDe(produit);
+  const [q, setQ] = useState(actuel);
   const [note, setNote] = useState('');
-  const valider = () => { const err = s.ajusterStock(produit.id, q, note); err ? s.message(err, 'erreur') : s.fermer(); };
+  const valider = () => { const err = s.ajusterStock(produit.id, q, note, gv ? optionId : undefined); err ? s.message(err, 'erreur') : s.fermer(); };
   return (
     <Feuille titre={tr('Inventaire')} sousTitre={produit.nom + ' · ' + tr('stock actuel {0}', [stockDe(produit)])} surFermer={s.fermer} pied={<button className="btn bloc" onClick={valider}>{tr('Corriger le stock')}</button>}>
       <div className="pile">
+        {gv && (
+          <label className="champ"><span>{gv.nom}</span>
+            <select value={optionId} onChange={(e) => { setOptionId(e.target.value); setQ(produit.stockOptions?.[e.target.value] ?? 0); }}>
+              {gv.options.map((o) => <option key={o.id} value={o.id}>{o.nom} ({tr('stock {0}', [produit.stockOptions?.[o.id] ?? 0])})</option>)}
+            </select>
+          </label>
+        )}
         <label className="champ"><span>{tr('Quantité réellement comptée')}</span><ChampMontant valeur={q} surChanger={setQ} grand autoFocus /></label>
-        {q !== null && q !== stockDe(produit) && <p className={q > stockDe(produit) ? 'info-verte' : 'alerte'}>{tr('Écart : {0}{1}', [q > stockDe(produit) ? '+' : '', q - stockDe(produit)])}</p>}
+        {q !== null && q !== actuel && <p className={q > actuel ? 'info-verte' : 'alerte'}>{tr('Écart : {0}{1}', [q > actuel ? '+' : '', q - actuel])}</p>}
         <label className="champ"><span>{tr('Raison (facultatif)')}</span><input value={note} onChange={(e) => setNote(e.target.value)} placeholder={tr('Ex : casse, périmé, erreur de comptage')} /></label>
       </div>
     </Feuille>

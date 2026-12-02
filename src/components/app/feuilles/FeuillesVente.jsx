@@ -71,7 +71,7 @@ export function FeuilleOptions({ produit }) {
               return (
                 <button key={o.id} className={`option ${coche ? 'choisie' : ''}`} onClick={() => basculer(g, o)}>
                   <span className={`coche ${g.type === 'multiple' ? 'carre' : ''}`}>{coche && <Icone nom="ok" taille="sm" style={{ strokeWidth: 3 }} />}</span>
-                  <span>{o.nom}</span>
+                  <span>{o.nom}{g.stockParOption && produit.stockOptions?.[o.id] !== undefined && <small className={produit.stockOptions[o.id] <= 0 ? 'alerte-texte' : 'muet'}> · {produit.stockOptions[o.id] <= 0 ? tr('épuisé') : tr('reste {0}', [produit.stockOptions[o.id]])}</small>}</span>
                   <span className="supplement">{o.prix > 0 ? '+ ' + s.nombre(o.prix) : o.prix < 0 ? '− ' + s.nombre(-o.prix) : ''}</span>
                 </button>
               );

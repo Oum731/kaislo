@@ -15,12 +15,19 @@
 //   stockBase    : quantité au moment de la création du produit (ou de la mise en suivi du stock)
 //   stockDepuis  : date à partir de laquelle on compte les ventes et mouvements
 //   stockActuel  : résultat du calcul, gardé dans l'appareil (jamais envoyé au serveur)
+//
+// VARIANTES (taille, couleur…) : un groupe d'options peut avoir « stockParOption » ; chaque option a alors sa propre quantité de départ
+// (option.stockBase), ses entrées (mouvement.optionId) et ses ventes (ligne.options[].optionId). Le stock du produit est la somme des options ;
+// le détail est dans « stockOptions » { optionId: quantité }, gardé dans l'appareil comme stockActuel.
 //   stock        : ancien champ — produits d'avant ce changement : sert de quantité de départ, comptée depuis DEPUIS_ANCIENS
 // ------------------------------------------------------------
 
 // Produits créés avant le stock par mouvements : leur ancien champ « stock » est la quantité de départ,
 // et on compte ventes et mouvements à partir de cette date.
 export const DEPUIS_ANCIENS = '2026-10-05T00:00:00.000Z';
+
+// Groupe dont chaque option a son stock (taille, couleur…), ou null
+export const groupeStock = (p) => (p.groupes || []).find((g) => g.stockParOption && g.options?.length) || null;
 
 export const stockDe = (p) => p.stockActuel ?? p.stock ?? 0;
 
@@ -42,14 +49,17 @@ export function avecStocks(d) {
     return memo.sortie === d.produits ? d : { ...d, produits: memo.sortie };
   }
   const suivis = new Map();
-  for (const p of d.produits) if (p.suiviStock) suivis.set(p.id, { p, delta: 0 });
+  for (const p of d.produits) if (p.suiviStock) suivis.set(p.id, { p, delta: 0, parOption: groupeStock(p) ? {} : null });
 
   for (const v of d.ventes || []) {
     if (v.annulee) continue;
     for (const l of v.lignes || []) {
       if (l.horsStock) continue; // article rendu mais abîmé : il ne revient pas dans le stock (retours.js)
       const s = suivis.get(l.produitId);
-      if (s && v.date >= depuisDe(s.p)) s.delta -= (Number(l.quantite) || 0) * (Number(l.contenance) || 1); // au carton : contenance unités par carton (gros.js)
+      const unites = (Number(l.quantite) || 0) * (Number(l.contenance) || 1); // au carton : contenance unités par carton (gros.js)
+      if (s && v.date >= depuisDe(s.p)) {
+        if (s.parOption) { const o = (l.options || []).find((x) => x.optionId); if (o) s.parOption[o.optionId] = (s.parOption[o.optionId] || 0) - unites; else s.delta -= unites; } else s.delta -= unites;
+      }
       // Recette du plat (copiée sur la ligne au moment de la vente) : chaque ingrédient suivi en stock baisse de « quantité par plat × plats vendus »
       for (const r of l.recette || []) {
         const i = suivis.get(r.produitId);
@@ -59,14 +69,27 @@ export function avecStocks(d) {
   }
   for (const m of d.mouvements || []) {
     const s = suivis.get(m.produitId);
-    if (s && m.date >= depuisDe(s.p)) s.delta += Number(m.quantite) || 0;
+    if (!s || m.date < depuisDe(s.p)) continue;
+    if (s.parOption && m.optionId) s.parOption[m.optionId] = (s.parOption[m.optionId] || 0) + (Number(m.quantite) || 0);
+    else s.delta += Number(m.quantite) || 0;
   }
 
   let change = false;
   const produits = d.produits.map((p) => {
     const s = suivis.get(p.id);
     if (!s) return p;
-    const stock = Math.round((baseDe(p) + s.delta) * 1000) / 1000; // arrondi : un sac de 12,5 kg ne doit pas laisser 0,30000000000000004
+    const arrondi = (n) => Math.round(n * 1000) / 1000; // arrondi : un sac de 12,5 kg ne doit pas laisser 0,30000000000000004
+    if (s.parOption) {
+      const g = groupeStock(p);
+      const stockOptions = {};
+      let somme = s.delta; // ventes sans option choisie : on les retire du total
+      for (const o of g.options) { stockOptions[o.id] = arrondi((Number(o.stockBase) || 0) + (s.parOption[o.id] || 0)); somme += stockOptions[o.id]; }
+      const total = arrondi(somme);
+      if (p.stockActuel === total && JSON.stringify(p.stockOptions) === JSON.stringify(stockOptions)) return p;
+      change = true;
+      return { ...p, stockActuel: total, stockOptions };
+    }
+    const stock = arrondi(baseDe(p) + s.delta);
     if (p.stockActuel === stock) return p;
     change = true;
     return { ...p, stockActuel: stock };
@@ -82,7 +105,7 @@ export function memeProduit(a, b) {
   if (!a || !b) return false;
   const cles = new Set([...Object.keys(a), ...Object.keys(b)]);
   for (const c of cles) {
-    if (c === 'stockActuel') continue;
+    if (c === 'stockActuel' || c === 'stockOptions') continue;
     if (a[c] !== b[c] && JSON.stringify(a[c]) !== JSON.stringify(b[c])) return false;
   }
   return true;
@@ -90,6 +113,6 @@ export function memeProduit(a, b) {
 
 // Produit tel qu'il est envoyé au serveur (sans le stock calculé)
 export function produitPourServeur(p) {
-  const { stockActuel, ...reste } = p; // eslint-disable-line no-unused-vars
+  const { stockActuel, stockOptions, ...reste } = p; // eslint-disable-line no-unused-vars
   return reste;
 }

@@ -37,7 +37,7 @@ export function creerLigne(produit, choix, quantite, devise, categorieNom = '') 
       if (!ids.includes(option.id)) continue;
       prixUnitaire += option.prix;
       prixNormal += option.prix;
-      optionsChoisies.push({ groupe: groupe.nom, nom: option.nom, prix: option.prix });
+      optionsChoisies.push({ groupe: groupe.nom, nom: option.nom, prix: option.prix, ...(groupe.stockParOption ? { optionId: option.id } : {}) }); // optionId : le stock de cette taille/couleur baisse (stock.js)
       if (groupe.type === 'unique') morceauxNom.push(option.nom);
       else details.push('+ ' + option.nom);
     }

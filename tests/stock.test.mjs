@@ -89,3 +89,18 @@ test('recette : une vente d’avant le départ du stock de l’ingrédient est i
   const d = avecStocks(donnees([farine, platModifie], [{ id: 'v1', date: t(9), lignes: [ligne(3)] }, { id: 'v2', date: t(13), lignes: [ligne(2)] }]));
   assert.equal(stockDe(d.produits[0]), 8);
 });
+
+test('variantes : chaque taille a son stock (départ + entrées − ventes), le produit affiche la somme', () => {
+  const groupes = [{ id: 'g1', nom: 'Taille', type: 'unique', obligatoire: true, stockParOption: true, options: [{ id: 'S', nom: 'S', prix: 0, stockBase: 4 }, { id: 'M', nom: 'M', prix: 0, stockBase: 6 }] }];
+  const lig = (opt, q) => ({ produitId: 'p1', quantite: q, options: [{ groupe: 'Taille', nom: opt, prix: 0, optionId: opt }] });
+  const d = avecStocks(donnees(
+    [produit({ ...departStock(0, t0), groupes })],
+    [{ id: 'v1', date: t(11), lignes: [lig('S', 3), lig('M', 1)] }, { id: 'v2', date: t(12), annulee: true, lignes: [lig('M', 5)] }],
+    [{ id: 'm1', date: t(13), produitId: 'p1', optionId: 'S', quantite: 10 }],
+  ));
+  const p = d.produits[0];
+  assert.deepEqual(p.stockOptions, { S: 4 - 3 + 10, M: 6 - 1 });
+  assert.equal(stockDe(p), 11 + 5);
+  assert.equal(memeProduit(p, { ...p, stockOptions: {} }), true, 'le détail calculé ne compte pas comme une modification');
+  assert.equal('stockOptions' in produitPourServeur(p), false);
+});
