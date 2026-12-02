@@ -11,6 +11,7 @@ import { Feuille, Icone, ChampTelephone, ImageStockee, ZoneMessage } from '@/com
 import { appelApi } from '@/lib/api';
 import { grosDisponible } from '@/lib/donnees/gros';
 import { tr } from '@/lib/i18n';
+import { TYPES_RESTAURATION } from '@/lib/donnees/restauration';
 import { formatDate, formatHeure, formatPrix } from '@/lib/utils/format';
 import { lienWhatsApp } from '@/lib/donnees/whatsapp';
 import { choixDepuisCommande, STATUTS_COMMANDE, articlesAPublier, messageAnnuaire, venteDeCommande } from '@/lib/donnees/boutique';
@@ -215,6 +216,7 @@ export function FeuilleCommandesEnLigne() {
     try {
       const r = await appelApi('POST', '/commandes-en-ligne', { id: c.id, statut }, s.jetonServeur());
       setListe((l) => l.map((x) => (x.id === c.id ? r.commande : x)));
+      if (statut === 'confirmee' && TYPES_RESTAURATION.includes(s.d.commerce.type)) s.billetCommandeEnLigne(r.commande); // arrive à l'écran Cuisine
     } catch (e) { setErreur(messageErreur(e)); }
   };
 
