@@ -72,6 +72,44 @@ function routeMesCommerces(): never
     repondre(['ok' => true, 'courant' => $moi['commerce_id'], 'commerces' => $liste, 'totaux' => totauxParDevise($liste)]);
 }
 
+// ---------- GET /api/commerces/resume?du=…&au=… ----------
+// Vue d'ensemble de TOUS les commerces du gérant (même numéro de téléphone) : chiffre d'affaires, tickets et dépenses de la période, commerce par commerce
+// et total par devise. Calcul fait à partir des ventes et dépenses synchronisées ; les ventes annulées ne comptent pas, un retour compte en négatif.
+function routeCommercesResume(): never
+{
+    $moi = utilisateurConnecte();
+    if ($moi['role'] !== 'gerant') throw new ErreurApi('Réservé au gérant', 403);
+    $iso = '/^\d{4}-\d\d-\d\dT[\d:.]+Z$/';
+    $du = (string) ($_GET['du'] ?? '');
+    $au = (string) ($_GET['au'] ?? '');
+    if (!preg_match($iso, $du) || !preg_match($iso, $au) || $au <= $du) throw new ErreurApi('Période invalide');
+    $lignes = [];
+    $totaux = [];
+    foreach (commercesDuGerant((string) $moi['cle_telephone']) as $c) {
+        $ca = 0.0; $tickets = 0; $depenses = 0.0;
+        $q = requete("SELECT type, contenu FROM elements WHERE commerce_id = ? AND type IN ('ventes', 'depenses') AND supprime = 0 AND modifie_le >= ?", [$c['id'], $du]);
+        while ($r = $q->fetch()) {
+            $x = json_decode((string) $r['contenu'], true);
+            if (!is_array($x)) continue;
+            $date = (string) ($x['date'] ?? '');
+            if ($date < $du || $date >= $au) continue;
+            if ($r['type'] === 'ventes') {
+                if (!empty($x['annulee'])) continue;
+                $ca += (float) ($x['total'] ?? 0);
+                if (empty($x['retourDe'])) $tickets++;
+            } else {
+                $depenses += (float) ($x['montant'] ?? 0);
+            }
+        }
+        $lignes[] = ['commerceId' => $c['id'], 'nom' => $c['nom'], 'ville' => $c['ville'], 'devise' => $c['devise'], 'chiffreAffaires' => round($ca, 2), 'tickets' => $tickets, 'depenses' => round($depenses, 2)];
+        $t = $totaux[$c['devise']] ?? ['devise' => $c['devise'], 'chiffreAffaires' => 0.0, 'tickets' => 0, 'depenses' => 0.0];
+        $t['chiffreAffaires'] = round($t['chiffreAffaires'] + $ca, 2); $t['tickets'] += $tickets; $t['depenses'] = round($t['depenses'] + $depenses, 2);
+        $totaux[$c['devise']] = $t;
+    }
+    header('Cache-Control: private, no-store');
+    repondre(['ok' => true, 'commerces' => $lignes, 'totaux' => array_values($totaux)]);
+}
+
 // ---------- POST /api/changer-commerce ----------
 // Le gérant est déjà identifié par son jeton : pas besoin de ressaisir le code PIN pour passer d'un de ses commerces à l'autre.
 function routeChangerCommerce(): never

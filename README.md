@@ -652,3 +652,10 @@ Inscription sur `/livreurs/`, validation par l'équipe (espace Kaislo → Livreu
 
 - **Au poids** (`src/lib/donnees/poids.js`) : article en kg, g, litre ou mètre avec « Vendu au poids ». À la caisse : saisie du poids, lecture d'une balance USB/série (Web Serial, navigateurs compatibles) ou scan de l'étiquette EAN-13 de la balance (`2 PPPPP VVVVV C`, poids en grammes, « code balance » de l'article). La ligne garde `quantite = 1`, `poids`, `prixUnitaire = prix × poids` ; le stock retire `quantite × poids`. Pas de vente au poids en boutique en ligne.
 - **Numéro de série / IMEI** (`src/lib/donnees/series.js`) : une ligne par appareil (`ligne.series`), numéro écrit sur le ticket, IMEI contrôlé (Luhn), numéro déjà vendu refusé, numéros reçus enregistrés à l'entrée de stock (`mouvement.series`), recherche par IMEI dans l'historique des ventes.
+
+## Comptabilité, réapprovisionnement, planning, multi-boutiques
+
+- **Comptabilité et TVA** (`src/lib/donnees/compta.js`, Réglages → Vos données) : TVA activable (`commerce.tva`), taux par défaut et par article ; prix TTC → HT/TVA par taux ; journaux des ventes, des achats et des dépenses, récapitulatif TVA collectée/déductible, export Excel et CSV. Les prix d'achat sont considérés TTC. Ce n'est pas une déclaration fiscale.
+- **Réapprovisionnement** (`reappro.js`, Stock → Achats) : articles sous leur seuil, groupés par fournisseur (habituel ou dernier achat), bon de commande par WhatsApp ou copie, mémoire des commandes (`commandesFournisseurs`) jusqu'à l'arrivée de la marchandise. L'envoi n'est jamais automatique : le commerçant valide.
+- **Planning** (`planning.js`, Mon compte → Planning) : créneaux par personne et par jour (`plannings`), écrits par le gérant, lus par l'équipe ; chevauchements refusés, services de nuit.
+- **Multi-boutiques** : `GET /api/commerces/resume` (vue d'ensemble des commerces d'un gérant), affichée dans « Mes commerces ».

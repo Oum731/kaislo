@@ -6,6 +6,7 @@
 import { stockDe, groupeStock } from '@/lib/donnees/stock.js';
 import { peutEtreAuPoids } from '@/lib/donnees/poids.js';
 import { listeDeSeries } from '@/lib/donnees/series.js';
+import { reglageTva } from '@/lib/donnees/compta.js';
 import { Fragment, useEffect, useState } from 'react';
 import { postesDe, vendeursDuPoste } from '@/lib/donnees/postes';
 import { VENDEURS_PAR_POSTE } from '@/lib/donnees/tarifs';
@@ -134,6 +135,10 @@ export function FeuilleProduit({ produit, categorieId }) {
           </label>
           {s.gereStock() && <label className="champ"><span>{tr('Code-barres')}</span><input inputMode="numeric" value={b.codeBarre} onChange={(e) => maj({ codeBarre: e.target.value })} placeholder={tr('Facultatif')} /></label>}
         </div>
+        {reglageTva(s.d.commerce).actif && (
+          <label className="champ"><span>{tr('TVA de cet article (%) — vide = taux par défaut ({0} %)', [reglageTva(s.d.commerce).taux])}</span>
+            <input inputMode="decimal" value={b.tva ?? ''} onChange={(e) => maj({ tva: e.target.value === '' ? null : Number(e.target.value.replace(',', '.')) })} placeholder={String(reglageTva(s.d.commerce).taux)} /></label>
+        )}
         {!b.groupes.length && !b.auPoids && (
           <Reglage titre={tr('Numéro de série / IMEI')} aide={tr('Chaque appareil vendu garde son numéro sur le ticket (garantie, réparation). Un numéro déjà vendu est refusé.')} actif={!!b.suiviSerie} surChanger={(v) => maj({ suiviSerie: v })} />
         )}
@@ -153,6 +158,17 @@ export function FeuilleProduit({ produit, categorieId }) {
               ? <div className="champ"><span>{tr('Quantité en stock ({0})', [b.unite || tr('pièce')])}</span><p className="petit muet" style={{ margin: 0 }}>{tr('Total de toutes les options : {0}', [b.groupes.filter((x) => x.stockParOption).flatMap((x) => x.options).reduce((t, o) => t + (Number(o.qte) || 0), 0)])}</p></div>
               : <label className="champ"><span>{tr('Quantité en stock ({0})', [b.unite || tr('pièce')])}</span><ChampMontant valeur={b.stock} surChanger={(v) => maj({ stock: v })} /></label>}
             <label className="champ"><span>{tr('Alerte à partir de')}</span><ChampMontant valeur={b.seuilAlerte} surChanger={(v) => maj({ seuilAlerte: v })} /></label>
+          </div>
+        )}
+        {b.suiviStock && (
+          <div className="grille-2">
+            <label className="champ"><span>{tr('Fournisseur habituel')}</span>
+              <select value={b.fournisseurId || ''} onChange={(e) => maj({ fournisseurId: e.target.value })}>
+                <option value="">{tr('— (celui du dernier achat)')}</option>
+                {(d.fournisseurs || []).map((f) => <option key={f.id} value={f.id}>{f.nom}</option>)}
+              </select>
+            </label>
+            <label className="champ"><span>{tr('Stock à retrouver (pour recommander)')}</span><ChampMontant valeur={b.stockCible ?? null} surChanger={(v) => maj({ stockCible: v })} placeholder={String(Math.max(Number(b.seuilAlerte ?? 5) * 3, 1))} /></label>
           </div>
         )}
         {ingredientsPossibles.length > 0 && (
@@ -682,6 +698,12 @@ export function FeuilleCompte() {
               <Icone nom="droite" className="muet" />
             </button>
           )}
+          <button className="liste-item" onClick={() => s.ouvrir('planning')}>
+            <span className="mini-emoji teinte-vert"><Icone nom="clients" /></span>
+            <b className="grandit">{s.estGerant() ? tr('Planning de l’équipe') : tr('Mon planning')}</b>
+            <span className="petit muet">{tr('Horaires')}</span>
+            <Icone nom="droite" className="muet" />
+          </button>
           <button className="liste-item" onClick={() => s.ouvrir('boutique')}>
             <span className="mini-emoji teinte-safran"><Icone nom="produits" /></span>
             <b className="grandit">{tr('Boutique en ligne')}</b>

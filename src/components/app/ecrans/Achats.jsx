@@ -9,6 +9,7 @@ import { fournisseursAvecSolde, totalDu } from '@/lib/donnees/achats';
 import { formatDate } from '@/lib/utils/format';
 import { Icone } from '@/components/ui';
 import { tr } from '@/lib/i18n';
+import { aCommander, commandesEnAttente } from '@/lib/donnees/reappro';
 
 export default function Achats() {
   const s = useKaislo();
@@ -16,6 +17,9 @@ export default function Achats() {
   const [nom, setNom] = useState('');
   const fournisseurs = fournisseursAvecSolde(d);
   const du = totalDu(d);
+  const reap = aCommander(d);
+  const nbACommander = reap.commandes.reduce((n, c) => n + c.lignes.length, 0) + reap.sansFournisseur.length;
+  const enAttente = commandesEnAttente(d).length;
   const achats = [...(d.achats || [])].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 30);
   const ajouter = () => {
     const e = s.enregistrerFournisseur({ nom }, (f) => s.ouvrir('fournisseur', { fournisseurId: f.id }));
@@ -25,6 +29,8 @@ export default function Achats() {
     <div className="pile">
       <div className="ligne" style={{ gap: 8, flexWrap: 'wrap' }}>
         <button className="btn" onClick={() => s.ouvrir('achat')}><Icone nom="plus" /> {tr('Nouvel achat')}</button>
+        {nbACommander > 0 && <button className="btn secondaire" onClick={() => s.ouvrir('reappro')}>{tr('À recommander : {0} article(s)', [nbACommander])}</button>}
+        {nbACommander === 0 && enAttente > 0 && <button className="btn secondaire" onClick={() => s.ouvrir('reappro')}>{tr('{0} commande(s) en attente de livraison', [enAttente])}</button>}
         {du > 0 && <span className="badge safran">{tr('À payer aux fournisseurs : {0}', [s.prix(du)])}</span>}
       </div>
       <p className="petit muet">{tr('Notez ce que vous achetez chez vos fournisseurs : le stock augmente, le prix d’achat est mis à jour, et vous voyez ce qu’il reste à payer à chacun.')}</p>
