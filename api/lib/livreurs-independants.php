@@ -113,7 +113,7 @@ function routeLivreurLire(): never
     $l = livreurParAcces((string) ($_GET['k'] ?? ''));
     header('Cache-Control: private, no-store');
     $enCours = courseEnCoursLivreur($l['id']);
-    repondre(['ok' => true, 'livreur' => ['nom' => $l['nom'], 'disponible' => (bool) $l['disponible'], 'vehicule' => $l['vehicule']], 'gains' => gainsLivreur($l['id']), 'courseEnCours' => $enCours,
+    repondre(['ok' => true, 'livreur' => ['nom' => $l['nom'], 'disponible' => (bool) $l['disponible'], 'vehicule' => $l['vehicule']], 'gains' => gainsLivreur($l['id']), 'note' => noteLivreur($l['id']), 'courseEnCours' => $enCours,
         'offres' => $enCours ? [] : offresPourLivreur($l), 'commissionPourcent' => (float) str_replace(',', '.', (string) (lireFichierEnvCle('CommissionLivreur') ?? '20'))]);
 }
 
@@ -179,7 +179,7 @@ function routeCommandeOffrir(): never
 function versLivreurAdmin(array $l): array
 {
     return ['id' => $l['id'], 'nom' => $l['nom'], 'telephone' => $l['telephone'], 'pays' => $l['pays'], 'ville' => $l['ville'], 'vehicule' => $l['vehicule'], 'statut' => $l['statut'], 'disponible' => (bool) $l['disponible'],
-        'creeLe' => $l['cree_le'], 'gains' => gainsLivreur($l['id']), 'lien' => $l['statut'] === 'valide' && $l['acces_cle'] ? lienEspaceLivreur($l['acces_cle']) : null];
+        'creeLe' => $l['cree_le'], 'gains' => gainsLivreur($l['id']), 'note' => noteLivreur($l['id']), 'lien' => $l['statut'] === 'valide' && $l['acces_cle'] ? lienEspaceLivreur($l['acces_cle']) : null];
 }
 
 function routeAdminLivreurs(): never

@@ -367,6 +367,13 @@ export function FeuilleCommandesEnLigne() {
                   })}
                 </ul>
                 {c.note && <p className="petit muet" style={{ whiteSpace: 'pre-line' }}>{tr('Note : {0}', [c.note])}</p>}
+                {c.evaluation && (
+                  <div className="info-verte pile">
+                    <b>{tr('Note du client : {0}', ['★'.repeat(c.evaluation.boutique.note) + '☆'.repeat(5 - c.evaluation.boutique.note)])}</b>
+                    {c.evaluation.boutique.texte && <p className="petit" style={{ whiteSpace: 'pre-line' }}>{c.evaluation.boutique.texte}</p>}
+                    {c.evaluation.livreur && <p className="tres-petit muet">{tr('Livreur : {0}', ['★'.repeat(c.evaluation.livreur.note) + '☆'.repeat(5 - c.evaluation.livreur.note)])}</p>}
+                  </div>
+                )}
                 <p><b>{tr('Total : {0}', [formatPrix(c.total, c.devise)])}</b></p>
                 {venteDe(c) && (
                   <div className="info-verte petit pile">

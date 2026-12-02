@@ -91,6 +91,7 @@ export default function EspaceLivreur() {
           <b>{tr('Mes gains')}</b>
           <p className="petit">{tr('{0} course(s) livrée(s)', [g.courses])} · {tr('prix des courses : {0}', [formatPrix(g.brut, g.devise || 'MAD')])}</p>
           <p className="petit">{tr('Votre part : {0}', [formatPrix(g.net, g.devise || 'MAD')])}</p>
+          {d.note && <p className="petit">{tr('Ma note : {0}/5 ({1} avis)', [String(d.note.moyenne).replace('.', ','), d.note.nombre])}</p>}
           <p className="petit"><b>{tr('Commission à régler à Kaislo : {0}', [formatPrix(g.commissionDue, g.devise || 'MAD')])}</b></p>
         </div>
         {erreur && <p className="alerte">{texteErreur}</p>}

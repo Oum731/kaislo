@@ -701,7 +701,7 @@ function VueLivreurs({ ctx }) {
             <p className="petit">{l.telephone} · {VEHICULE[l.vehicule] || l.vehicule} · {l.ville} ({l.pays}){l.disponible ? ' · disponible maintenant' : ''}</p>
             {l.statut === 'valide' && (
               <>
-                <p className="petit">{l.gains.courses} course{l.gains.courses > 1 ? 's' : ''} livrée{l.gains.courses > 1 ? 's' : ''} · prix des courses {prix(l.gains.brut, l.gains.devise)} · <b>commission due à Kaislo : {prix(l.gains.commissionDue, l.gains.devise)}</b></p>
+                <p className="petit">{l.gains.courses} course{l.gains.courses > 1 ? 's' : ''} livrée{l.gains.courses > 1 ? 's' : ''}{l.note ? ' · note ' + String(l.note.moyenne).replace('.', ',') + '/5 (' + l.note.nombre + ')' : ''} · prix des courses {prix(l.gains.brut, l.gains.devise)} · <b>commission due à Kaislo : {prix(l.gains.commissionDue, l.gains.devise)}</b></p>
                 {l.lien && <p className="tres-petit muet" style={{ overflowWrap: 'anywhere' }}>Lien personnel : {l.lien}</p>}
               </>
             )}

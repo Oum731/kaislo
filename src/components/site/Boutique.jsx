@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Marque from '@/components/Marque';
 import ChatBoutique from '@/components/site/ChatBoutique';
 import { ChampTelephone, ZoneMessage } from '@/components/ui';
+import { NoteMoyenne } from '@/components/site/NoteMoyenne';
 import { livraisonActive } from '@/lib/livraison';
 import { tr } from '@/lib/i18n';
 import { suivreCommande } from '@/lib/commandes-client';
@@ -241,6 +242,7 @@ export default function Boutique({ slugFixe = '' }) {
             <div>
               <h1>{boutique.nom}</h1>
               <p className="muet">{[boutique.quartier, boutique.ville].filter(Boolean).join(', ')}</p>
+              {boutique.note && <NoteMoyenne note={boutique.note} />}
             </div>
           </div>
           {boutique.description && <p style={{ whiteSpace: 'pre-line' }}>{boutique.description}</p>}

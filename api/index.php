@@ -65,6 +65,7 @@ require __DIR__ . '/lib/boutique-page.php';
 require __DIR__ . '/lib/virement.php';
 require __DIR__ . '/lib/livraison.php';
 require __DIR__ . '/lib/livreurs-independants.php';
+require __DIR__ . '/lib/evaluations.php';
 require __DIR__ . '/lib/paiement-ligne.php';
 
 ini_set('display_errors', '0'); // jamais de détail technique affiché au visiteur
@@ -146,6 +147,7 @@ try {
         'POST /public/course/statut' => routeCourseStatut(),
         'POST /public/course/position' => routeCoursePosition(),
         'POST /public/commande-suivi/notifier' => routeSuiviNotifier(),
+        'POST /public/commande-suivi/evaluer' => routeSuiviEvaluer(),
         'POST /public/commande-suivi/payer' => routeSuiviPayer(),
         'POST /paiement/notification' => routePaiementNotification(),
         'GET /public/paiement-essai' => routePaiementEssai(),
