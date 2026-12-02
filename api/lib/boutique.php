@@ -257,7 +257,7 @@ function versCommandeLigne(array $c): array
         'client' => ['nom' => $c['client_nom'], 'telephone' => $c['client_telephone'], 'adresse' => $c['adresse']],
         'note' => $c['note'], 'lignes' => json_decode($c['lignes'], true) ?: [], 'total' => (float) $c['total'], 'devise' => $c['devise'],
         'gros' => !empty($c['gros']),
-        'mode' => $c['mode'] ?: 'livraison', 'frais' => (float) ($c['frais'] ?? 0),
+        'mode' => $c['mode'] ?: 'livraison', 'frais' => (float) ($c['frais'] ?? 0), 'remise' => (float) ($c['remise'] ?? 0), 'coupon' => $c['coupon_code'] ?: null,
         'livreur' => !empty($c['livreur_id']) ? ['id' => $c['livreur_id'], 'nom' => (string) $c['livreur_nom'], 'telephone' => (string) (requete(estLivreurIndependant($c['livreur_id']) ? 'SELECT telephone FROM livreurs_pool WHERE id = ?' : 'SELECT telephone FROM livreurs WHERE id = ?', [$c['livreur_id']])->fetch()['telephone'] ?? '')] : null,
         'paiement' => ($c['paiement'] ?? '') === 'en_ligne' ? ['mode' => 'en_ligne', 'statut' => $c['paiement_statut']] : ['mode' => 'livraison', 'statut' => null],
         'independant' => estLivreurIndependant($c['livreur_id'] ?? null),
@@ -581,6 +581,14 @@ function routeCommandePublique(): never
         $lignes[] = ['produitId' => (string) $p['id'], 'nom' => (string) $p['nom'], 'photo' => $photo, 'options' => $details, 'optionIds' => $idsOptions, 'quantite' => $quantite, 'prixUnitaire' => $prix, 'total' => $ligneTotal];
     }
     $total = arrondirMontant($total, $c['devise']);
+    // Code promo : la remise porte sur les articles, jamais sur la livraison
+    $remise = 0.0;
+    $codePromo = null;
+    if (!$gros && trim((string) ($e['coupon'] ?? '')) !== '') {
+        [$cp, $remise] = appliquerCoupon($c['id'], (string) $e['coupon'], $total, $c['devise']);
+        $codePromo = $cp['code'];
+        $total = arrondirMontant($total - $remise, $c['devise']);
+    }
     $frais = 0.0;
     $suivi = null;
     if ($l1) {
@@ -599,6 +607,12 @@ function routeCommandePublique(): never
         requete('INSERT INTO commandes_en_ligne (id, commerce_id, numero, client_nom, client_telephone, adresse, note, lignes, total, devise, statut, cree_le, modifie_le, gros) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [
             $id, $c['id'], $numero, $nom, $tel['affichage'], $adresse, $note, json_encode($lignes, JSON_UNESCAPED_UNICODE), $total, $c['devise'], 'nouvelle', maintenant(), maintenant(), $gros ? 1 : null,
         ]);
+        if ($codePromo) {
+            // Dernière utilisation possible prise en même temps que la commande (deux clients ne se partagent pas la dernière)
+            $n = requete('UPDATE coupons SET utilisations = utilisations + 1 WHERE commerce_id = ? AND code = ? AND (max_utilisations IS NULL OR utilisations < max_utilisations)', [$c['id'], $codePromo])->rowCount();
+            if ($n < 1) throw new ErreurApi('Ce code promo a déjà été utilisé le nombre de fois autorisé');
+            requete('UPDATE commandes_en_ligne SET remise = ?, coupon_code = ? WHERE id = ?', [$remise, $codePromo, $id]);
+        }
         $pdo->commit();
     } catch (Throwable $err) {
         $pdo->rollBack();
@@ -618,7 +632,7 @@ function routeCommandePublique(): never
         'numero' => $numero, 'total' => $total, 'devise' => $c['devise'], 'lignes' => $lignes,
         'client' => ['nom' => $nom, 'telephone' => $tel['affichage'], 'adresse' => $adresse], 'note' => $note,
         'whatsapp' => $b['whatsapp_cle'], 'boutique' => $c['nom'], 'gros' => $gros,
-    ] + ($l1 ? ['mode' => $mode, 'frais' => $frais, 'suivi' => $suivi] : []) + ($urlPaiement ? ['paiementUrl' => $urlPaiement] : []);
+    ] + ($codePromo ? ['remise' => $remise, 'coupon' => $codePromo] : []) + ($l1 ? ['mode' => $mode, 'frais' => $frais, 'suivi' => $suivi] : []) + ($urlPaiement ? ['paiementUrl' => $urlPaiement] : []);
     // Commande à payer en ligne : le commerçant n'est prévenu qu'une fois le paiement confirmé
     if (!$enLigne) notifierNouvelleCommande($c['id'], $commande); // e-mail et/ou WhatsApp au commerçant, après la réponse
     repondre(['ok' => true, 'commande' => $commande], 201);
@@ -640,7 +654,7 @@ function routeCommandeSuivi(): never
     header('Cache-Control: private, no-store');
     repondre(['ok' => true, 'commande' => [
         'numero' => (int) $l['numero'], 'statut' => $l['statut'], 'mode' => $l['mode'] ?: 'livraison', 'boutique' => $c['nom'] ?? '', 'whatsapp' => $b['whatsapp_cle'] ?? '',
-        'adresse' => $l['adresse'], 'total' => (float) $l['total'], 'frais' => (float) ($l['frais'] ?? 0), 'devise' => $l['devise'], 'creeLe' => $l['cree_le'], 'modifieLe' => $l['modifie_le'], 'lignes' => $lignes,
+        'adresse' => $l['adresse'], 'total' => (float) $l['total'], 'frais' => (float) ($l['frais'] ?? 0), 'remise' => (float) ($l['remise'] ?? 0), 'coupon' => $l['coupon_code'] ?: null, 'devise' => $l['devise'], 'creeLe' => $l['cree_le'], 'modifieLe' => $l['modifie_le'], 'lignes' => $lignes,
         // Livreur et code de remise : le client donne ce code au livreur à la livraison
         'livreur' => !empty($l['livreur_nom']) ? mb_substr(nomPropre(explode(' ', (string) $l['livreur_nom'])[0]), 0, 30) : null,
         'code' => $l['statut'] === 'en_route' && !empty($l['code_livraison']) ? (string) $l['code_livraison'] : null,

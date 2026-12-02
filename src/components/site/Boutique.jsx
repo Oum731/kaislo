@@ -54,6 +54,8 @@ export default function Boutique({ slugFixe = '', origine = 'accueil' }) {
   const [l1, setL1] = useState(false); // commande dans Kaislo (retrait ou livraison, suivi) : seulement quand le chantier est activé
   const [mode, setMode] = useState('livraison');
   const [suiviCle, setSuiviCle] = useState('');
+  const [codePromo, setCodePromo] = useState(''); // code saisi par le client
+  const [promo, setPromo] = useState(null); // { code, remise } une fois vérifié par le serveur
   const [payer, setPayer] = useState('livraison'); // comment payer : à la réception, ou en ligne (lot L4, si la boutique l'accepte)
   useEffect(() => { livraisonActive().then(setL1); }, []);
   const compte = useCompteClient();
@@ -150,6 +152,17 @@ export default function Boutique({ slugFixe = '', origine = 'accueil' }) {
   const modeEff = cmd ? (mode === 'retrait' ? (cmd.retrait ? 'retrait' : 'livraison') : (cmd.livre ? 'livraison' : 'retrait')) : 'livraison';
   const frais = cmd && modeEff === 'livraison' ? cmd.frais : 0;
 
+  // Code promo : le serveur le vérifie et calcule la remise (il la recalcule à la commande)
+  const verifierPromo = async () => {
+    if (!codePromo.trim()) return;
+    setMessage('');
+    try {
+      const r = await appelApi('GET', '/public/coupon?b=' + encodeURIComponent(slug) + '&code=' + encodeURIComponent(codePromo.trim()) + '&total=' + totalPanier(panier));
+      setPromo(r.ok ? { code: r.code, remise: r.remise } : null);
+    } catch (err) { setPromo(null); setMessage(err.message); }
+  };
+  const remise = cmd && promo ? Math.min(promo.remise, totalPanier(panier)) : 0;
+
   const commander = async (e) => {
     e.preventDefault();
     setMessage('');
@@ -172,7 +185,7 @@ export default function Boutique({ slugFixe = '', origine = 'accueil' }) {
         return;
       }
       const r = await appelApi('POST', '/public/commande', {
-        b: slug, origine, ...(pro ? { pro } : {}), ...(cmd ? { mode: modeEff, paiement: cmd.paiementEnLigne && payer === 'en_ligne' ? 'en_ligne' : 'livraison' } : {}), site: form.site, note: form.note, client: { nom: form.nom.trim(), telephone: form.telephone, adresse: form.adresse.trim() },
+        b: slug, origine, ...(pro ? { pro } : {}), ...(cmd && promo ? { coupon: promo.code } : {}), ...(cmd ? { mode: modeEff, paiement: cmd.paiementEnLigne && payer === 'en_ligne' ? 'en_ligne' : 'livraison' } : {}), site: form.site, note: form.note, client: { nom: form.nom.trim(), telephone: form.telephone, adresse: form.adresse.trim() },
         lignes: panier.map((l) => ({ produitId: l.produitId, quantite: l.quantite, options: l.optionIds })),
       }, compte?.jeton || null);
       if (!r.commande) { setOccupe(false); return; }
@@ -345,8 +358,18 @@ export default function Boutique({ slugFixe = '', origine = 'accueil' }) {
               </div>
             )}
             {cmd && cmd.minimum > 0 && <p className="petit muet">{tr('Commande minimum : {0}.', [formatPrix(cmd.minimum, devise)])}</p>}
+            {cmd && (
+              <div className="pile">
+                <div className="ligne" style={{ gap: 8 }}>
+                  <input className="saisie grandit" value={codePromo} onChange={(e) => { setCodePromo(e.target.value); setPromo(null); }} placeholder={tr('Code promo')} aria-label={tr('Code promo')} autoCapitalize="characters" maxLength={24} />
+                  <button type="button" className="btn secondaire petit" onClick={verifierPromo} disabled={!codePromo.trim()}>{tr('Appliquer')}</button>
+                </div>
+                {promo && <p className="petit info-verte">{tr('Code {0} appliqué : − {1}', [promo.code, formatPrix(remise, devise)])}</p>}
+              </div>
+            )}
+            {remise > 0 && <p className="petit">{tr('Remise :')} <b>− {formatPrix(remise, devise)}</b></p>}
             {frais > 0 && <p className="petit">{tr('Livraison :')} <b>{formatPrix(frais, devise)}</b></p>}
-            <p className="vitrine-total">{tr('Total :')} <b>{formatPrix(total + frais, devise)}</b></p>
+            <p className="vitrine-total">{tr('Total :')} <b>{formatPrix(total - remise + frais, devise)}</b></p>
             {anciens.length > 0 && (
               <div className="pile" role="group" aria-label={tr('Qui commande ?')}>
                 <span className="petit"><b>{tr('Qui commande ?')}</b></span>
