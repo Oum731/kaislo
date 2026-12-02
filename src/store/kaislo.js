@@ -26,7 +26,7 @@ import { trancheGestion } from './gestion.js';
 import { trancheImpression } from './impression.js';
 import { trancheSynchro } from './synchro.js';
 import { estServeur, noterChangements } from '@/lib/donnees/synchro.js';
-import { tr, choisirLangue, chargerLangue, langueAcharger, langueDuNavigateur, langueDuSite } from '@/lib/i18n';
+import { tr, choisirLangue, chargerLangue, langueAcharger, langueDuNavigateur, langueDuSite, CODES_APP } from '@/lib/i18n';
 
 // ---------- Bouton « retour » du téléphone ----------
 // Chaque écran et chaque fenêtre ajoutent une étape à l'historique du navigateur :
@@ -73,7 +73,8 @@ const trancheCommune = (set, get) => ({
     await initialiserStockage();
     // Langue : celle choisie par l'utilisateur, sinon celle du navigateur (le dictionnaire anglais est chargé avant d'afficher quoi que ce soit)
     const prefs = chargerPreferences();
-    const langue = prefs.langue || langueDuSite() || langueDuNavigateur();
+    const choixSite = langueDuSite();
+    const langue = (CODES_APP.includes(prefs.langue) ? prefs.langue : null) || (CODES_APP.includes(choixSite) ? choixSite : null) || langueDuNavigateur(CODES_APP);
     if (langueAcharger(langue)) await chargerLangue(langue);
     choisirLangue(langue);
     set({ prefs, langue });

@@ -1,7 +1,8 @@
 // ------------------------------------------------------------
 // Mise en page commune à toutes les pages (site + application)
 // ------------------------------------------------------------
-import { Bricolage_Grotesque, DM_Sans } from 'next/font/google';
+import { Bricolage_Grotesque, DM_Sans, Noto_Sans_Arabic } from 'next/font/google';
+import { sensLangue } from '@/lib/i18n';
 import { SITE_URL, SITE_NOM, SITE_SLOGAN, GOOGLE_VERIFICATION, BASE_PATH, RESEAUX, chemin } from '@/config';
 import '@/app/globals.css';
 import BandeauMesure from '@/components/site/BandeauMesure';
@@ -9,11 +10,13 @@ import { SCRIPT_GARDE_BARRES } from '@/lib/garde-barres';
 
 // Polices téléchargées au moment du "build" et servies par le site lui-même
 const titre = Bricolage_Grotesque({ subsets: ['latin'], weight: ['600', '700', '800'], variable: '--font-titre', display: 'swap' });
+const arabe = Noto_Sans_Arabic({ subsets: ['arabic'], weight: ['400', '500', '600', '700', '800'], variable: '--font-arabe', display: 'swap', preload: false });
 const texte = DM_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], variable: '--font-texte', display: 'swap' });
 
 // Informations lues par Google et par les réseaux sociaux
 export function metadataRacine(lang) {
   const en = lang === 'en';
+  const ar = lang === 'ar';
   return {
   metadataBase: new URL(SITE_URL),
   title: {
@@ -26,7 +29,7 @@ export function metadataRacine(lang) {
   applicationName: SITE_NOM,
   keywords: ['logiciel de gestion des ventes', 'gestion commerce', 'logiciel restaurant', 'logiciel épicerie', 'logiciel boutique', 'Afrique', 'Côte d’Ivoire', 'Sénégal', 'Maroc', 'Cameroun', 'France', 'carnet de crédit', 'ticket de vente', 'gestion de stock', 'logiciel inventaire', 'gestion d’inventaire', 'outil de gestion commerce', 'mobile money'],
   // Image affichée quand un lien est partagé (WhatsApp, Facebook, LinkedIn…) : npm run icones
-  openGraph: { type: 'website', locale: en ? 'en_GB' : 'fr_FR', siteName: SITE_NOM, title: en ? `${SITE_NOM} — POS and inventory management software` : `${SITE_NOM} — Logiciel de caisse et de gestion de stock`, url: SITE_URL + (en ? '/en/' : ''), images: [{ url: chemin('/og-image.png'), width: 1200, height: 630, alt: 'Kaislo, la gestion des ventes et du stock' }] },
+  openGraph: { type: 'website', locale: en ? 'en_GB' : ar ? 'ar_MA' : 'fr_FR', siteName: SITE_NOM, title: en ? `${SITE_NOM} — POS and inventory management software` : `${SITE_NOM} — Logiciel de caisse et de gestion de stock`, url: SITE_URL + (en ? '/en/' : ar ? '/ar/' : ''), images: [{ url: chemin('/og-image.png'), width: 1200, height: 630, alt: 'Kaislo, la gestion des ventes et du stock' }] },
   twitter: { card: 'summary_large_image', images: [chemin('/og-image.png')] },
   manifest: chemin('/manifest.webmanifest'),
   // favicon.ico (16-48 px) pour Google et les anciens navigateurs, SVG pour les récents, PNG pour iPhone
@@ -34,7 +37,7 @@ export function metadataRacine(lang) {
     icon: [{ url: chemin('/favicon.ico'), sizes: '16x16 32x32 48x48' }, { url: chemin('/icons/icone.svg'), type: 'image/svg+xml' }, { url: chemin('/icons/icone-48.png'), sizes: '48x48', type: 'image/png' }],
     apple: chemin('/icons/icone-180.png'),
   },
-  alternates: { canonical: en ? '/en/' : '/' },
+  alternates: { canonical: en ? '/en/' : ar ? '/ar/' : '/' },
   // Code de Google Search Console (src/config.js)
   ...(GOOGLE_VERIFICATION ? { verification: { google: GOOGLE_VERIFICATION } } : {}),
   // La copie de test GitHub Pages ne doit pas apparaître dans Google (seul kaislo.com compte)
@@ -57,7 +60,7 @@ export const viewport = {
 
 export function LayoutRacine({ lang, children }) {
   return (
-    <html lang={lang} className={`${titre.variable} ${texte.variable}`}>
+    <html lang={lang} dir={sensLangue(lang)} className={`${titre.variable} ${texte.variable} ${arabe.variable}`}>
       <body>
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_GARDE_BARRES }} />
         {children}
