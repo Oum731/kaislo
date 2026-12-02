@@ -102,3 +102,10 @@ Chaque lot ajoute sa part de migration (numéro de base suivant) ; rien n'est cr
 - **Suppression :** le client supprime lui-même son compte (code exigé) ; les boutiques gardent leurs commandes, sans lien avec le compte.
 - **Écrans :** accueil → « Mon compte » (profil, adresses, favoris, commandes) ; cœur « favori » sur la page d'une boutique ; adresses proposées au moment de commander.
 - **À valider :** CNDP (nouvelle finalité : compte client), mention dans la page Confidentialité.
+
+## Codes promo (base version 44)
+
+Table `coupons` (code, pourcentage ou montant, minimum, date de fin, nombre d'utilisations) ; `commandes_en_ligne.remise` et `coupon_code`.
+Le commerçant gère ses codes dans Boutique en ligne → Codes promo (`GET/POST /api/coupons`). Le client saisit le code dans son panier
+(`GET /api/public/coupon` pour l'aperçu, limité en essais) ; à la commande, le serveur recalcule la remise sur le prix des articles (jamais sur la
+livraison, jamais sur les commandes de gros) et compte l'utilisation dans la même transaction. La remise est à la charge du commerçant ; la commission Kaislo se calcule sur ce que le client paie.

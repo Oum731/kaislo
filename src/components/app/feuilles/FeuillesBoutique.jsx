@@ -23,6 +23,51 @@ const libelleStatut = (id) => ({ nouvelle: tr('Nouvelle'), confirmee: tr('Confir
 
 const messageErreur = (e) => (e.horsLigne ? tr('Pas de connexion internet : réessayez quand le réseau est revenu.') : e.message);
 
+// Codes promo de la boutique : le commerçant les crée, le client les saisit dans son panier (le serveur calcule la remise)
+function CodesPromo() {
+  const s = useKaislo();
+  const [liste, setListe] = useState(null);
+  const [f, setF] = useState({ code: '', type: 'pourcentage', valeur: '', minimum: '', expire: '', max: '' });
+  const jeton = s.jetonServeur();
+  const charger = () => appelApi('GET', '/coupons', null, jeton).then((r) => setListe(r.coupons)).catch(() => setListe([]));
+  useEffect(() => { charger(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const creer = async () => {
+    try {
+      await appelApi('POST', '/coupons', { code: f.code, type: f.type, valeur: Number(String(f.valeur).replace(',', '.')) || 0, minimum: Number(String(f.minimum).replace(',', '.')) || 0, expire: f.expire, max: f.max === '' ? null : Number(f.max) }, jeton);
+      setF({ code: '', type: 'pourcentage', valeur: '', minimum: '', expire: '', max: '' });
+      charger();
+    } catch (e) { s.message(messageErreur(e), 'erreur'); }
+  };
+  const agir = (corps) => appelApi('POST', '/coupons', corps, jeton).then(charger).catch((e) => s.message(messageErreur(e), 'erreur'));
+  const dev = s.devise();
+  return (
+    <div className="carte pile">
+      <b>{tr('Codes promo')}</b>
+      <p className="tres-petit muet">{tr('Offrez une remise à vos clients : ils saisissent le code dans leur panier. La remise porte sur les articles, pas sur la livraison, et elle est à votre charge.')}</p>
+      {(liste || []).map((c) => (
+        <div key={c.id} className="ligne" style={{ justifyContent: 'space-between', gap: 8 }}>
+          <span className="petit"><b>{c.code}</b> · {c.type === 'pourcentage' ? c.valeur + ' %' : formatPrix(c.valeur, dev)}{c.minimum > 0 ? ' · ' + tr('dès {0}', [formatPrix(c.minimum, dev)]) : ''}{c.expire ? ' · ' + tr('jusqu’au {0}', [c.expire]) : ''} · {tr('{0} utilisation(s)', [c.utilisations])}{c.max ? '/' + c.max : ''}{c.actif ? '' : ' · ' + tr('désactivé')}</span>
+          <span className="ligne" style={{ gap: 6 }}>
+            <button type="button" className="btn secondaire petit" onClick={() => agir({ id: c.id, actif: !c.actif })}>{c.actif ? tr('Désactiver') : tr('Activer')}</button>
+            <button type="button" className="icone-btn danger" aria-label={tr('Supprimer')} onClick={() => agir({ id: c.id, supprimer: true })}><Icone nom="poubelle" /></button>
+          </span>
+        </div>
+      ))}
+      <div className="grille-2">
+        <label className="champ"><span>{tr('Code')}</span><input value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} placeholder="BIENVENUE10" maxLength={24} autoCapitalize="characters" /></label>
+        <label className="champ"><span>{tr('Remise')}</span>
+          <select value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })}><option value="pourcentage">{tr('en pourcentage (%)')}</option><option value="montant">{tr('en montant fixe')}</option></select>
+        </label>
+        <label className="champ"><span>{f.type === 'pourcentage' ? tr('Pourcentage') : tr('Montant')}</span><input inputMode="decimal" value={f.valeur} onChange={(e) => setF({ ...f, valeur: e.target.value })} /></label>
+        <label className="champ"><span>{tr('Commande minimum (facultatif)')}</span><input inputMode="decimal" value={f.minimum} onChange={(e) => setF({ ...f, minimum: e.target.value })} /></label>
+        <label className="champ"><span>{tr('Valable jusqu’au (facultatif)')}</span><input type="date" value={f.expire} onChange={(e) => setF({ ...f, expire: e.target.value })} /></label>
+        <label className="champ"><span>{tr('Utilisations maximum (facultatif)')}</span><input inputMode="numeric" value={f.max} onChange={(e) => setF({ ...f, max: e.target.value })} /></label>
+      </div>
+      <button type="button" className="btn secondaire bloc" onClick={creer} disabled={!f.code.trim() || !f.valeur}>{tr('Créer le code')}</button>
+    </div>
+  );
+}
+
 export function FeuilleBoutique() {
   const s = useKaislo();
   const demo = s.estDemoActuel();
@@ -142,6 +187,7 @@ export function FeuilleBoutique() {
                 <label className="champ"><span>{tr('Commande minimum (facultatif)')}</span><input inputMode="decimal" value={b.commande.minimumCommande ?? ''} onChange={(e) => maj({ commande: { ...b.commande, minimumCommande: e.target.value === '' ? null : Number(e.target.value.replace(',', '.')) || 0 } })} /></label>
               </div>
             )}
+            {l1 && b.commande && <CodesPromo />}
             {b.actif && lienDirect && (
               <div className="carte pile">
                 <b>{tr('Lien direct pour vos clients')}</b>
