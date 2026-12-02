@@ -8,6 +8,7 @@
 //     stock = quantité de départ (stockBase)
 //           + entrées de marchandise et corrections d'inventaire (mouvements) depuis stockDepuis
 //           − articles vendus (ventes non annulées) depuis stockDepuis
+//           − ingrédients des plats vendus (ligne.recette : [{ produitId, quantite }] par plat)
 // Ventes et mouvements ne changent jamais une fois enregistrés : quand les appareils se synchronisent, tout s'additionne
 // sans conflit possible. La fiche du produit ne change plus à chaque vente.
 //
@@ -49,6 +50,11 @@ export function avecStocks(d) {
       if (l.horsStock) continue; // article rendu mais abîmé : il ne revient pas dans le stock (retours.js)
       const s = suivis.get(l.produitId);
       if (s && v.date >= depuisDe(s.p)) s.delta -= (Number(l.quantite) || 0) * (Number(l.contenance) || 1); // au carton : contenance unités par carton (gros.js)
+      // Recette du plat (copiée sur la ligne au moment de la vente) : chaque ingrédient suivi en stock baisse de « quantité par plat × plats vendus »
+      for (const r of l.recette || []) {
+        const i = suivis.get(r.produitId);
+        if (i && v.date >= depuisDe(i.p)) i.delta -= (Number(r.quantite) || 0) * (Number(l.quantite) || 0);
+      }
     }
   }
   for (const m of d.mouvements || []) {

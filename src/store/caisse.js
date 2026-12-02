@@ -39,6 +39,12 @@ export const trancheCaisse = (set, get) => ({
     const cat = d.categories.find((c) => c.id === produit.categorieId);
     const vendu = produitPourMode(produit, get().modeGros, !!plus.demi); // au carton en mode gros (si l'article a un prix de gros)
     const ligne = creerLigne(vendu, choix, quantite, d.commerce.devise, cat?.nom);
+    if (produit.recette?.length) {
+      // Plat avec recette : ses ingrédients sont retirés du stock à la vente ; le coût de revient vient du prix d'achat des ingrédients
+      ligne.recette = produit.recette.map((r) => ({ produitId: r.produitId, quantite: r.quantite }));
+      const couts = produit.recette.map((r) => Number(d.produits.find((p) => p.id === r.produitId)?.prixAchat) * Number(r.quantite));
+      if (couts.every((c) => c > 0)) ligne.coutUnitaire = couts.reduce((x, c) => x + c, 0);
+    }
     const panier = [...get().panier];
     // Même article avec les mêmes options, pas encore envoyé en cuisine : on additionne
     const i = panier.findIndex((l) => !l.envoyee && cleLigne(l) === cleLigne(ligne));

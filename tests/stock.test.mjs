@@ -63,3 +63,29 @@ test('le stock calculé ne compte pas comme une modification du produit et ne pa
   assert.ok(file['ventes:v1'], 'la vente doit partir au serveur');
   assert.equal(file['produits:p1'], undefined, 'la fiche produit ne doit pas être renvoyée à chaque vente');
 });
+
+test('recette : un plat vendu retire ses ingrédients du stock ; ventes annulées et plat sans suivi ne comptent pas', () => {
+  const farine = produit({ id: 'farine', nom: 'Farine', unite: 'kg', ...departStock(10, t0) });
+  const huile = produit({ id: 'huile', nom: 'Huile', unite: 'l', ...departStock(2, t0) });
+  const sansSuivi = { id: 'sel', nom: 'Sel', suiviStock: false };
+  const plat = { id: 'beignet', nom: 'Beignets', suiviStock: false, recette: [{ produitId: 'farine', quantite: 0.25 }, { produitId: 'huile', quantite: 0.1 }, { produitId: 'sel', quantite: 1 }] };
+  const ligne = (q) => ({ produitId: 'beignet', quantite: q, total: 500 * q, recette: plat.recette });
+  const d = avecStocks(donnees([farine, huile, sansSuivi, plat], [
+    { id: 'v1', date: t(9), lignes: [ligne(4)] },
+    { id: 'v2', date: t(10), lignes: [ligne(2)] },
+    { id: 'v3', date: t(11), lignes: [ligne(10)], annulee: { par: 'Gérant' } },
+  ]));
+  const stock = (id) => stockDe(d.produits.find((p) => p.id === id));
+  assert.equal(stock('farine'), 10 - 6 * 0.25); // 8,5
+  assert.equal(stock('huile'), 2 - 6 * 0.1); // 1,4
+  assert.equal(d.produits.find((p) => p.id === 'sel').stockActuel, undefined);
+  assert.equal(d.produits.find((p) => p.id === 'beignet').stockActuel, undefined);
+});
+
+test('recette : une vente d’avant le départ du stock de l’ingrédient est ignorée ; la recette copiée sur la ligne ne change pas avec la fiche', () => {
+  const farine = produit({ id: 'farine', ...departStock(10, t(12)) }); // suivi depuis 12 h
+  const ligne = (q) => ({ produitId: 'beignet', quantite: q, recette: [{ produitId: 'farine', quantite: 1 }] });
+  const platModifie = { id: 'beignet', nom: 'Beignets', recette: [{ produitId: 'farine', quantite: 99 }] }; // la fiche a changé depuis
+  const d = avecStocks(donnees([farine, platModifie], [{ id: 'v1', date: t(9), lignes: [ligne(3)] }, { id: 'v2', date: t(13), lignes: [ligne(2)] }]));
+  assert.equal(stockDe(d.produits[0]), 8);
+});
