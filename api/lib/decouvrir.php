@@ -49,7 +49,10 @@ function indexDecouvrir(): array
         $villeSlug = slugSeo((string) $c['ville']);
         if ($villeSlug === '' || !isset(PAYS[$c['pays']])) continue;
         $genre = NOMS_TYPES_BOUTIQUE[$c['type']] ?? 'Commerce';
+        // Date de la dernière modification d'un article de cette boutique (pour <lastmod> du plan du site)
+        $maj = substr((string) (requete("SELECT MAX(modifie_le) AS m FROM elements WHERE commerce_id = ? AND type = 'produits' AND supprime = 0", [$c['id']])->fetch()['m'] ?? ''), 0, 10);
         $ville = &$index[$c['pays']][$villeSlug];
+        if ($maj > ($ville['maj'] ?? '')) $ville['maj'] = $maj;
         $ville['nom'] = $ville['nom'] ?? (string) $c['ville'];
         $ville['boutiques'][] = ['nom' => (string) $c['nom'], 'genre' => $genre, 'quartier' => (string) ($c['quartier'] ?? ''), 'devise' => (string) $c['devise'], 'nbArticles' => count($articles)];
         foreach ($articles as $p) {
@@ -60,6 +63,7 @@ function indexDecouvrir(): array
             if ($prix <= 0) continue;
             $produit = &$ville['produits'][$slug];
             $produit['nom'] = $produit['nom'] ?? $nom;
+            if ($maj > ($produit['maj'] ?? '')) $produit['maj'] = $maj;
             $produit['offres'][] = ['boutique' => (string) $c['nom'], 'genre' => $genre, 'quartier' => (string) ($c['quartier'] ?? ''), 'prix' => $prix, 'devise' => (string) $c['devise']];
             unset($produit);
         }
@@ -219,21 +223,23 @@ function routePageDecouvrir(): never
 function routePlanDecouvrir(): never
 {
     $site = 'https://' . DOMAINE_OFFICIEL;
-    $urls = [];
+    $urls = []; // adresse => date de dernière modification (AAAA-MM-JJ) ou ''
     foreach (indexDecouvrir() as $pays => $villes) {
-        $urls[] = $site . '/decouvrir/' . strtolower($pays) . '/';
+        $majPays = '';
+        foreach ($villes as $v) if (($v['maj'] ?? '') > $majPays) $majPays = $v['maj'];
+        $urls[$site . '/decouvrir/' . strtolower($pays) . '/'] = $majPays;
         foreach ($villes as $villeSlug => $v) {
-            $urls[] = $site . '/decouvrir/' . strtolower($pays) . '/' . $villeSlug . '/';
-            foreach (array_keys($v['produits'] ?? []) as $produitSlug) {
+            $urls[$site . '/decouvrir/' . strtolower($pays) . '/' . $villeSlug . '/'] = $v['maj'] ?? '';
+            foreach ($v['produits'] ?? [] as $produitSlug => $p) {
                 if (count($urls) >= PAGES_PRODUIT_MAX) break 3;
-                $urls[] = $site . '/decouvrir/' . strtolower($pays) . '/' . $villeSlug . '/' . $produitSlug . '/';
+                $urls[$site . '/decouvrir/' . strtolower($pays) . '/' . $villeSlug . '/' . $produitSlug . '/'] = $p['maj'] ?? '';
             }
         }
     }
     $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
     // Google refuse un plan sans aucune adresse : l'accueil y figure toujours, même quand aucune boutique n'est encore publiée
-    $xml .= '<url><loc>' . echapper($site . '/') . "</loc></url>\n";
-    foreach ($urls as $u) $xml .= '<url><loc>' . echapper($u) . "</loc></url>\n";
+    $xml .= '<url><loc>' . echapper($site . '/') . '</loc><lastmod>' . gmdate('Y-m-d') . "</lastmod></url>\n";
+    foreach ($urls as $u => $maj) $xml .= '<url><loc>' . echapper($u) . '</loc>' . (preg_match('/^\d{4}-\d\d-\d\d$/', $maj) ? '<lastmod>' . $maj . '</lastmod>' : '') . "</url>\n";
     http_response_code(200);
     header('Content-Type: application/xml; charset=utf-8');
     header('Cache-Control: public, max-age=3600');

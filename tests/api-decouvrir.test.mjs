@@ -139,4 +139,5 @@ test('plan du site : pays, villes et produits qui ont du contenu, rien de privé
   for (const u of ['/decouvrir/ma/', '/decouvrir/ma/casablanca/', '/decouvrir/ma/casablanca/poulet-braise/', '/decouvrir/ma/rabat/', '/decouvrir/ma/rabat/the-a-la-menthe/', '/decouvrir/ci/abidjan/']) assert.ok(xml.includes('https://kaislo.com' + u), u);
   assert.doesNotMatch(xml, /secret|sans-articles|boutique-privee|chez-mama-awa/);
   assert.match(xml, /<loc>https:\/\/kaislo\.com\/<\/loc>/, 'l’accueil figure toujours (Google refuse un plan vide)');
+  assert.match(xml, /<loc>https:\/\/kaislo\.com\/decouvrir\/ma\/casablanca\/<\/loc><lastmod>\d{4}-\d\d-\d\d<\/lastmod>/, 'chaque page a la date du dernier changement d’un article');
 });

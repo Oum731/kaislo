@@ -11,6 +11,10 @@ RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [L,R=301]
 RewriteCond %{HTTP_HOST} ^www\.kaislo\.com$ [NC]
 RewriteRule ^(.*)$ https://kaislo.com/$1 [L,R=301]
 
+# Agents : l'accueil se lit aussi en Markdown (en-tête « Accept: text/markdown »), et l'accueil annonce ses ressources par un en-tête Link (RFC 8288)
+RewriteCond %{HTTP:Accept} text/markdown
+RewriteRule ^$ /accueil.md [L]
+
 # Plus de lien propre à chaque boutique : l'accueil montre les boutiques par proximité. Les anciens liens (/boutique/nom/ ou /boutique/?b=nom)
 # renvoient à l'accueil. Restent seulement le lien privé des grossistes (?pro=clé) et la démo (/boutique/?demo=…).
 RewriteCond %{QUERY_STRING} !(^|&)pro=
@@ -56,6 +60,10 @@ ErrorDocument 404 /404.html
 
 # Plan du site : toujours servi comme du XML (Search Console refuse « un fichier HTML »)
 <IfModule mod_mime.c>
+  AddType text/markdown .md
+  <FilesMatch "\.md$">
+    ForceType "text/markdown; charset=utf-8"
+  </FilesMatch>
   AddType application/xml .xml
   <FilesMatch "\.xml$">
     ForceType application/xml
@@ -78,6 +86,12 @@ ErrorDocument 404 /404.html
   # Plan du site : jamais en cache serveur (une ancienne page HTML ne doit jamais être servie à la place du XML)
   <FilesMatch "\.xml$">
     Header set Cache-Control "no-cache"
+    Header set X-LiteSpeed-Cache-Control "no-cache"
+  </FilesMatch>
+  # Carte du serveur MCP : lisible par n'importe quel agent
+  <FilesMatch "^server-card\.json$">
+    Header set Access-Control-Allow-Origin "*"
+    Header set Cache-Control "public, max-age=3600"
     Header set X-LiteSpeed-Cache-Control "no-cache"
   </FilesMatch>
   <FilesMatch "\.webmanifest$">
@@ -109,6 +123,10 @@ Options -Indexes
 #  - caméra (scan), position (carte) et Bluetooth (imprimante) : seulement pour Kaislo
 # ------------------------------------------------------------
 <IfModule mod_headers.c>
+  SetEnvIf Request_URI "^/(index\.html)?$" kaislo_accueil
+  # Accueil : ressources pour les agents (Markdown, llms.txt, carte du serveur MCP) ; Vary : la réponse dépend de l'en-tête Accept
+  Header always set Link "</accueil.md>; rel=\"alternate\"; type=\"text/markdown\", </llms.txt>; rel=\"describedby\"; type=\"text/plain\", </.well-known/mcp/server-card.json>; rel=\"mcp-server-card\"; type=\"application/json\"" env=kaislo_accueil
+  Header append Vary "Accept" env=kaislo_accueil
   Header always set Strict-Transport-Security "max-age=31536000"
   Header always set X-Content-Type-Options "nosniff"
   Header always set X-Frame-Options "DENY"

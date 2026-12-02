@@ -10,6 +10,7 @@ import MenuMobile from './MenuMobile';
 import { CONTACT_EMAIL, CONTACT_WHATSAPP, CONTACT_WHATSAPP_AFFICHE, RESEAUX, SITE_URL, chemin } from '@/config';
 import Marque from '@/components/Marque';
 import BulleChat from '@/components/BulleChat';
+import OutilsAgents from '@/components/site/OutilsAgents';
 import RetourHaut from '@/components/site/RetourHaut';
 import ProposerInstallation from '@/components/site/ProposerInstallation';
 import { ACTIVITES } from './activites';
@@ -142,6 +143,8 @@ export function PiedSite({ cote = 'vendeur' }) {
           </div>
           <div>
             <h2>{tr('Contact')}</h2>
+            <Link href="/a-propos/">{tr('À propos')}</Link>
+            <Link href="/contact/">{tr('Nous contacter')}</Link>
             <a href={`https://wa.me/${CONTACT_WHATSAPP}`} target="_blank" rel="noreferrer">{tr('WhatsApp')} {CONTACT_WHATSAPP_AFFICHE}</a>
             <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
             <a href="https://amorac.com" target="_blank" rel="noreferrer">{tr('amorac.com')}</a>
@@ -157,6 +160,7 @@ export function PiedSite({ cote = 'vendeur' }) {
       </div>
     </footer>
     <BulleChat />
+    <OutilsAgents />
     <RetourHaut />
     <ProposerInstallation />
     </>

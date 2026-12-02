@@ -41,6 +41,7 @@ export const SITE_SLOGAN = 'La gestion des ventes et du stock, simple, pour tous
 export const CONTACT_WHATSAPP = '212649318408'; // numéro WhatsApp de Kaislo, (sans +) : +212 649 31 84 08
 export const CONTACT_WHATSAPP_AFFICHE = '+212 649 31 84 08'; // même numéro, tel qu'on l'écrit à l'écran
 export const CONTACT_EMAIL = 'contact@kaislo.com';
+export const CONTACT_TELEPHONE = '+212649318408'; // même numéro, au format international (données structurées du site)
 // Pages officielles de Kaislo sur les réseaux (adresses publiques, sans suivi « ?si= »). Un champ vide n'est pas affiché.
 // Données structurées « sameAs » (lues par Google) et pied de page. Facebook et LinkedIn : ajouter l'adresse de la PAGE de l'entreprise
 // (facebook.com/…, linkedin.com/company/…) quand elle existe ; un profil personnel (linkedin.com/in/…) ne doit pas figurer ici.

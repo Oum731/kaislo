@@ -70,6 +70,7 @@ require __DIR__ . '/lib/commissions.php';
 require __DIR__ . '/lib/compte-client.php';
 require __DIR__ . '/lib/decouvrir.php';
 require __DIR__ . '/lib/coupons.php';
+require __DIR__ . '/lib/mcp.php';
 require __DIR__ . '/lib/paiement-ligne.php';
 
 ini_set('display_errors', '0'); // jamais de détail technique affiché au visiteur
@@ -120,6 +121,8 @@ try {
         'POST /contact' => routeContact(),
         'GET /parrainage' => routeParrainage(),
         'GET /livraison/etat' => routeLivraisonEtat(),
+        'POST /mcp' => routeMcp(),
+        'GET /mcp', 'OPTIONS /mcp' => routeMcpAutres(),
         'GET /coupons' => routeCouponsLire(),
         'POST /coupons' => routeCouponsEcrire(),
         'GET /boutique' => routeBoutiqueLire(),
