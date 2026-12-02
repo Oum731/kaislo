@@ -466,6 +466,7 @@ function routeBoutiquesAnnuaire(): never
             'slug' => $c['slug'], 'nom' => $c['nom'], 'type' => $c['type'], 'pays' => $c['pays'], 'ville' => $c['ville'], 'quartier' => $c['quartier'] ?? '',
             'devise' => $c['devise'], 'description' => (string) $c['description'], 'nbArticles' => count($articles), 'exemples' => $exemples, 'logo' => logoBoutique($c['id']),
             'note' => noteBoutique($c['id']),
+            'slugsArticles' => array_values(array_unique(array_filter(array_map(fn ($p) => slugSeo((string) $p['nom']), $articles)))),
             'distanceKm' => $km === null ? null : round($km, 1), // distance arrondie : la position exacte de la boutique n'est jamais envoyée
         ];
     }
