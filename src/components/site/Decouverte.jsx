@@ -18,6 +18,7 @@ import { tr, tt, localeIntl } from '@/lib/i18n';
 import Boutique from '@/components/site/Boutique';
 import CompteClient from '@/components/site/CompteClient';
 import { useCompteClient, actualiserCompte, lireCompte as lireCompteLocal } from '@/lib/compte-client';
+import { slugSeo, adresseDecouvrir, lireAdresseDecouvrir } from '@/lib/donnees/seo';
 import SuiviCommande from '@/components/site/SuiviCommande';
 import { livraisonActive } from '@/lib/livraison';
 import { lireCommandesSuivies, oublierCommande } from '@/lib/commandes-client';
@@ -91,7 +92,16 @@ export default function Decouverte() {
   const ouvrirBoutique = (slug) => { setOrigine('accueil'); setCompteOuvert(false); setOuverte(slug); };
   useEffect(() => { livraisonActive().then((a) => { if (a) setCommandes(lireCommandesSuivies()); }); }, []);
 
-  useEffect(() => { trouverPays(setPays); setPosition(lirePosition()); }, []);
+  // Page « Découvrir » (kaislo.com/decouvrir/ma/casablanca/poulet-braise/) : le pays, la ville et le produit demandés filtrent l'accueil ; ?q=… remplit la recherche
+  const [cible, setCible] = useState(null); // { pays, ville, produit } (adresses lisibles)
+  useEffect(() => {
+    const c = lireAdresseDecouvrir(window.location.pathname);
+    const q = (new URLSearchParams(window.location.search).get('q') || '').slice(0, 80);
+    document.getElementById('seo-decouvrir')?.remove(); // contenu en HTML simple ajouté par le serveur pour Google : l'accueil prend le relais
+    if (q) setTexte(q);
+    if (c) { setCible(c); choisirPays(c.pays); setPays(c.pays); } else trouverPays(setPays);
+    setPosition(lirePosition());
+  }, []);
 
   const localiser = () => {
     if (!navigator.geolocation) return setMessage(tr('La localisation n’est pas disponible sur cet appareil.'));
@@ -141,14 +151,28 @@ export default function Decouverte() {
   const filtrees = useMemo(() => {
     const q = normalise(texte).trim();
     return boutiques.filter((b) => {
+      if (cible?.ville && slugSeo(b.ville) !== cible.ville) return false;
+      if (cible?.produit && !(b.slugsArticles || []).includes(cible.produit)) return false;
       if (rayon && categorieAnnuaire(b.type).id !== rayon) return false;
       return !q || [b.nom, b.ville, b.quartier, b.description, ...b.exemples.map((e) => e.nom)].some((t) => normalise(t).includes(q));
     });
-  }, [boutiques, texte, rayon]);
+  }, [boutiques, texte, rayon, cible]);
   const rayonsPresents = CATEGORIES_ANNUAIRE.filter((c) => boutiques.some((b) => categorieAnnuaire(b.type).id === c.id));
   // Produits : les articles en exemple des boutiques, dans l'ordre de proximité
   const produits = useMemo(() => filtrees.slice(0, 8).flatMap((b) => b.exemples.slice(0, 2).map((e) => ({ b, e }))).slice(0, 12), [filtrees]);
   const paysActuel = PAYS.find((p) => p.id === pays);
+  // Liens vers les pages de chaque ville (utiles aux visiteurs et à Google) : les villes qui ont des boutiques
+  const villesAvecBoutiques = (() => {
+    const villes = new Map();
+    for (const b of boutiques) { const s = slugSeo(b.ville); if (s && !villes.has(s)) villes.set(s, b.ville); }
+    if (!villes.size || !pays || pays === 'XX') return null;
+    return (
+      <nav className="annuaire-villes petit" aria-label={tr('Boutiques par ville')}>
+        <b>{tr('Boutiques par ville')} : </b>
+        {[...villes].map(([s, nom], i) => <span key={s}>{i ? ' · ' : ''}<a href={adresseDecouvrir(pays, s)}>{nom}</a></span>)}
+      </nav>
+    );
+  })();
   const disponibles = Object.keys(donnees?.paysDisponibles || {});
   const changerPays = (id) => { choisirPays(id); setPays(id); };
 
@@ -221,6 +245,12 @@ export default function Decouverte() {
       {boutonCompte}
       {mesCommandes}
       {mesFavoris}
+      {cible && (
+        <p className="petit muet" role="status">
+          {cible.produit ? tr('Résultats pour « {0} »', [boutiques.flatMap((b) => b.exemples).find((e) => slugSeo(e.nom) === cible.produit)?.nom || cible.produit.replace(/-/g, ' ')]) : cible.ville ? tr('Boutiques à {0}', [boutiques.find((b) => slugSeo(b.ville) === cible.ville)?.ville || cible.ville.replace(/-/g, ' ')]) : ''}
+          {' · '}<button type="button" className="lien" onClick={() => { setCible(null); window.history.replaceState(null, '', '/'); }}>{tr('Voir toutes les boutiques')}</button>
+        </p>
+      )}
       <div className="annuaire-filtres">
         <input type="search" className="saisie" value={texte} onChange={(e) => setTexte(e.target.value)} placeholder={tr('Chercher un produit, une boutique, une ville…')} aria-label={tr('Chercher un produit, une boutique, une ville…')} />
       </div>
@@ -231,6 +261,7 @@ export default function Decouverte() {
         </div>
       )}
       {!filtrees.length && <p className="muet">{tr('Rien ne correspond à votre recherche.')}</p>}
+      {villesAvecBoutiques}
       {produits.length > 0 && (
         <section className="annuaire-rayon">
           <h2>{position ? tr('Produits près de vous') : tr('Produits en vedette')}</h2>

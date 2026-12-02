@@ -48,7 +48,7 @@ export function metadataRacine(lang) {
 // Qui édite Kaislo et quel est le site officiel (lu par Google)
 const donneesSite = (lang) => [
   { '@context': 'https://schema.org', '@type': 'Organization', name: SITE_NOM, url: SITE_URL, logo: SITE_URL + '/icons/icone-512.png', parentOrganization: { '@type': 'Organization', name: 'Amorac', url: 'https://amorac.com' }, sameAs: Object.values(RESEAUX).filter(Boolean) },
-  { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NOM, url: SITE_URL, inLanguage: lang },
+  { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NOM, alternateName: ['Kaislo.com'], url: SITE_URL, inLanguage: lang, potentialAction: { '@type': 'SearchAction', target: { '@type': 'EntryPoint', urlTemplate: SITE_URL + '/?q={search_term_string}' }, 'query-input': 'required name=search_term_string' } },
 ];
 
 export const viewport = {

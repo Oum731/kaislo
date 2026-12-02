@@ -321,4 +321,8 @@ export const AR = {
   "Mon compte": "حسابي",
   "Boutique favorite": "متجر مفضل",
   "Ajouter aux favoris": "إضافة إلى المفضلة",
+  "Boutiques par ville": "المتاجر حسب المدينة",
+  "Résultats pour « {0} »": "نتائج «{0}»",
+  "Boutiques à {0}": "متاجر في {0}",
+  "Voir toutes les boutiques": "عرض كل المتاجر",
 };

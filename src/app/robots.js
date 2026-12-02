@@ -6,6 +6,6 @@ export const dynamic = 'force-static';
 export default function robots() {
   return {
     rules: [{ userAgent: '*', allow: ['/', '/api/public/boutique-image'], disallow: ['/app/', '/admin/', '/commercial/', '/livraison/', '/espace-livreur/', '/api/', '/purge-cache.txt'] }],
-    sitemap: SITE_URL + '/sitemap.xml',
+    sitemap: [SITE_URL + '/sitemap.xml', SITE_URL + '/sitemap-decouvrir.xml'],
   };
 }

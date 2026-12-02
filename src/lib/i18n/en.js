@@ -2730,4 +2730,8 @@ export const EN = {
   "En ligne n° {0}": "Online no. {0}",
   "à emporter": "takeaway",
   "« {0} » est une ville de {1}, alors que le pays choisi est {2} : changez le pays ou la ville.": "“{0}” is a city in {1}, but the country chosen is {2}: change the country or the city.",
+  "Boutiques par ville": "Shops by city",
+  "Résultats pour « {0} »": "Results for “{0}”",
+  "Boutiques à {0}": "Shops in {0}",
+  "Voir toutes les boutiques": "See all shops",
 };
