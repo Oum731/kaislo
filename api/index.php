@@ -67,6 +67,7 @@ require __DIR__ . '/lib/livraison.php';
 require __DIR__ . '/lib/livreurs-independants.php';
 require __DIR__ . '/lib/evaluations.php';
 require __DIR__ . '/lib/commissions.php';
+require __DIR__ . '/lib/compte-client.php';
 require __DIR__ . '/lib/paiement-ligne.php';
 
 ini_set('display_errors', '0'); // jamais de détail technique affiché au visiteur
@@ -126,6 +127,14 @@ try {
         'GET /paiements-en-ligne' => routePaiementsEnLigne(),
         'POST /livreurs' => routeLivreursEcrire(),
         'GET /commissions' => routeCommissions(),
+        'POST /public/client/inscription' => routeClientInscription(),
+        'POST /public/client/connexion' => routeClientConnexion(),
+        'GET /public/client/moi' => routeClientMoi(),
+        'POST /public/client/profil' => routeClientProfil(),
+        'POST /public/client/rattacher' => routeClientRattacher(),
+        'GET /public/client/commandes' => routeClientCommandes(),
+        'POST /public/client/deconnexion' => routeClientDeconnexion(),
+        'POST /public/client/supprimer' => routeClientSupprimer(),
         'POST /commandes-en-ligne/offrir' => routeCommandeOffrir(),
         'POST /public/livreur/inscription' => routeLivreurInscription(),
         'GET /public/livreur' => routeLivreurLire(),

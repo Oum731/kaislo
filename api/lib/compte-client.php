@@ -1,0 +1,186 @@
+<?php
+// ------------------------------------------------------------
+// COMPTE CLIENT (derrière « LivraisonActive ») : un numéro de téléphone et un code à 6 chiffres choisi par le client.
+// Sert à retrouver, sur tous ses appareils : ses adresses enregistrées, ses boutiques favorites et l'historique de ses commandes.
+// Le numéro n'est pas vérifié par SMS (pas de service d'envoi) : c'est pourquoi un compte ne montre QUE les commandes passées une fois connecté
+// ou rattachées avec leur clé de suivi (preuve de possession), jamais celles « du même numéro ».
+// Code oublié : le client écrit à Kaislo, qui supprime le compte pour qu'il en crée un nouveau (aucune commande n'est perdue).
+//
+//   POST /api/public/client/inscription   { telephone, pays, nom, code }          (défi anti-robot)
+//   POST /api/public/client/connexion     { telephone, pays, code }               (défi anti-robot)
+//   GET  /api/public/client/moi           profil, adresses, favoris
+//   POST /api/public/client/profil        { nom?, adresses?: [{ libelle, adresse }], favoris?: [slug] }
+//   POST /api/public/client/rattacher     { cles: [clé de suivi, …] }             rattache des commandes déjà passées sur cet appareil
+//   GET  /api/public/client/commandes     les 50 dernières commandes
+//   POST /api/public/client/deconnexion
+//   POST /api/public/client/supprimer     { code }                                suppression du compte (loi 09-08)
+// ------------------------------------------------------------
+
+const SESSION_CLIENT_SECONDES = 7776000; // 90 jours
+const ADRESSES_CLIENT_MAX = 10;
+const FAVORIS_CLIENT_MAX = 50;
+
+function versClient(array $c): array
+{
+    return ['nom' => $c['nom'], 'telephone' => $c['telephone'], 'pays' => $c['pays'],
+        'adresses' => json_decode((string) ($c['adresses'] ?? '[]'), true) ?: [], 'favoris' => json_decode((string) ($c['favoris'] ?? '[]'), true) ?: []];
+}
+
+function ouvrirSessionClient(array $c): array
+{
+    $jeton = bin2hex(random_bytes(32));
+    requete('INSERT INTO jetons_client (jeton_hash, client_id, cree_le, expire_le) VALUES (?, ?, ?, ?)', [hash('sha256', $jeton), $c['id'], maintenant(), maintenant(SESSION_CLIENT_SECONDES)]);
+    requete('UPDATE clients SET derniere_le = ? WHERE id = ?', [maintenant(), $c['id']]);
+    requete('DELETE FROM jetons_client WHERE expire_le < ?', [maintenant()]);
+    return ['ok' => true, 'jeton' => $jeton, 'client' => versClient($c)];
+}
+
+/** Client connecté d'après le jeton reçu, ou null (jamais d'erreur : sert aussi à rattacher une commande). */
+function clientOptionnel(): ?array
+{
+    $jeton = jetonRecu();
+    if (!$jeton) return null;
+    $c = requete('SELECT c.*, j.expire_le FROM jetons_client j JOIN clients c ON c.id = j.client_id WHERE j.jeton_hash = ?', [hash('sha256', $jeton)])->fetch();
+    return $c && $c['expire_le'] >= maintenant() ? $c : null;
+}
+
+function clientConnecte(): array
+{
+    exigerLivraison();
+    return clientOptionnel() ?? throw new ErreurApi('Connectez-vous à votre compte', 401);
+}
+
+function codeClientValide(mixed $v): string
+{
+    $code = trim((string) $v);
+    if (!preg_match('/^\d{6}$/', $code)) throw new ErreurApi('Choisissez un code de 6 chiffres');
+    $suite = '012345678901234567890'; // suites évidentes dans les deux sens
+    if (count(array_unique(str_split($code))) <= 2 || str_contains($suite, $code) || str_contains(strrev($suite), $code) || substr($code, 0, 3) === substr($code, 3, 3)) {
+        throw new ErreurApi('Ce code est trop simple (111111, 123456, 121212…) : choisissez-en un autre');
+    }
+    return $code;
+}
+
+// POST /api/public/client/inscription
+function routeClientInscription(): never
+{
+    exigerLivraison();
+    $e = entree();
+    $cleIp = 'inscription-client:' . adresseIp();
+    verifierBlocage($cleIp);
+    $pays = codePaysValide($e['pays'] ?? null) ?? throw new ErreurApi('Choisissez votre pays');
+    $nom = texte($e, 'nom', 'votre nom', true, 60, 'personne');
+    $tel = telephoneValide(texte($e, 'telephone', 'votre numéro', true, 40), $pays, 'votre numéro');
+    $code = codeClientValide($e['code'] ?? '');
+    if (noterEchec($cleIp, 10)) throw new ErreurApi('Trop de créations de compte depuis cet appareil : réessayez plus tard.', 429);
+    if (requete('SELECT 1 FROM clients WHERE cle_telephone = ?', [$tel['cle']])->fetch()) throw new ErreurApi('Ce numéro a déjà un compte : connectez-vous. Code oublié ? Écrivez-nous sur WhatsApp.', 409);
+    $id = nouvelId('cc');
+    requete('INSERT INTO clients (id, telephone, cle_telephone, pays, nom, code_hash, adresses, favoris, cree_le, derniere_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [$id, $tel['affichage'], $tel['cle'], $pays, $nom, password_hash($code, PASSWORD_DEFAULT), '[]', '[]', maintenant(), maintenant()]);
+    repondre(ouvrirSessionClient(requete('SELECT * FROM clients WHERE id = ?', [$id])->fetch()), 201);
+}
+
+// POST /api/public/client/connexion
+function routeClientConnexion(): never
+{
+    exigerLivraison();
+    $e = entree();
+    $pays = codePaysValide($e['pays'] ?? null) ?? throw new ErreurApi('Choisissez votre pays');
+    $tel = telephoneValide(texte($e, 'telephone', 'votre numéro', true, 40), $pays, 'votre numéro');
+    $cleTel = 'client:' . $tel['cle'];
+    $cleIp = 'ip-client:' . adresseIp();
+    verifierBlocage($cleTel);
+    verifierBlocage($cleIp);
+    $c = requete('SELECT * FROM clients WHERE cle_telephone = ?', [$tel['cle']])->fetch();
+    $valide = password_verify((string) ($e['code'] ?? ''), $c ? $c['code_hash'] : password_hash('leurre', PASSWORD_DEFAULT));
+    if (!$c || !$valide) {
+        $bloque = noterEchec($cleTel, 5);
+        $bloque = noterEchec($cleIp, 30) || $bloque;
+        throw new ErreurApi($bloque ? 'Trop d’essais : réessayez dans ' . MINUTES_BLOCAGE . ' minutes.' : 'Numéro ou code incorrect', $bloque ? 429 : 401);
+    }
+    effacerEchecs($cleTel);
+    repondre(ouvrirSessionClient($c));
+}
+
+// GET /api/public/client/moi
+function routeClientMoi(): never
+{
+    $c = clientConnecte();
+    header('Cache-Control: private, no-store');
+    repondre(['ok' => true, 'client' => versClient($c)]);
+}
+
+// POST /api/public/client/profil
+function routeClientProfil(): never
+{
+    $c = clientConnecte();
+    $e = entree();
+    $nom = array_key_exists('nom', $e) ? texte($e, 'nom', 'votre nom', true, 60, 'personne') : $c['nom'];
+    $adresses = json_decode((string) $c['adresses'], true) ?: [];
+    if (is_array($e['adresses'] ?? null)) {
+        if (count($e['adresses']) > ADRESSES_CLIENT_MAX) throw new ErreurApi('Vous pouvez enregistrer ' . ADRESSES_CLIENT_MAX . ' adresses au plus');
+        $adresses = [];
+        foreach ($e['adresses'] as $a) {
+            if (!is_array($a)) continue;
+            $adresse = texte($a, 'adresse', 'l’adresse', true, 200);
+            $libelle = texte($a, 'libelle', 'le nom de l’adresse', false, 40, 'lieu') ?: 'Adresse';
+            if (!array_filter($adresses, fn ($x) => mb_strtolower($x['adresse']) === mb_strtolower($adresse))) $adresses[] = ['libelle' => $libelle, 'adresse' => $adresse];
+        }
+    }
+    $favoris = json_decode((string) $c['favoris'], true) ?: [];
+    if (is_array($e['favoris'] ?? null)) {
+        $favoris = array_values(array_unique(array_filter(array_map('strval', $e['favoris']), fn ($s) => preg_match('/^[a-z0-9-]{3,60}$/', $s))));
+        if (count($favoris) > FAVORIS_CLIENT_MAX) throw new ErreurApi('Vous pouvez avoir ' . FAVORIS_CLIENT_MAX . ' boutiques favorites au plus');
+    }
+    requete('UPDATE clients SET nom = ?, adresses = ?, favoris = ? WHERE id = ?', [$nom, json_encode($adresses, JSON_UNESCAPED_UNICODE), json_encode($favoris), $c['id']]);
+    repondre(['ok' => true, 'client' => versClient(requete('SELECT * FROM clients WHERE id = ?', [$c['id']])->fetch())]);
+}
+
+// POST /api/public/client/rattacher : les commandes déjà passées depuis cet appareil rejoignent le compte (la clé de suivi prouve qu'elles sont à lui)
+function routeClientRattacher(): never
+{
+    $c = clientConnecte();
+    $e = entree();
+    $n = 0;
+    foreach (array_slice(is_array($e['cles'] ?? null) ? $e['cles'] : [], 0, 50) as $cle) {
+        if (!is_string($cle) || !preg_match('/^[a-f0-9]{20}$/', $cle)) continue;
+        $n += requete('UPDATE commandes_en_ligne SET client_id = ? WHERE suivi_cle = ? AND (client_id IS NULL OR client_id = ?)', [$c['id'], $cle, $c['id']])->rowCount();
+    }
+    repondre(['ok' => true, 'rattachees' => $n]);
+}
+
+// GET /api/public/client/commandes
+function routeClientCommandes(): never
+{
+    $c = clientConnecte();
+    $l = requete('SELECT o.numero, o.statut, o.total, o.frais, o.devise, o.mode, o.suivi_cle, o.cree_le, m.nom AS boutique FROM commandes_en_ligne o JOIN commerces m ON m.id = o.commerce_id
+        WHERE o.client_id = ? ORDER BY o.cree_le DESC LIMIT 50', [$c['id']])->fetchAll();
+    header('Cache-Control: private, no-store');
+    repondre(['ok' => true, 'commandes' => array_map(fn ($x) => ['numero' => (int) $x['numero'], 'statut' => $x['statut'], 'total' => (float) $x['total'], 'devise' => $x['devise'], 'mode' => $x['mode'] ?: 'livraison',
+        'boutique' => $x['boutique'], 'cle' => $x['suivi_cle'], 'creeLe' => $x['cree_le']], $l)]);
+}
+
+// POST /api/public/client/deconnexion
+function routeClientDeconnexion(): never
+{
+    $jeton = jetonRecu();
+    if ($jeton) requete('DELETE FROM jetons_client WHERE jeton_hash = ?', [hash('sha256', $jeton)]);
+    repondre(['ok' => true]);
+}
+
+// POST /api/public/client/supprimer { code } : le compte et ses données disparaissent ; les commandes restent chez les boutiques sans lien avec le compte
+function routeClientSupprimer(): never
+{
+    $c = clientConnecte();
+    $e = entree();
+    $cleTel = 'client:' . $c['cle_telephone'];
+    verifierBlocage($cleTel);
+    if (!password_verify((string) ($e['code'] ?? ''), $c['code_hash'])) {
+        if (noterEchec($cleTel, 5)) throw new ErreurApi('Trop d’essais : réessayez plus tard.', 429);
+        throw new ErreurApi('Code incorrect', 401);
+    }
+    requete('UPDATE commandes_en_ligne SET client_id = NULL WHERE client_id = ?', [$c['id']]);
+    requete('DELETE FROM jetons_client WHERE client_id = ?', [$c['id']]);
+    requete('DELETE FROM clients WHERE id = ?', [$c['id']]);
+    repondre(['ok' => true]);
+}

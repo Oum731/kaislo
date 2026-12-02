@@ -8,7 +8,7 @@
 // ET écrire l'ALTER TABLE correspondant dans migrer() (bases déjà installées).
 // ------------------------------------------------------------
 
-const VERSION_BASE = 42;
+const VERSION_BASE = 43;
 
 // Types « neutres », traduits pour MySQL ou SQLite
 //   ID : identifiant texte · TEXTE : texte court · LONG : texte long (JSON) · ENTIER · MONTANT · DATE (texte ISO)
@@ -286,6 +286,7 @@ const STRUCTURE = [
             'gros' => 'ENTIER', // 1 = commande passée par le lien des grossistes (prix de gros, au carton)
             'paiement' => 'VARCHAR(12)', 'paiement_statut' => 'VARCHAR(14)', 'paiement_ref' => 'VARCHAR(40)', 'commission' => 'MONTANT', // lot L4 : paiement en ligne (livraison | en_ligne), son état, la référence chez le prestataire, la commission
             'livreur_id' => 'ID', 'livreur_nom' => 'TEXTE', 'course_cle' => 'VARCHAR(24)', 'code_livraison' => 'VARCHAR(8)', // lot L2 : livreur du commerçant, lien de sa course, code que le client donne à la remise
+            'client_id' => 'ID', // compte client qui a passé la commande (connecté ou rattachée par sa clé de suivi)
             'origine' => 'VARCHAR(10)', 'commission_plateforme' => 'MONTANT', 'commission_taux' => 'MONTANT', 'commission_plateforme_le' => 'DATE', // commission Kaislo sur la commande (modèle « commission »)
             'offre_le' => 'DATE', 'offre_prix' => 'MONTANT', 'gain_livreur' => 'MONTANT', 'commission_livraison' => 'MONTANT', 'commission_reglee_le' => 'DATE', // lot L5 : course proposée aux livreurs Kaislo (prix), gain net du livreur et commission Kaislo à la livraison
             'mode' => 'VARCHAR(10)', 'frais' => 'MONTANT', 'suivi_cle' => 'VARCHAR(24)', // commande dans Kaislo (lot L1) : retrait ou livraison, frais de livraison, clé de suivi du client
@@ -301,6 +302,15 @@ const STRUCTURE = [
     'positions_course' => [
         'colonnes' => ['commande_id' => 'ID', 'lat' => 'DOUBLE', 'lng' => 'DOUBLE', 'precision_m' => 'ENTIER', 'maj_le' => 'DATE'],
         'cle' => ['commande_id'], 'uniques' => [], 'index' => [],
+    ],
+    // Comptes clients (numéro + code à 6 chiffres) : adresses et boutiques favorites en JSON, historique par commandes_en_ligne.client_id
+    'clients' => [
+        'colonnes' => ['id' => 'ID', 'telephone' => 'VARCHAR(40)', 'cle_telephone' => 'VARCHAR(40)', 'pays' => 'VARCHAR(4)', 'nom' => 'TEXTE', 'code_hash' => 'TEXTE', 'adresses' => 'LONG', 'favoris' => 'LONG', 'cree_le' => 'DATE', 'derniere_le' => 'DATE'],
+        'cle' => ['id'], 'uniques' => [['cle_telephone']], 'index' => [],
+    ],
+    'jetons_client' => [
+        'colonnes' => ['jeton_hash' => 'VARCHAR(64)', 'client_id' => 'ID', 'cree_le' => 'DATE', 'expire_le' => 'DATE'],
+        'cle' => ['jeton_hash'], 'uniques' => [], 'index' => [['client_id']],
     ],
     // Commissions du mois déjà réglées à Kaislo par un commerce (modèle « commission »)
     'commissions_reglees' => [
@@ -438,6 +448,11 @@ function migrer(PDO $pdo, string $driver): void
     // Bases en version 1 à 17 : confirmation « outil de gestion » pour la restauration
     if ($version >= 1 && $version < 18) {
         $essayer('ALTER TABLE commerces ADD COLUMN avis_restauration_le VARCHAR(30) NULL');
+    }
+
+    // Bases en version 1 à 42 : comptes clients
+    if ($version >= 1 && $version < 43) {
+        $essayer('ALTER TABLE commandes_en_ligne ADD COLUMN client_id VARCHAR(32) NULL');
     }
 
     // Bases en version 1 à 41 : modèle « commission » (à la place de l'abonnement)
