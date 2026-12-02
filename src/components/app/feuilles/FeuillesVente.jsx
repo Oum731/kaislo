@@ -601,3 +601,38 @@ export function FeuilleTicketCloture({ cloture }) {
     </Feuille>
   );
 }
+
+// ---------- Addition séparée : choisir les articles payés maintenant par un client de la table ----------
+export function FeuilleDiviser() {
+  const s = useKaislo();
+  const [sel, setSel] = useState({});
+  const total = s.panier.reduce((x, l, i) => x + (Number(sel[i]) || 0) * l.prixUnitaire, 0);
+  const maj = (i, delta) => setSel((c) => ({ ...c, [i]: Math.max(0, Math.min(s.panier[i].quantite, (Number(c[i]) || 0) + delta)) }));
+  const nb = Object.values(sel).reduce((x, q) => x + (Number(q) || 0), 0);
+  return (
+    <Feuille
+      titre={tr('Diviser l’addition')}
+      sousTitre={tr('Touchez + sur ce que cette personne paie maintenant')}
+      surFermer={s.fermer}
+      pied={<button className="btn grand bloc" disabled={!nb} onClick={() => { s.diviserTable(sel); s.fermer(); }}>{tr('Encaisser ces articles')} · {s.prix(total)}</button>}
+    >
+      <div className="pile">
+        {s.panier.map((l, i) => (
+          <div key={i} className="ligne espace">
+            <span className="grandit">{l.nom}<br /><span className="petit muet">{s.prix(l.prixUnitaire)} × {l.quantite}</span></span>
+            <span className="ligne" style={{ gap: 8 }}>
+              <button type="button" className="icone-btn" aria-label={tr('Moins')} onClick={() => maj(i, -1)}>−</button>
+              <b style={{ minWidth: 24, textAlign: 'center' }}>{Number(sel[i]) || 0}</b>
+              <button type="button" className="icone-btn" aria-label={tr('Plus')} onClick={() => maj(i, 1)}>+</button>
+            </span>
+          </div>
+        ))}
+        <div className="grille-2">
+          <button type="button" className="btn secondaire" onClick={() => setSel(Object.fromEntries(s.panier.map((l, i) => [i, l.quantite])))}>{tr('Tout')}</button>
+          <button type="button" className="btn secondaire" onClick={() => setSel({})}>{tr('Rien')}</button>
+        </div>
+        <p className="tres-petit muet">{tr('Le reste de la table reste ouvert, avec ce qui n’est pas encore payé. Une remise éventuelle n’est pas reprise sur un paiement partiel.')}</p>
+      </div>
+    </Feuille>
+  );
+}

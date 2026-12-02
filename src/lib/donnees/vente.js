@@ -99,3 +99,20 @@ export function coutVente(vente) {
   }
   return connu ? cout : null;
 }
+
+/**
+ * Addition séparée : sépare les lignes d'une table selon ce qui est payé maintenant.
+ * selection : { [indexDeLigne]: quantité à payer maintenant }. Renvoie { choisies, reste } (lignes recalculées, quantités non nulles).
+ * Les quantités sont bornées à celles de la ligne ; ce qui n'est pas choisi reste sur la table.
+ */
+export function separerLignes(lignes, selection, devise) {
+  const choisies = [];
+  const reste = [];
+  lignes.forEach((l, i) => {
+    const q = Math.min(l.quantite, Math.max(0, Number(selection?.[i]) || 0));
+    const refaire = (quantite) => ({ ...l, quantite, total: arrondir(l.prixUnitaire * quantite, devise) });
+    if (q > 0) choisies.push(refaire(q));
+    if (l.quantite - q > 0) reste.push(refaire(l.quantite - q));
+  });
+  return { choisies, reste };
+}

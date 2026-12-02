@@ -2714,4 +2714,12 @@ export const EN = {
   "Un ingrédient de la recette n’existe plus": "An ingredient of the recipe no longer exists",
   "« {0} » a lui-même une recette : choisissez un ingrédient simple": "“{0}” has a recipe of its own: choose a simple ingredient",
   "Indiquez la quantité de « {0} » dans la recette": "Enter the quantity of “{0}” in the recipe",
+  "Paiement d’une partie de la table : {0} restent à payer ensuite.": "Paying part of the table: {0} remain to be paid afterwards.",
+  "Remettre toute la table": "Put the whole table back",
+  "Diviser l’addition": "Split the bill",
+  "Touchez + sur ce que cette personne paie maintenant": "Tap + on what this person is paying now",
+  "Encaisser ces articles": "Charge these items",
+  "Rien": "None",
+  "Le reste de la table reste ouvert, avec ce qui n’est pas encore payé. Une remise éventuelle n’est pas reprise sur un paiement partiel.": "The rest of the table stays open, with what is not yet paid. Any discount is not carried over to a partial payment.",
+  "Choisissez au moins un article à payer maintenant": "Choose at least one item to pay now",
 };

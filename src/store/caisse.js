@@ -3,7 +3,7 @@
 // commandes par table (restaurant), envoi en cuisine, annulation.
 // ------------------------------------------------------------
 import { stockDe } from '@/lib/donnees/stock.js';
-import { creerLigne, cleLigne, sousTotal, montantRemise } from '@/lib/donnees/vente.js';
+import { creerLigne, cleLigne, sousTotal, montantRemise, separerLignes } from '@/lib/donnees/vente.js';
 import { produitPourMode, aPrixGros } from '@/lib/donnees/gros.js';
 import { soldeClient } from '@/lib/donnees/credit.js';
 import { CREDIT } from '@/lib/donnees/modeles.js';
@@ -30,6 +30,7 @@ export const trancheCaisse = (set, get) => ({
   telephoneDistance: '',
   nomDistance: '', // nom du client à distance : facultatif
   ongletVentes: null, // onglet à ouvrir dans l'écran Ventes (« depenses » depuis l'accueil) ; null = Tickets
+  resteTable: null, // addition séparée : { commandeId, lignes } = ce qui reste sur la table pendant qu'on encaisse une partie
   commandeEnLigne: null, // commande de la boutique en ligne qu'on est en train d'encaisser : { id, numero } (gardée sur la vente)
 
   // --- Panier ---
@@ -95,7 +96,7 @@ export const trancheCaisse = (set, get) => ({
   },
 
   viderPanier() {
-    set({ refPaiement: '', modeGros: false, panier: [], remise: null, commandeActive: null, paiementChoisi: null, montantRecu: null, clientCredit: null, aDistance: false, telephoneDistance: '', nomDistance: '', commandeEnLigne: null });
+    set({ resteTable: null, refPaiement: '', modeGros: false, panier: [], remise: null, commandeActive: null, paiementChoisi: null, montantRecu: null, clientCredit: null, aDistance: false, telephoneDistance: '', nomDistance: '', commandeEnLigne: null });
   },
 
   definirRemise(remise) {
@@ -136,6 +137,7 @@ export const trancheCaisse = (set, get) => ({
     }
     const d0 = get().d;
     const commande = commandeActive ? d0.commandes.find((c) => c.id === commandeActive) : null;
+    const reste = commande && get().resteTable?.commandeId === commande.id ? get().resteTable.lignes : null;
     const vente = {
       id: genId('v'),
       numero: d0.prochainNumero,
@@ -169,7 +171,8 @@ export const trancheCaisse = (set, get) => ({
       prochainNumero: d.prochainNumero + 1,
       // Le stock baisse tout seul : il se calcule à partir des ventes (voir lib/donnees/stock.js)
       // La table est libérée
-      commandes: commande ? d.commandes.filter((c) => c.id !== commande.id) : d.commandes,
+      // Addition séparée : la table reste ouverte avec ce qui n'est pas encore payé ; sinon elle est libérée
+      commandes: !commande ? d.commandes : reste?.length ? d.commandes.map((c) => (c.id === commande.id ? { ...c, lignes: reste } : c)) : d.commandes.filter((c) => c.id !== commande.id),
     }));
     set({ refPaiement: '', modeGros: false, panier: [], remise: null, commandeActive: null, derniereVente: vente, paiementChoisi: null, montantRecu: null, clientCredit: null, aDistance: false, telephoneDistance: '', nomDistance: '', commandeEnLigne: null });
     get().ouvrir('ticket', { vente, nouvelle: true });
@@ -256,7 +259,7 @@ export const trancheCaisse = (set, get) => ({
   ouvrirTable(table) {
     const commande = get().commandeDeTable(table);
     if (commande) {
-      set({ panier: commande.lignes.map((l) => ({ ...l })), commandeActive: commande.id, remise: null });
+      set({ panier: commande.lignes.map((l) => ({ ...l })), commandeActive: commande.id, remise: null, resteTable: null });
     } else {
       const nouvelle = {
         id: genId('cmd'),
@@ -335,6 +338,28 @@ export const trancheCaisse = (set, get) => ({
     get().envoyerEnCuisine();
   },
 
+  // Addition séparée : on encaisse seulement une partie des articles de la table (selection : { index de ligne: quantité })
+  diviserTable(selection) {
+    const commande = get().commandeEnCours();
+    if (!commande) return;
+    const { choisies, reste } = separerLignes(get().panier, selection, get().devise());
+    if (!choisies.length) return get().message(tr('Choisissez au moins un article à payer maintenant'), 'erreur');
+    set({ panier: choisies, resteTable: { commandeId: commande.id, lignes: reste }, remise: null });
+  },
+
+  // Remet sur la table ce qui avait été mis de côté pour un paiement séparé
+  annulerDivision() {
+    const r = get().resteTable;
+    if (!r) return;
+    const panier = [...get().panier];
+    for (const l of r.lignes) {
+      const i = panier.findIndex((x) => cleLigne(x) === cleLigne(l) && !!x.envoyee === !!l.envoyee);
+      if (i >= 0) panier[i] = { ...panier[i], quantite: panier[i].quantite + l.quantite, total: arrondir(panier[i].prixUnitaire * (panier[i].quantite + l.quantite), get().devise()) };
+      else panier.push(l);
+    }
+    set({ panier, resteTable: null });
+  },
+
   // Quitte la table sans rien changer
   quitterCommande() {
     const commande = get().commandeEnCours();
@@ -342,7 +367,7 @@ export const trancheCaisse = (set, get) => ({
     if (commande && !commande.lignes.length) {
       get().majDonnees((d) => ({ commandes: d.commandes.filter((c) => c.id !== commande.id) }));
     }
-    set({ panier: [], commandeActive: null, remise: null });
+    set({ panier: [], commandeActive: null, remise: null, resteTable: null });
   },
 
   // Libère une table sans terminer la vente (erreur, client parti) : gérant seulement
