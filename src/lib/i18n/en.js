@@ -2695,4 +2695,13 @@ export const EN = {
   "Entrez votre code pour supprimer définitivement votre compte (adresses, favoris, historique). Les boutiques gardent leurs commandes.": "Enter your code to permanently delete your account (addresses, favourites, history). Shops keep their orders.",
   "Boutique favorite": "Favourite shop",
   "Ajouter aux favoris": "Add to favourites",
+  "Cuisine": "Kitchen",
+  "Serveur : {0}": "Waiter: {0}",
+  "Prêt": "Ready",
+  "Servi": "Served",
+  "{0} à préparer": "{0} to prepare",
+  "{0} prêts à servir": "{0} ready to serve",
+  "Rien à préparer. Les plats envoyés en cuisine par les serveurs apparaissent ici.": "Nothing to prepare. Dishes sent to the kitchen by the waiters appear here.",
+  "À préparer": "To prepare",
+  "Prêts à servir": "Ready to serve",
 };

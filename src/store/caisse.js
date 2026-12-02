@@ -282,8 +282,12 @@ export const trancheCaisse = (set, get) => ({
       id: genId('cu'), le: new Date().toISOString(), lignes: nouvelles.map(({ envoyee, ...l }) => l),
       posteId: posteDuTicket(get().d, get().utilisateur, get().prefs.posteAppareil) || undefined, appareil: get().prefs.appareilId,
     } : null;
+    // Billet de l'écran Cuisine : un élément à lui, avec le même numéro que l'envoi imprimé (les billets de plus de 24 h disparaissent)
+    const billet = envoi ? { id: envoi.id, commandeId: commande.id, table: commande.table, vendeurNom: commande.vendeurNom || '', le: envoi.le, statut: 'attente',
+      lignes: envoi.lignes.map((l) => ({ quantite: l.quantite, nom: l.nom, details: l.details || [] })) } : null;
     get().majDonnees((d) => ({
       commandes: d.commandes.map((c) => (c.id === commande.id ? { ...c, lignes, ...(envoi ? { envoisCuisine: [...(c.envoisCuisine || []), envoi].slice(-10) } : {}) } : c)),
+      ...(billet ? { ticketsCuisine: [...(d.ticketsCuisine || []).filter((t) => Date.now() - new Date(t.le) < 86400000), billet] } : {}),
     }));
     set({ panier: [], commandeActive: null, remise: null });
     if (nouvelles.length) {
@@ -293,6 +297,15 @@ export const trancheCaisse = (set, get) => ({
       get().message(tr('{0} enregistrée', [commande.table]));
       get().allerA('tables');
     }
+  },
+
+  // Écran Cuisine : « Prêt » (la cuisine) puis « Servi » (le serveur)
+  changerStatutCuisine(id, statut) {
+    if (!['attente', 'pret', 'servi'].includes(statut)) return;
+    const t = new Date().toISOString();
+    get().majDonnees((d) => ({
+      ticketsCuisine: (d.ticketsCuisine || []).map((b) => (b.id === id ? { ...b, statut, ...(statut === 'pret' ? { pretLe: t } : {}), ...(statut === 'servi' ? { serviLe: t } : {}) } : b)),
+    }));
   },
 
   // Range le panier sur une table (vente commencée en "direct")

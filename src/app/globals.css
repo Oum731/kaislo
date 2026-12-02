@@ -1524,3 +1524,11 @@ html[dir='rtl'] .vitrine-centre { text-align: right; }
 
 .decouverte-compte { display: flex; justify-content: flex-end; margin: 0 0 8px; }
 html[dir='rtl'] .decouverte-compte { justify-content: flex-start; }
+
+/* Écran Cuisine */
+.billet-cuisine { border-left: 6px solid var(--safran); }
+.billet-cuisine.retard { border-left-color: var(--rouge); background: var(--rouge-clair); }
+.billet-cuisine.pret { border-left-color: var(--vert); background: var(--vert-tres-clair); }
+.billet-lignes { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 17px; }
+.alerte-texte { color: var(--rouge); font-weight: 700; }
+html[dir='rtl'] .billet-cuisine { border-left: 0; border-right: 6px solid var(--safran); }

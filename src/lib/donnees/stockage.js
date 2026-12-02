@@ -143,6 +143,7 @@ export function creerCommerce(infos, serveur = null) {
     journal: [], // journal d'activité (lib/donnees/journal.js)
     fournisseurs: [], achats: [], reglementsFournisseurs: [], // achats et fournisseurs (lib/donnees/achats.js)
     commandes: [],
+    ticketsCuisine: [], // billets envoyés en cuisine : à préparer, prêts, servis (écran Cuisine)
     prochainNumero: 1,
   };
   ecrire('commerce:' + id, donnees);
