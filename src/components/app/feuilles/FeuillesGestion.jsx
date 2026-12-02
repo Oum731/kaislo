@@ -23,6 +23,7 @@ import { cleTelephone } from '@/lib/donnees/modeles';
 import { estServeur } from '@/lib/donnees/synchro';
 import { appelApi } from '@/lib/api';
 import { tr, tt } from '@/lib/i18n';
+import { TYPES_RESTAURATION } from '@/lib/donnees/restauration';
 
 // ---------- Produit ----------
 export function FeuilleProduit({ produit, categorieId }) {
@@ -254,6 +255,15 @@ export function FeuilleCategorie({ categorie }) {
             {COULEURS.map((c) => <button key={c} className={`teinte-${c} ${b.couleur === c ? 'actif' : ''}`} onClick={() => setB({ ...b, couleur: c })} aria-label={c} />)}
           </div>
         </div>
+        {TYPES_RESTAURATION.includes(s.d.commerce.type) && (
+          <label className="champ"><span>{tr('Préparée à')}</span>
+            <select value={b.destination === 'bar' ? 'bar' : 'cuisine'} onChange={(e) => setB({ ...b, destination: e.target.value })}>
+              <option value="cuisine">{tr('La cuisine')}</option>
+              <option value="bar">{tr('Le bar')}</option>
+            </select>
+            <span className="tres-petit muet">{tr('Les plats de cette catégorie arrivent sur l’écran Cuisine, dans l’onglet correspondant.')}</span>
+          </label>
+        )}
         {b.id && s.estGerant() && <button className="btn danger bloc" onClick={supprimer}>{tr('Supprimer la catégorie')}</button>}
       </div>
     </Feuille>

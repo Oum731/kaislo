@@ -14,6 +14,22 @@ import { posteDuTicket } from '@/lib/donnees/postes.js';
 import { creerRetour } from '@/lib/donnees/retours.js';
 import { tr } from '@/lib/i18n';
 
+// Billets de l'écran Cuisine pour des lignes envoyées : un billet par destination (cuisine, bar) d'après la catégorie de chaque article.
+// Un seul billet (cuisine) si aucune catégorie n'a de destination « bar ».
+function billetsDeLignes(d, lignes, base) {
+  const destination = (l) => {
+    const produit = d.produits.find((p) => p.id === l.produitId);
+    return d.categories.find((c) => c.id === produit?.categorieId)?.destination === 'bar' ? 'bar' : 'cuisine';
+  };
+  const groupes = new Map();
+  for (const l of lignes) {
+    const dest = destination(l);
+    if (!groupes.has(dest)) groupes.set(dest, []);
+    groupes.get(dest).push({ quantite: l.quantite, nom: l.nom, details: l.details || [] });
+  }
+  return [...groupes].map(([dest, lg]) => ({ ...base, id: groupes.size > 1 ? base.id + '-' + dest : base.id, destination: dest, statut: 'attente', lignes: lg }));
+}
+
 export const trancheCaisse = (set, get) => ({
   panier: [], // lignes en cours
   remise: null, // { type: 'pourcent' | 'montant', valeur }
@@ -292,11 +308,10 @@ export const trancheCaisse = (set, get) => ({
       posteId: posteDuTicket(get().d, get().utilisateur, get().prefs.posteAppareil) || undefined, appareil: get().prefs.appareilId,
     } : null;
     // Billet de l'écran Cuisine : un élément à lui, avec le même numéro que l'envoi imprimé (les billets de plus de 24 h disparaissent)
-    const billet = envoi ? { id: envoi.id, commandeId: commande.id, table: commande.table, vendeurNom: commande.vendeurNom || '', le: envoi.le, statut: 'attente',
-      lignes: envoi.lignes.map((l) => ({ quantite: l.quantite, nom: l.nom, details: l.details || [] })) } : null;
+    const billets = envoi ? billetsDeLignes(get().d, envoi.lignes, { id: envoi.id, commandeId: commande.id, table: commande.table, vendeurNom: commande.vendeurNom || '', le: envoi.le, appareil: get().prefs.appareilId }) : [];
     get().majDonnees((d) => ({
       commandes: d.commandes.map((c) => (c.id === commande.id ? { ...c, lignes, ...(envoi ? { envoisCuisine: [...(c.envoisCuisine || []), envoi].slice(-10) } : {}) } : c)),
-      ...(billet ? { ticketsCuisine: [...(d.ticketsCuisine || []).filter((t) => Date.now() - new Date(t.le) < 86400000), billet] } : {}),
+      ...(billets.length ? { ticketsCuisine: [...(d.ticketsCuisine || []).filter((t) => Date.now() - new Date(t.le) < 86400000), ...billets] } : {}),
     }));
     set({ panier: [], commandeActive: null, remise: null });
     if (nouvelles.length) {
@@ -306,6 +321,17 @@ export const trancheCaisse = (set, get) => ({
       get().message(tr('{0} enregistrée', [commande.table]));
       get().allerA('tables');
     }
+  },
+
+  // Commande de la boutique en ligne acceptée : elle arrive à l'écran Cuisine comme une commande de table (une seule fois par commande)
+  billetCommandeEnLigne(commande) {
+    const id = 'cl-' + commande.id;
+    const d = get().d;
+    if ((d.ticketsCuisine || []).some((t) => t.id === id || t.id.startsWith(id + '-'))) return;
+    const etiquette = tr('En ligne n° {0}', [commande.numero]) + ' · ' + (commande.mode === 'retrait' ? tr('à emporter') : tr('livraison'));
+    const lignes = (commande.lignes || []).map((l) => ({ produitId: l.produitId, quantite: l.quantite, nom: l.nom, details: l.options || [] }));
+    const billets = billetsDeLignes(d, lignes, { id, commandeId: commande.id, table: etiquette, vendeurNom: '', le: new Date().toISOString(), appareil: get().prefs.appareilId, enLigne: true });
+    if (billets.length) get().majDonnees((x) => ({ ticketsCuisine: [...(x.ticketsCuisine || []).filter((t) => Date.now() - new Date(t.le) < 86400000), ...billets] }));
   },
 
   // Écran Cuisine : « Prêt » (la cuisine) puis « Servi » (le serveur)

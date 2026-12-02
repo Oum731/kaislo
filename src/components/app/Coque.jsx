@@ -6,13 +6,15 @@
 //  - la fenêtre ouverte (s'il y en a une)
 // Le menu dépend du rôle et des droits de la personne connectée.
 // ------------------------------------------------------------
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useKaislo } from '@/store/kaislo';
 import { Icone, Avatar } from '@/components/ui';
 import Accueil from './ecrans/Accueil';
 import Caisse from './ecrans/Caisse';
 import Tables from './ecrans/Tables';
 import Cuisine from './ecrans/Cuisine';
+import { TYPES_RESTAURATION } from '@/lib/donnees/restauration';
+import { sonNouveauBillet, sonPlatPret, evenementsCuisine } from '@/lib/son-cuisine';
 import Ventes from './ecrans/Ventes';
 import Clients from './ecrans/Clients';
 import Produits from './ecrans/Produits';
@@ -34,7 +36,7 @@ export function liensMenu(s) {
   if (gerant) liens.push(['accueil', tr('Accueil'), 'accueil']);
   liens.push(['caisse', tr('Vendre'), 'caisse']);
   if (s.aTables()) liens.push(['tables', tr('Tables'), 'tables', (s.d.commandes || []).filter((c) => c.lignes.length).length || null]);
-  if (s.aTables()) liens.push(['cuisine', tr('Cuisine'), 'cuisine', (s.d.ticketsCuisine || []).filter((t) => t.statut !== 'servi').length || null]);
+  if (s.aTables() || TYPES_RESTAURATION.includes(s.d.commerce.type)) liens.push(['cuisine', tr('Cuisine'), 'cuisine', (s.d.ticketsCuisine || []).filter((t) => t.statut !== 'servi').length || null]);
   liens.push(['ventes', gerant ? tr('Ventes') : tr('Mes ventes'), 'ventes']);
   liens.push(['clients', tr('Crédit'), 'carnet']);
   if (s.peut('peutGererProduits')) liens.push(['produits', tr('Produits'), 'produits']);
@@ -57,6 +59,16 @@ export default function Coque() {
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('e') === 'discussions' && s.estGerant() && estServeur(s.d)) s.allerA('discussions');
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Son et vibration : nouveau billet venu d'un autre appareil, ou plat prêt pour ce serveur (réglable sur l'écran Cuisine)
+  const vusCuisine = useRef(new Map());
+  const cuisineLue = useRef(false);
+  useEffect(() => {
+    const a = evenementsCuisine(s.d.ticketsCuisine || [], vusCuisine.current, { appareil: s.prefs.appareilId, nom: s.utilisateur?.nom, initialise: cuisineLue.current });
+    cuisineLue.current = true;
+    if (s.prefs.sonCuisine === false) return;
+    if (a.nouveaux) sonNouveauBillet();
+    else if (a.prets) sonPlatPret();
+  }, [s.d.ticketsCuisine]); // eslint-disable-line react-hooks/exhaustive-deps
   const liens = liensMenu(s);
   // Sur téléphone : 4 liens + "Plus" s'il y en a trop
   const tropDeLiens = liens.length > 5;

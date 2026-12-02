@@ -2722,4 +2722,11 @@ export const EN = {
   "Rien": "None",
   "Le reste de la table reste ouvert, avec ce qui n’est pas encore payé. Une remise éventuelle n’est pas reprise sur un paiement partiel.": "The rest of the table stays open, with what is not yet paid. Any discount is not carried over to a partial payment.",
   "Choisissez au moins un article à payer maintenant": "Choose at least one item to pay now",
+  "La cuisine": "The kitchen",
+  "Le bar": "The bar",
+  "Son et vibration à l’arrivée d’un billet": "Sound and vibration when a ticket arrives",
+  "Préparée à": "Prepared at",
+  "Les plats de cette catégorie arrivent sur l’écran Cuisine, dans l’onglet correspondant.": "Dishes in this category arrive on the Kitchen screen, under the matching tab.",
+  "En ligne n° {0}": "Online no. {0}",
+  "à emporter": "takeaway",
 };

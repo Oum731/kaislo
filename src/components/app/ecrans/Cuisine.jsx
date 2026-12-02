@@ -38,17 +38,26 @@ export default function Cuisine() {
   const s = useKaislo();
   const { d } = s;
   const [maintenant, setMaintenant] = useState(Date.now());
+  const [filtre, setFiltre] = useState('tout'); // 'tout' | 'cuisine' | 'bar'
+  const aDuBar = d.categories.some((c) => c.destination === 'bar');
+  const son = s.prefs.sonCuisine !== false;
   useEffect(() => {
     const t = setInterval(() => setMaintenant(Date.now()), 30000);
     return () => clearInterval(t);
   }, []);
-  const billets = (d.ticketsCuisine || []).filter((b) => b.statut !== 'servi' && maintenant - new Date(b.le) < 86400000);
+  const billets = (d.ticketsCuisine || []).filter((b) => b.statut !== 'servi' && maintenant - new Date(b.le) < 86400000 && (filtre === 'tout' || (b.destination || 'cuisine') === filtre));
   const aPreparer = billets.filter((b) => b.statut === 'attente').sort((x, y) => x.le.localeCompare(y.le));
   const prets = billets.filter((b) => b.statut === 'pret').sort((x, y) => (x.pretLe || x.le).localeCompare(y.pretLe || y.le));
   return (
     <>
       <EnTete surTitre={d.commerce.nom} titre={tr('Cuisine')} />
       <div className="contenu pile">
+        {aDuBar && (
+          <div className="vitrine-categories">
+            {[['tout', tr('Tout')], ['cuisine', tr('La cuisine')], ['bar', tr('Le bar')]].map(([id, nom]) => <button key={id} className={'puce' + (filtre === id ? ' actif' : '')} onClick={() => setFiltre(id)}>{nom}</button>)}
+          </div>
+        )}
+        <label className="case-accord"><input type="checkbox" checked={son} onChange={(e) => s.sauverPrefs({ sonCuisine: e.target.checked })} /><span>{tr('Son et vibration à l’arrivée d’un billet')}</span></label>
         <div className="legende-tables">
           <span><i className="pt occupee" />{tr('{0} à préparer', [aPreparer.length])}</span>
           <span><i className="pt" />{tr('{0} prêts à servir', [prets.length])}</span>
