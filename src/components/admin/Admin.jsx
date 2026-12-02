@@ -181,7 +181,7 @@ function TableauAdmin({ admin, jeton, surDeconnexion }) {
   useEffect(() => { recharger(); const m = setInterval(recharger, 60000); return () => clearInterval(m); }, [recharger]);
 
   const estAdmin = admin.role === 'admin';
-  const liens = [['tableau', 'Accueil', 'accueil'], ['commerces', 'Commerces', 'produits'], ['messages', 'Messages', 'whatsapp', nonLus || null], ['paiements', 'Paiements', 'ventes', paiementsAttente || null], ['avis', 'Avis', 'etoile', avisAttente || null], ['retours', 'Retours', 'whatsapp'], ['livreurs', 'Livreurs', 'clients'], ['commissions', 'Commissions', 'ventes'],
+  const liens = [['tableau', 'Accueil', 'accueil'], ['commerces', 'Commerces', 'produits'], ['messages', 'Messages', 'whatsapp', nonLus || null], ['paiements', 'Paiements', 'ventes', paiementsAttente || null], ['avis', 'Avis', 'etoile', avisAttente || null], ['retours', 'Retours', 'whatsapp'], ['livreurs', 'Livreurs', 'clients'], ['commissions', 'Commissions', 'ventes'], ['clients-finaux', 'Clients', 'clients'],
     ...(estAdmin ? [['commerciaux', 'Commerciaux', 'hausse', commerciauxAttente || null], ['tarifs', 'Tarifs', 'remise'], ['equipe', 'Équipe', 'clients']] : [])];
   const fiche = donnees?.commerces.find((c) => c.id === ouvert);
   useRetourTelephone(!!fiche, () => setOuvert(null), annoncer);
@@ -234,6 +234,7 @@ function TableauAdmin({ admin, jeton, surDeconnexion }) {
             {ecran === 'avis' && <VueAvis ctx={ctx} />}
             {ecran === 'livreurs' && <VueLivreurs ctx={ctx} />}
             {ecran === 'commissions' && <VueCommissions ctx={ctx} />}
+            {ecran === 'clients-finaux' && <VueClientsFinaux ctx={ctx} />}
             {ecran === 'retours' && <VueRetours ctx={ctx} commerces={donnees.commerces} EnTeteAdmin={EnTeteAdmin} />}
             {ecran === 'tarifs' && <VueTarifs ctx={ctx} />}
             {ecran === 'commerciaux' && <VueCommerciaux ctx={ctx} EnTeteAdmin={EnTeteAdmin} />}
@@ -666,6 +667,40 @@ function VueAvis({ ctx }) {
         <Puces enveloppe options={[['attente', `À relire (${nb('attente')})`], ['publie', `Publiés (${nb('publie')})`], ['refuse', `Refusés (${nb('refuse')})`], ['tous', 'Tous']]} valeur={filtre} surChanger={setFiltre} />
         {message && <p className="alerte">{message}</p>}
         {!liste ? <p className="muet petit">Chargement…</p> : !vus.length ? <p className="muet petit">Aucun avis ici pour le moment.</p> : vus.map((a) => <CarteAvis key={a.id} a={a} agir={agir} LIBELLE={LIBELLE} />)}
+      </div>
+    </>
+  );
+}
+
+// Comptes des clients des boutiques : retrouver un compte (numéro, nom) et le supprimer quand le client a oublié son code
+function VueClientsFinaux({ ctx }) {
+  const [q, setQ] = useState('');
+  const [liste, setListe] = useState([]);
+  const [message, setMessage] = useState(null);
+  const chercher = useCallback(async (texte) => {
+    if (texte.trim().length < 3) return setListe([]);
+    try { setListe((await ctx.api('GET', '/admin/clients?q=' + encodeURIComponent(texte.trim()))).clients); setMessage(null); } catch (e) { setMessage(e.message); }
+  }, [ctx]);
+  useEffect(() => { const t = setTimeout(() => chercher(q), 300); return () => clearTimeout(t); }, [q, chercher]);
+  const supprimer = async (c) => {
+    if (!confirm('Supprimer le compte de ' + c.nom + ' (' + c.telephone + ') ? Il en créera un nouveau avec un nouveau code. Ses ' + c.commandes + ' commande(s) restent chez les boutiques.')) return;
+    try { await ctx.api('POST', '/admin/clients', { id: c.id }); await chercher(q); } catch (e) { setMessage(e.message); }
+  };
+  return (
+    <>
+      <EnTeteAdmin surTitre="Clients des boutiques" titre="Comptes clients" />
+      <div className="contenu pile" style={{ maxWidth: 760 }}>
+        <p className="petit muet">Un client qui a oublié son code vous écrit sur WhatsApp : retrouvez son compte par son numéro ou son nom, supprimez-le, puis dites-lui d’en créer un nouveau. Vérifiez que c’est bien lui (nom, quelle boutique) avant de supprimer.</p>
+        <input className="saisie" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Numéro ou nom (3 caractères au moins)" aria-label="Chercher un client" />
+        {message && <p className="alerte">{message}</p>}
+        {q.trim().length >= 3 && !liste.length && <p className="muet petit">Aucun compte trouvé.</p>}
+        {liste.map((c) => (
+          <div key={c.id} className="carte pile">
+            <b>{c.nom}</b>
+            <p className="petit">{c.telephone} ({c.pays}) · créé le {c.creeLe.slice(0, 10)} · {c.commandes} commande(s)</p>
+            <button className="btn danger petit" onClick={() => supprimer(c)}>Supprimer ce compte</button>
+          </div>
+        ))}
       </div>
     </>
   );
