@@ -10,6 +10,7 @@ import Marque from '@/components/Marque';
 import ChatBoutique from '@/components/site/ChatBoutique';
 import { ChampTelephone, ZoneMessage } from '@/components/ui';
 import { NoteMoyenne } from '@/components/site/NoteMoyenne';
+import { useCompteClient, basculerFavori, memoriserAdresse } from '@/lib/compte-client';
 import { livraisonActive } from '@/lib/livraison';
 import { tr } from '@/lib/i18n';
 import { suivreCommande } from '@/lib/commandes-client';
@@ -55,6 +56,11 @@ export default function Boutique({ slugFixe = '', origine = 'accueil' }) {
   const [suiviCle, setSuiviCle] = useState('');
   const [payer, setPayer] = useState('livraison'); // comment payer : à la réception, ou en ligne (lot L4, si la boutique l'accepte)
   useEffect(() => { livraisonActive().then(setL1); }, []);
+  const compte = useCompteClient();
+  // Client connecté : son nom et son numéro sont déjà remplis
+  useEffect(() => {
+    if (compte) setForm((f) => (f.nom || f.telephone ? f : { ...f, nom: compte.client.nom, telephone: compte.client.telephone }));
+  }, [compte?.client?.telephone]); // eslint-disable-line react-hooks/exhaustive-deps
   const [anciens, setAnciens] = useState([]); // clients déjà venus depuis cet appareil
   const [choisi, setChoisi] = useState(null); // numéro du client choisi dans la liste, '' = un autre numéro
 
@@ -168,8 +174,9 @@ export default function Boutique({ slugFixe = '', origine = 'accueil' }) {
       const r = await appelApi('POST', '/public/commande', {
         b: slug, origine, ...(pro ? { pro } : {}), ...(cmd ? { mode: modeEff, paiement: cmd.paiementEnLigne && payer === 'en_ligne' ? 'en_ligne' : 'livraison' } : {}), site: form.site, note: form.note, client: { nom: form.nom.trim(), telephone: form.telephone, adresse: form.adresse.trim() },
         lignes: panier.map((l) => ({ produitId: l.produitId, quantite: l.quantite, options: l.optionIds })),
-      });
+      }, compte?.jeton || null);
       if (!r.commande) { setOccupe(false); return; }
+      if (compte && modeEff === 'livraison') memoriserAdresse(form.adresse).catch(() => {}); // l'adresse de livraison rejoint le compte
       garderClient(slug, { nom: form.nom.trim(), telephone: r.commande.client?.telephone || form.telephone, adresse: form.adresse.trim() });
       const lien = lienCommandeWhatsApp(r.commande);
       majPanier([]);
@@ -243,6 +250,7 @@ export default function Boutique({ slugFixe = '', origine = 'accueil' }) {
               <h1>{boutique.nom}</h1>
               <p className="muet">{[boutique.quartier, boutique.ville].filter(Boolean).join(', ')}</p>
               {boutique.note && <NoteMoyenne note={boutique.note} />}
+              {compte && l1 && slug && <button type="button" className="lien petit" aria-pressed={compte.client.favoris.includes(slug)} onClick={() => basculerFavori(slug).catch(() => {})}>{compte.client.favoris.includes(slug) ? '♥ ' + tr('Boutique favorite') : '♡ ' + tr('Ajouter aux favoris')}</button>}
             </div>
           </div>
           {boutique.description && <p style={{ whiteSpace: 'pre-line' }}>{boutique.description}</p>}
@@ -352,6 +360,11 @@ export default function Boutique({ slugFixe = '', origine = 'accueil' }) {
             )}
             <label className="champ"><span>{tr('Votre nom')}</span><input value={form.nom} onChange={(e) => setForm({ ...form, nom: e.target.value })} autoComplete="name" /></label>
             <ChampTelephone libelle={tr('Votre numéro (WhatsApp)')} pays={boutique.pays} valeur={form.telephone} surChanger={(v) => setForm({ ...form, telephone: v })} verifier={!demo} />
+            {modeEff === 'livraison' && compte?.client.adresses.length > 0 && (
+              <div className="vitrine-categories">
+                {compte.client.adresses.map((a) => <button key={a.adresse} type="button" className={'puce' + (form.adresse === a.adresse ? ' actif' : '')} onClick={() => setForm({ ...form, adresse: a.adresse })}>{a.adresse}</button>)}
+              </div>
+            )}
             {modeEff === 'livraison' && <label className="champ"><span>{tr('Adresse de livraison')}</span><input value={form.adresse} onChange={(e) => setForm({ ...form, adresse: e.target.value })} autoComplete="street-address" /></label>}
             <label className="champ"><span>{tr('Note pour le vendeur (facultatif)')}</span><ZoneMessage lignes={2} valeur={form.note} surChanger={(v) => setForm((x) => ({ ...x, note: v }))} maxLength={500} /></label>
             <label className="case-accord"><input type="checkbox" checked={accepte} onChange={(e) => setAccepte(e.target.checked)} /><span>{tr('J’ai lu et j’accepte les')} <a href="/conditions-vente-boutiques/" target="_blank" rel="noreferrer">{tr('conditions de vente')}</a> {tr('de la boutique.')}</span></label>

@@ -16,6 +16,8 @@ import { trouverPays, choisirPays } from '@/lib/pays-visiteur';
 import { CATEGORIES_ANNUAIRE, categorieAnnuaire } from '@/lib/donnees/boutique';
 import { tr, tt, localeIntl } from '@/lib/i18n';
 import Boutique from '@/components/site/Boutique';
+import CompteClient from '@/components/site/CompteClient';
+import { useCompteClient, actualiserCompte, lireCompte as lireCompteLocal } from '@/lib/compte-client';
 import SuiviCommande from '@/components/site/SuiviCommande';
 import { livraisonActive } from '@/lib/livraison';
 import { lireCommandesSuivies, oublierCommande } from '@/lib/commandes-client';
@@ -81,6 +83,12 @@ export default function Decouverte() {
   const [origine, setOrigine] = useState('accueil'); // 'direct' : le client est venu par le lien direct d'un commerçant (kaislo.com/?b=nom)
   const [commandes, setCommandes] = useState([]); // commandes passées depuis cet appareil (commande dans Kaislo, quand le chantier est activé)
   const [suivie, setSuivie] = useState('');
+  const [compteOuvert, setCompteOuvert] = useState(false);
+  const [comptes, setComptes] = useState(false); // comptes clients disponibles (même interrupteur que la commande dans Kaislo)
+  const compte = useCompteClient();
+  useEffect(() => { livraisonActive().then((a) => { setComptes(!!a); if (a && lireCompteLocal()) actualiserCompte().catch(() => {}); }); }, []);
+  // Ouvre une boutique depuis l'accueil (client venu par Kaislo) ; le lien direct d'un commerçant est traité à part
+  const ouvrirBoutique = (slug) => { setOrigine('accueil'); setCompteOuvert(false); setOuverte(slug); };
   useEffect(() => { livraisonActive().then((a) => { if (a) setCommandes(lireCommandesSuivies()); }); }, []);
 
   useEffect(() => { trouverPays(setPays); setPosition(lirePosition()); }, []);
@@ -146,6 +154,8 @@ export default function Decouverte() {
 
   const barre = message ? <p className="petit muet" role="status">{message}</p> : null;
 
+  if (compteOuvert) return <CompteClient pays={pays} boutiques={boutiques} surFermer={() => setCompteOuvert(false)} ouvrirBoutique={ouvrirBoutique} ouvrirSuivi={(cle) => { setCompteOuvert(false); setSuivie(cle); }} />;
+
   if (suivie) return <SuiviCommande cle={suivie} surFermer={() => { setSuivie(''); livraisonActive().then((a) => a && setCommandes(lireCommandesSuivies())); }} />;
 
   if (ouverte) {
@@ -157,6 +167,18 @@ export default function Decouverte() {
     );
   }
 
+  const boutonCompte = comptes && (
+    <p className="decouverte-compte">
+      <button type="button" className="btn secondaire petit" onClick={() => setCompteOuvert(true)}>{compte ? '👤 ' + compte.client.nom.split(' ')[0] : tr('Mon compte')}</button>
+    </p>
+  );
+  const favorites = compte ? boutiques.filter((b) => compte.client.favoris.includes(b.slug)) : [];
+  const mesFavoris = favorites.length > 0 && (
+    <section className="annuaire-rayon">
+      <h2>{tr('Mes boutiques favorites')}</h2>
+      <div className="annuaire-grille">{favorites.slice(0, 4).map((b) => <CarteBoutique key={b.slug} b={b} ouvrir={ouvrirBoutique} />)}</div>
+    </section>
+  );
   const mesCommandes = commandes.length > 0 && (
     <section className="annuaire-rayon">
       <h2>{tr('Mes commandes')}</h2>
@@ -169,13 +191,14 @@ export default function Decouverte() {
     </section>
   );
 
-  if (erreur) return <>{barre}{mesCommandes}<p className="alerte">{erreur}</p></>;
-  if (!pays || !donnees) return <>{barre}<p className="muet">{tr('Chargement des boutiques…')}</p></>;
+  if (erreur) return <>{barre}{boutonCompte}{mesCommandes}<p className="alerte">{erreur}</p></>;
+  if (!pays || !donnees) return <>{barre}{boutonCompte}<p className="muet">{tr('Chargement des boutiques…')}</p></>;
   if (!boutiques.length) {
     const autres = disponibles.map((id) => PAYS.find((p) => p.id === id)).filter(Boolean);
     return (
       <div className="annuaire">
         {barre}
+        {boutonCompte}
         {mesCommandes}
         <div className="annuaire-vide">
           <h2>{paysActuel && paysActuel.id !== 'XX' ? tr('Pas encore de boutique dans votre pays') : tr('Choisissez votre pays')}</h2>
@@ -195,7 +218,9 @@ export default function Decouverte() {
   return (
     <div className="annuaire">
       {barre}
+      {boutonCompte}
       {mesCommandes}
+      {mesFavoris}
       <div className="annuaire-filtres">
         <input type="search" className="saisie" value={texte} onChange={(e) => setTexte(e.target.value)} placeholder={tr('Chercher un produit, une boutique, une ville…')} aria-label={tr('Chercher un produit, une boutique, une ville…')} />
       </div>
@@ -211,7 +236,7 @@ export default function Decouverte() {
           <h2>{position ? tr('Produits près de vous') : tr('Produits en vedette')}</h2>
           <div className="decouverte-produits">
             {produits.map(({ b, e }, i) => (
-              <button key={b.slug + i} type="button" className="decouverte-produit" onClick={() => setOuverte(b.slug)}>
+              <button key={b.slug + i} type="button" className="decouverte-produit" onClick={() => ouvrirBoutique(b.slug)}>
                 <Vignette b={b} e={e} />
                 <b className="petit">{e.nom}</b>
                 <span className="petit">{formatPrix(e.promo ?? e.prix, b.devise)}</span>
@@ -224,7 +249,7 @@ export default function Decouverte() {
       {filtrees.length > 0 && (
         <section className="annuaire-rayon">
           <h2>{position ? tr('Boutiques près de vous') : tr('Boutiques')} <span className="petit muet">({filtrees.length})</span></h2>
-                    <div className="annuaire-grille">{filtrees.map((b) => <CarteBoutique key={b.slug} b={b} ouvrir={(slug) => { setOrigine('accueil'); setOuverte(slug); }} />)}</div>
+                    <div className="annuaire-grille">{filtrees.map((b) => <CarteBoutique key={b.slug} b={b} ouvrir={ouvrirBoutique} />)}</div>
         </section>
       )}
     </div>
