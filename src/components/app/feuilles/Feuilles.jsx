@@ -5,7 +5,7 @@
 import { useKaislo } from '@/store/kaislo';
 import {
   FeuilleOptions, FeuillePanier, FeuilleTicket, FeuilleAnnulation, FeuilleRetourArticle, FeuilleCuisine, FeuilleDiviser, FeuilleRemise,
-  FeuilleChoixClient, FeuilleChoixTable, FeuilleScan, FeuilleCloture, FeuilleTicketCloture, FeuilleOuverture,
+  FeuilleChoixClient, FeuilleChoixTable, FeuilleScan, FeuillePoids, FeuilleCloture, FeuilleTicketCloture, FeuilleOuverture,
 } from './FeuillesVente';
 import {
   FeuilleProduit, FeuilleCategorie, FeuilleUtilisateur, FeuilleDepense, FeuilleClient, FeuilleFicheClient,
@@ -38,6 +38,7 @@ const FEUILLES = {
   choixClient: FeuilleChoixClient,
   choixTable: FeuilleChoixTable,
   scan: FeuilleScan,
+  poids: FeuillePoids,
   ouverture: FeuilleOuverture,
   cloture: FeuilleCloture,
   ticketCloture: FeuilleTicketCloture,

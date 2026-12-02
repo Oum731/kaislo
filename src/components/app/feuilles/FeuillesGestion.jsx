@@ -4,6 +4,7 @@
 // client et remboursement, stock, compte, menu "Plus".
 // ------------------------------------------------------------
 import { stockDe, groupeStock } from '@/lib/donnees/stock.js';
+import { peutEtreAuPoids } from '@/lib/donnees/poids.js';
 import { Fragment, useEffect, useState } from 'react';
 import { postesDe, vendeursDuPoste } from '@/lib/donnees/postes';
 import { VENDEURS_PAR_POSTE } from '@/lib/donnees/tarifs';
@@ -132,6 +133,15 @@ export function FeuilleProduit({ produit, categorieId }) {
           </label>
           {s.gereStock() && <label className="champ"><span>{tr('Code-barres')}</span><input inputMode="numeric" value={b.codeBarre} onChange={(e) => maj({ codeBarre: e.target.value })} placeholder={tr('Facultatif')} /></label>}
         </div>
+        {peutEtreAuPoids(b) && !b.groupes.length && (
+          <>
+            <Reglage titre={tr('Vendu au poids')} aide={tr('À la caisse, vous indiquez le poids (ou la balance l’envoie) : le prix est celui d’une unité ({0}) × la quantité pesée.', [tr(b.unite)])} actif={!!b.auPoids} surChanger={(v) => maj({ auPoids: v })} />
+            {b.auPoids && (
+              <label className="champ"><span>{tr('Code balance (facultatif, 1 à 5 chiffres)')}</span><input inputMode="numeric" value={b.plu || ''} maxLength={5} onChange={(e) => maj({ plu: e.target.value.replace(/\D/g, '') })} placeholder="12" />
+                <small className="tres-petit muet">{tr('Si votre balance imprime des étiquettes code-barres (commençant par 2), scannez-les à la caisse : l’article et le poids sont reconnus.')}</small></label>
+            )}
+          </>
+        )}
         <Reglage titre={tr('Suivre le stock')} aide={tr('Le stock baisse à chaque vente ; alerte quand il devient bas.')} actif={b.suiviStock} surChanger={(v) => maj({ suiviStock: v })} />
         {b.suiviStock && (
           <div className="grille-2">

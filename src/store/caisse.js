@@ -3,6 +3,7 @@
 // commandes par table (restaurant), envoi en cuisine, annulation.
 // ------------------------------------------------------------
 import { stockDe } from '@/lib/donnees/stock.js';
+import { creerLignePoids } from '@/lib/donnees/poids.js';
 import { creerLigne, cleLigne, sousTotal, montantRemise, separerLignes } from '@/lib/donnees/vente.js';
 import { produitPourMode, aPrixGros } from '@/lib/donnees/gros.js';
 import { soldeClient } from '@/lib/donnees/credit.js';
@@ -84,6 +85,23 @@ export const trancheCaisse = (set, get) => ({
       get().message(tr('Prix de gros à partir de {0} {1}', [vendu._gros.minimum, vendu._gros.unite]), 'erreur');
     }
     if (typeof navigator !== 'undefined') navigator.vibrate?.(15);
+  },
+
+  // Article vendu au poids : la quantité pesée donne une ligne dont le prix est « prix × poids » (voir lib/donnees/poids.js)
+  ajouterAuPoids(produit, poids) {
+    const q = Number(poids);
+    if (!(q > 0)) return tr('Indiquez le poids');
+    const { d } = get();
+    const cat = d.categories.find((x) => x.id === produit.categorieId);
+    const ligne = creerLignePoids(produit, q, d.commerce.devise, cat?.nom);
+    const panier = [...get().panier];
+    const i = panier.findIndex((l) => !l.envoyee && cleLigne(l) === cleLigne(ligne));
+    if (i >= 0) panier[i] = { ...panier[i], quantite: panier[i].quantite + 1, total: arrondir(panier[i].prixUnitaire * (panier[i].quantite + 1), d.commerce.devise) };
+    else panier.push(ligne);
+    set({ panier });
+    if (produit.suiviStock && stockDe(produit) < q) get().message(tr('Stock de « {0} » : {1} seulement', [produit.nom, stockDe(produit)]), 'erreur');
+    if (typeof navigator !== 'undefined') navigator.vibrate?.(15);
+    return null;
   },
 
   changerQuantite(index, delta) {

@@ -56,7 +56,7 @@ export function avecStocks(d) {
     for (const l of v.lignes || []) {
       if (l.horsStock) continue; // article rendu mais abîmé : il ne revient pas dans le stock (retours.js)
       const s = suivis.get(l.produitId);
-      const unites = (Number(l.quantite) || 0) * (Number(l.contenance) || 1); // au carton : contenance unités par carton (gros.js)
+      const unites = (Number(l.quantite) || 0) * (Number(l.poids) || 1) * (Number(l.contenance) || 1); // article pesé : quantité × poids // au carton : contenance unités par carton (gros.js)
       if (s && v.date >= depuisDe(s.p)) {
         if (s.parOption) { const o = (l.options || []).find((x) => x.optionId); if (o) s.parOption[o.optionId] = (s.parOption[o.optionId] || 0) - unites; else s.delta -= unites; } else s.delta -= unites;
       }

@@ -15,6 +15,7 @@ import BoutonContacts from '../BoutonContacts';
 import { CREDIT } from '@/lib/donnees/modeles';
 import { soldeClient } from '@/lib/donnees/credit';
 import { formatHeure, quantiteUnite } from '@/lib/utils/format';
+import { produitDeEtiquette } from '@/lib/donnees/poids';
 import { Icone, Puces, Segment, ChampMontant, ImageStockee, Reglage, initiales } from '@/components/ui';
 import { EnTete } from '../EnTete';
 import { EtatCaisse } from './Ventes';
@@ -59,14 +60,17 @@ export default function Caisse() {
   const voix = !!s.prefs.modeIllustre && s.prefs.voix !== false;
   const toucher = (p) => {
     if (voix) dire(`${p.nom}, ${montantParle(prixDeBase(produitPourMode(p, s.modeGros)), s.devise())}`);
-    if (p.groupes.length) s.ouvrir('options', { produit: p });
+    if (p.auPoids && !p.groupes.length) s.ouvrir('poids', { produit: p });
+    else if (p.groupes.length) s.ouvrir('options', { produit: p });
     else s.ajouterAuPanier(p, {}, 1);
   };
 
   // Un lecteur de code-barres "tape" le code puis Entrée dans la recherche
   const valider = () => {
     const p = d.produits.find((x) => x.actif && x.codeBarre && x.codeBarre === recherche.trim());
-    if (p) { toucher(p); setRecherche(''); }
+    const e = !p && produitDeEtiquette(recherche.trim(), d.produits); // étiquette imprimée par une balance : article et poids déjà connus
+    if (e) { s.ajouterAuPoids(e.produit, e.quantite); setRecherche(''); }
+    else if (p) { toucher(p); setRecherche(''); }
     else if (produits.length === 1) { toucher(produits[0]); setRecherche(''); }
   };
 
@@ -97,7 +101,7 @@ export default function Caisse() {
                 <input ref={champRecherche} type="search" placeholder={tr('Rechercher…')} value={recherche} onChange={(e) => setRecherche(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && valider()} enterKeyHint="search" />
               </label>
               {s.gereStock() && (
-                <button className="bouton-rond" style={{ width: 50, height: 50, borderRadius: 14 }} onClick={() => s.ouvrir('scan', { surCode: (code) => { const p = d.produits.find((x) => x.actif && x.codeBarre === code); if (p) toucher(p); else s.message(tr('Aucun produit avec le code {0}', [code]), 'erreur'); } })} aria-label={tr('Scanner un code-barres')}>
+                <button className="bouton-rond" style={{ width: 50, height: 50, borderRadius: 14 }} onClick={() => s.ouvrir('scan', { surCode: (code) => { const p = d.produits.find((x) => x.actif && x.codeBarre === code); const e = !p && produitDeEtiquette(code, d.produits); if (e) s.ajouterAuPoids(e.produit, e.quantite); else if (p) toucher(p); else s.message(tr('Aucun produit avec le code {0}', [code]), 'erreur'); } })} aria-label={tr('Scanner un code-barres')}>
                   <Icone nom="scan" />
                 </button>
               )}

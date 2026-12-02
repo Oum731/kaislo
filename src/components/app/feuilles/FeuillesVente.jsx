@@ -8,12 +8,13 @@ import { useEffect, useRef, useState } from 'react';
 import { useKaislo } from '@/store/kaislo';
 import { creerLigne, choixComplets, prixDeBase } from '@/lib/donnees/vente';
 import { clientsAvecSolde } from '@/lib/donnees/credit';
-import { formatDate, formatHeure, formatJourLong, symbole } from '@/lib/utils/format';
+import { formatDate, formatHeure, formatJourLong, symbole, arrondir } from '@/lib/utils/format';
 import { historiqueCaisse } from '@/lib/donnees/cloture';
 import { Feuille, Icone, ApercuTicket, ChampMontant, Segment, ImageStockee, initiales } from '@/components/ui';
 import { ContenuPanier } from '../ecrans/Caisse';
 import BoutonContacts from '../BoutonContacts';
 import { venteEnGros } from '@/lib/donnees/gros';
+import { lirePoidsBalance } from '@/lib/donnees/poids';
 import { estRetour, retoursDe, retourPossible, lignesRetournables, montantLigneRendue, resteARendre, CREDIT as MODE_CREDIT } from '@/lib/donnees/retours';
 import { tr, tt } from '@/lib/i18n';
 
@@ -400,6 +401,55 @@ export function FeuilleChoixTable() {
             <span className="petit">{occupee(t) ? tr('Ajouter à la commande') : tr('Libre')}</span>
           </button>
         ))}
+      </div>
+    </Feuille>
+  );
+}
+
+// ---------- Article vendu au poids : quantité pesée (saisie ou lue sur la balance) ----------
+export function FeuillePoids({ produit }) {
+  const s = useKaislo();
+  const [poids, setPoids] = useState(null);
+  const [lecture, setLecture] = useState(false);
+  const prix = prixDeBase(produit);
+  const total = poids > 0 ? arrondir(prix * poids, s.devise()) : 0;
+  // Balance reliée en USB / série (navigateur compatible) : on lit son affichage stable
+  const lireBalance = async () => {
+    setLecture(true);
+    let port = null;
+    try {
+      port = await navigator.serial.requestPort();
+      await port.open({ baudRate: 9600 });
+      const lecteur = port.readable.pipeThrough(new TextDecoderStream()).getReader();
+      let tampon = '';
+      const fin = Date.now() + 5000;
+      let trouve = null;
+      while (Date.now() < fin && trouve === null) {
+        const { value, done } = await lecteur.read();
+        if (done) break;
+        tampon += value;
+        const lignes = tampon.split(/[\r\n]+/);
+        tampon = lignes.pop();
+        for (const l of lignes) { const q = lirePoidsBalance(l, produit.unite === 'g' ? 'g' : 'kg'); if (q) trouve = q; }
+      }
+      await lecteur.cancel().catch(() => {});
+      if (trouve) setPoids(trouve); else s.message(tr('La balance n’a rien envoyé de lisible : posez l’article et réessayez, ou saisissez le poids.'), 'erreur');
+    } catch (e) {
+      if (e?.name !== 'NotFoundError') s.message(tr('Balance inaccessible : saisissez le poids à la main.'), 'erreur');
+    } finally {
+      try { await port?.close(); } catch { /* déjà fermé */ }
+      setLecture(false);
+    }
+  };
+  const valider = () => { const err = s.ajouterAuPoids(produit, poids); err ? s.message(err, 'erreur') : s.fermer(); };
+  return (
+    <Feuille titre={produit.nom} sousTitre={s.prix(prix) + ' / ' + tr(produit.unite)} surFermer={s.fermer}
+      pied={<button className="btn bloc" disabled={!(poids > 0)} onClick={valider}>{poids > 0 ? tr('Ajouter · {0}', [s.prix(total)]) : tr('Indiquez le poids')}</button>}>
+      <div className="pile">
+        <label className="champ"><span>{tr('Poids ou quantité ({0})', [tr(produit.unite)])}</span><ChampMontant valeur={poids} surChanger={setPoids} grand autoFocus /></label>
+        {typeof navigator !== 'undefined' && navigator.serial && (
+          <button type="button" className="btn secondaire bloc" onClick={lireBalance} disabled={lecture}>{lecture ? tr('Lecture de la balance…') : tr('Lire la balance')}</button>
+        )}
       </div>
     </Feuille>
   );

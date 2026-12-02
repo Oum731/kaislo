@@ -18,6 +18,7 @@ import { postesDe, postePlein, vendeursDuPoste } from '@/lib/donnees/postes.js';
 import { VENDEURS_PAR_POSTE } from '@/lib/donnees/tarifs.js';
 
 import { stockDe, departStock, groupeStock } from '@/lib/donnees/stock.js';
+import { peutEtreAuPoids } from '@/lib/donnees/poids.js';
 import { nettoyerGros, grosDisponible } from '@/lib/donnees/gros.js';
 import { articlesAPublier } from '@/lib/donnees/boutique.js';
 import { ligneJournal, ajouterAuJournal } from '@/lib/donnees/journal.js';
@@ -63,6 +64,14 @@ export const trancheGestion = (set, get) => ({
       }
       if (!b.recette.length) delete b.recette;
     }
+    // Vente au poids : seulement pour une unité mesurable, sans options ; code balance unique
+    if (b.auPoids && (!peutEtreAuPoids(b) || (b.groupes || []).length)) delete b.auPoids;
+    if (b.auPoids) b.enLigne = false; // la boutique en ligne vend à la pièce : pas d'article au poids
+    if (!b.auPoids) { delete b.auPoids; delete b.plu; }
+    else if (b.plu) {
+      b.plu = String(b.plu).replace(/\D/g, '').slice(0, 5);
+      if (get().d.produits.some((x) => x.id !== b.id && x.plu && Number(x.plu) === Number(b.plu))) return tr('Ce code balance est déjà utilisé par un autre article');
+    } else delete b.plu;
     b.stock = nombre(b.stock) || 0;
     b.seuilAlerte = nombre(b.seuilAlerte) ?? 5;
     for (const g of b.groupes) {
