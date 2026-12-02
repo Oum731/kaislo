@@ -23,13 +23,18 @@ const TEXTES = {
     texte: `Small cookies to know which ads (${nomsRegies(' and ')}) bring real businesses. Never your sales or your customers; declining changes nothing.`,
     accepter: 'Accept', refuser: 'Decline', plus: 'Learn more about cookies', lien: '/cookies/',
   }),
+  ar: () => ({
+    titre: 'قياس إعلاناتنا؟',
+    texte: `ملفات ارتباط صغيرة لمعرفة أي الإعلانات (${nomsRegies(' و')}) تجلب تجّارًا حقيقيين. لا نطّلع أبدًا على مبيعاتك ولا على زبائنك؛ والرفض لا يغيّر شيئًا.`,
+    accepter: 'قبول', refuser: 'رفض', plus: 'معرفة المزيد عن ملفات الارتباط', lien: '/cookies/',
+  }),
 };
 
 export default function BandeauMesure() {
   const chemin = usePathname() || '';
   // Même rendu côté serveur et au premier rendu du navigateur : présent si la mesure existe et si la page en a une
   const [visible, setVisible] = useState(() => mesureActive() && !pageSansMesure(chemin));
-  const [t, setT] = useState(() => (chemin.startsWith('/en/') ? TEXTES.en() : TEXTES.fr()));
+  const [t, setT] = useState(() => (chemin.startsWith('/en/') ? TEXTES.en() : chemin.startsWith('/ar/') ? TEXTES.ar() : TEXTES.fr()));
   useEffect(() => {
     if (!mesureActive() || pageSansMesure(window.location.pathname)) { setVisible(false); return; }
     const choix = choixMesure();

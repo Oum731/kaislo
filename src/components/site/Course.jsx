@@ -64,7 +64,7 @@ export default function Course() {
   const aRecuperer = ['confirmee', 'prete'].includes(course.statut);
   return (
     <div className="vitrine">
-      <div className="vitrine-centre" style={{ textAlign: 'left', justifyItems: 'stretch' }}>
+      <div className="vitrine-centre" style={{ textAlign: 'start', justifyItems: 'stretch' }}>
         <h1>{tr('Course n° {0}', [course.numero])}</h1>
         <p className="muet">{course.boutique}{course.lieuBoutique ? ' · ' + course.lieuBoutique : ''}</p>
         {annulee && <p className="alerte">{tr('Cette commande a été annulée. Ne la livrez pas.')}</p>}

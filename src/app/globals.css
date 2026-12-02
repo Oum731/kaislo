@@ -1502,3 +1502,15 @@ body:has(.proposer-install.compact):has(.bandeau-mesure) .retour-haut { bottom: 
 
 .decouverte-texte h2 { font-size: 22px; margin: 0 0 12px; }
 .decouverte-texte p { margin: 0 0 12px; line-height: 1.55; }
+
+/* ARABE (de droite à gauche) : police, alignements et éléments posés « à gauche / à droite » qui doivent se retourner */
+html[lang='ar'] body, html[lang='ar'] input, html[lang='ar'] textarea, html[lang='ar'] select, html[lang='ar'] button { font-family: var(--font-arabe), 'Segoe UI', Tahoma, system-ui, sans-serif; }
+html[lang='ar'] h1, html[lang='ar'] h2, html[lang='ar'] h3, html[lang='ar'] h4 { font-family: var(--font-arabe), 'Segoe UI', Tahoma, system-ui, sans-serif; letter-spacing: 0; line-height: 1.4; }
+html[dir='rtl'] .chat-bulle-boutique, html[dir='rtl'] .chat-fenetre { right: auto; left: 16px; }
+html[dir='rtl'] .chat-pastille { right: auto; left: -4px; }
+html[dir='rtl'] .liste-points { padding-left: 0; padding-right: 20px; }
+html[dir='rtl'] .bulle.moi { align-self: flex-start; }
+html[dir='rtl'] .bulle.equipe { align-self: flex-end; }
+html[dir='rtl'] .vitrine-centre { text-align: right; }
+.liens-langue { display: inline-flex; align-items: center; gap: 2px; color: var(--encre-3); }
+@media (max-width: 520px) { html[dir='rtl'] .chat-fenetre { right: 8px; left: 8px; } }

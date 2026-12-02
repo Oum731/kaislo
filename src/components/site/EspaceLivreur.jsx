@@ -60,7 +60,7 @@ export default function EspaceLivreur() {
   const g = d.gains;
   return (
     <div className="vitrine">
-      <div className="vitrine-centre" style={{ textAlign: 'left', justifyItems: 'stretch' }}>
+      <div className="vitrine-centre" style={{ textAlign: 'start', justifyItems: 'stretch' }}>
         <h1>{tr('Bonjour {0}', [d.livreur.nom])}</h1>
         <div className="carte pile">
           <b>{d.livreur.disponible ? tr('Vous êtes disponible') : tr('Vous êtes indisponible')}</b>

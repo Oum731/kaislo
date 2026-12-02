@@ -4,7 +4,7 @@ import { SITE_URL } from '@/config';
 import { PAGES_LEGALES } from '@/components/site/Site';
 import { ACTIVITES } from '@/components/site/activites';
 import { PAYS_SEO, lienPays } from '@/lib/pays-seo';
-import { PAGES } from '@/lib/site-routes';
+import { PAGES, PAGES_AR } from '@/lib/site-routes';
 import { GUIDES } from '@/lib/guides';
 
 export const dynamic = 'force-static';
@@ -18,10 +18,10 @@ export default function sitemap() {
   ];
   // Pages avec version anglaise : chacune indique son équivalent (hreflang) pour Google
   const anglais = new Map(PAGES);
+  const arabe = new Map(PAGES_AR);
+  const langues = (fr) => ({ fr: SITE_URL + fr, ...(anglais.has(fr) ? { en: SITE_URL + anglais.get(fr) } : {}), ...(arabe.has(fr) ? { ar: SITE_URL + arabe.get(fr) } : {}), 'x-default': SITE_URL + fr });
   return pages.map((lien) => {
     const en = anglais.get(lien);
-    return en
-      ? { url: SITE_URL + lien, alternates: { languages: { fr: SITE_URL + lien, en: SITE_URL + en, 'x-default': SITE_URL + lien } } }
-      : { url: SITE_URL + lien };
-  }).concat(PAGES.map(([fr, en]) => ({ url: SITE_URL + en, alternates: { languages: { fr: SITE_URL + fr, en: SITE_URL + en, 'x-default': SITE_URL + fr } } })));
+    return en ? { url: SITE_URL + lien, alternates: { languages: langues(lien) } } : { url: SITE_URL + lien };
+  }).concat(PAGES.map(([fr, en]) => ({ url: SITE_URL + en, alternates: { languages: langues(fr) } })), PAGES_AR.map(([fr, ar]) => ({ url: SITE_URL + ar, alternates: { languages: langues(fr) } })));
 }
