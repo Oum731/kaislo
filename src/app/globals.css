@@ -892,6 +892,19 @@ button.kpi:hover { border-color: var(--bordure-forte); }
 .chargement-lent { font-size: 13.5px; color: var(--encre-3); max-width: 280px; opacity: 0; animation: apparaitre 0.4s ease 6s forwards; }
 @keyframes tourner { to { transform: rotate(360deg); } }
 @keyframes apparaitre { to { opacity: 1; } }
+/* Lancement (plein écran) : le logo jaillit, un halo respire derrière, le nom monte, une barre avance */
+.chargement.plein .chargement-logo { width: 92px; height: 92px; animation: logo-jaillit 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.chargement.plein .chargement-logo .logo-marque { width: 58px; height: 58px; border-radius: 14px; box-shadow: 0 6px 18px rgba(5, 86, 31, 0.28); }
+.chargement-halo { position: absolute; inset: -14px; border-radius: 50%; background: radial-gradient(circle, rgba(5, 86, 31, 0.22), rgba(5, 86, 31, 0) 68%); animation: halo-respire 1.8s ease-in-out infinite; }
+.chargement-nom { font-family: var(--marque); font-weight: 800; font-size: 26px; letter-spacing: 0.02em; color: var(--vert); margin-top: 2px; opacity: 0; animation: nom-monte 0.5s ease 0.35s forwards; }
+.chargement.plein .chargement-texte { opacity: 0; animation: nom-monte 0.5s ease 0.6s forwards; }
+.chargement-barre { position: relative; width: 120px; height: 4px; border-radius: 4px; background: var(--bordure); overflow: hidden; margin-top: 6px; }
+.chargement-barre::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 45%; border-radius: 4px; background: linear-gradient(90deg, var(--vert), var(--safran)); animation: barre-avance 1.3s ease-in-out infinite; }
+@keyframes logo-jaillit { from { opacity: 0; transform: scale(0.55) rotate(-8deg); } to { opacity: 1; transform: none; } }
+@keyframes halo-respire { 0%, 100% { transform: scale(0.9); opacity: 0.6; } 50% { transform: scale(1.12); opacity: 1; } }
+@keyframes nom-monte { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes barre-avance { from { transform: translateX(-100%); } to { transform: translateX(230%); } }
+@media (prefers-reduced-motion: reduce) { .chargement.plein .chargement-logo, .chargement-halo, .chargement-barre::after { animation: none; } .chargement-nom, .chargement.plein .chargement-texte { animation-duration: 0.01s; animation-delay: 0s; } }
 /* Personnes sensibles aux animations : rotation lente plutôt que rapide */
 @media (prefers-reduced-motion: reduce) { .chargement-anneau { animation-duration: 3s; } }
 
@@ -1609,3 +1622,8 @@ img, video, canvas, iframe { max-width: 100%; }
   .site-entete .actions { margin-left: 0; width: 100%; }
   .site-entete .actions .btn { flex: 1; justify-content: center; }
 }
+
+/* Pays du visiteur sur l'accueil : discret, une seule ligne */
+.decouverte-lieu { margin: 0 0 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.decouverte-lieu-liste { max-width: 100%; font-size: 14px; padding: 4px 8px; border: 1px solid var(--bordure); border-radius: 8px; background: var(--blanc, #fff); color: var(--encre); }
+.annuaire-vide h2 { font-size: 20px; line-height: 1.3; }

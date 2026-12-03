@@ -86,6 +86,15 @@ export function paysParGps() {
   });
 }
 
+// Pays d'une position déjà autorisée (pas de nouvelle demande) : null si introuvable
+export async function paysDePosition(lat, lng) {
+  try {
+    const j = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=fr`).then((r) => r.json());
+    const code = String(j.countryCode || '').toUpperCase();
+    return code ? versListe(code) : null;
+  } catch { return null; }
+}
+
 // Pays à utiliser, par ordre de priorité, sans GPS (voir l'en-tête). `surResultat` est rappelé une 2e fois quand l'IP répond.
 export async function trouverPays(surResultat) {
   const choisi = lirePaysChoisi();
