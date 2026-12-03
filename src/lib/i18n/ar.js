@@ -338,4 +338,9 @@ export const AR = {
   "Kaislo est-il gratuit pour les clients ? Oui, consulter les boutiques et passer commande ne coûte rien de plus que le prix des articles et, le cas échéant, la livraison. Qui est responsable de ma commande ? La boutique prépare et vend les articles : Kaislo met en relation et n’encaisse aucun paiement à la place du commerçant. Que faire si un article manque ? Contactez la boutique depuis le suivi de commande pour convenir d’un remplacement ou d’un remboursement.": "هل كايسلو مجاني للزبائن؟ نعم، تصفح المتاجر وإرسال الطلب لا يكلفان شيئاً غير ثمن المنتجات والتوصيل عند وجوده. من المسؤول عن طلبي؟ المتجر هو الذي يحضّر المنتجات ويبيعها، أما كايسلو فيربط بينكما ولا يحصّل أي مبلغ نيابة عن التاجر. ماذا لو نقص منتج؟ تواصل مع المتجر من صفحة تتبع الطلب للاتفاق على بديل أو استرجاع المبلغ.",
   "À propos": "من نحن",
   "Nous contacter": "اتصل بنا",
+  "Pays non détecté": "لم يتم تحديد البلد",
+  "Changer": "تغيير",
+  "Choisir mon pays": "اختيار بلدي",
+  "Pas encore de boutique ici ({0})": "لا يوجد متجر في {0} بعد",
+  "Pas encore de boutique près de vous": "لا يوجد متجر قريب منك بعد",
 };
