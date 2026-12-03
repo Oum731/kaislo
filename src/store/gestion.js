@@ -24,7 +24,7 @@ import { erreurCreneau } from '@/lib/donnees/planning.js';
 import { nettoyerGros, grosDisponible } from '@/lib/donnees/gros.js';
 import { articlesAPublier } from '@/lib/donnees/boutique.js';
 import { ligneJournal, ajouterAuJournal } from '@/lib/donnees/journal.js';
-import { verifierSauvegarde, appliquerSauvegarde, garderCopie } from '@/lib/donnees/sauvegarde.js';
+import { verifierSauvegarde, appliquerSauvegarde, garderCopie, commerceVide } from '@/lib/donnees/sauvegarde.js';
 import { creerAchat, creerReglement } from '@/lib/donnees/achats.js';
 import { abonnementLimite } from '@/lib/donnees/abonnement.js';
 import { tr } from '@/lib/i18n';
@@ -708,9 +708,10 @@ export const trancheGestion = (set, get) => ({
   // ---------- Restauration ----------
   // Remet les listes du commerce comme dans une sauvegarde (voir lib/donnees/sauvegarde.js). Renvoie un message d'erreur, ou null.
   // L'état actuel est mis de côté avant (copie « avant restauration »).
-  restaurerSauvegarde(sauvegarde) {
+  restaurerSauvegarde(sauvegarde, { autreCompte = false } = {}) {
     const d = get().d;
-    const v = verifierSauvegarde(sauvegarde, d);
+    if (autreCompte && !commerceVide(d)) return tr('Ce commerce a déjà des ventes ou des articles : on ne peut importer un ancien compte que dans un compte neuf.');
+    const v = verifierSauvegarde(sauvegarde, d, { autreCompte });
     if (!v.ok) {
       if (v.code === 'autre') return tr('Cette sauvegarde est celle d’un autre commerce (« {0} »)', [v.nom]);
       return v.code === 'abimee' ? tr('Cette sauvegarde est abîmée') : tr('Ce fichier n’est pas une sauvegarde Kaislo');

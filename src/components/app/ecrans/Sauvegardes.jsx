@@ -6,7 +6,8 @@
 // ------------------------------------------------------------
 import { useEffect, useState } from 'react';
 import { useKaislo } from '@/store/kaislo';
-import { listerCopies, lireCopie, verifierSauvegarde } from '@/lib/donnees/sauvegarde';
+import { listerCopies, lireCopie, verifierSauvegarde, commerceVide } from '@/lib/donnees/sauvegarde';
+import { sauvegardeDuFichier } from '@/lib/donnees/recuperation';
 import { estServeur } from '@/lib/donnees/synchro';
 import { appelApi } from '@/lib/api';
 import { formatDate, formatHeure } from '@/lib/utils/format';
@@ -19,14 +20,22 @@ export default function Sauvegardes() {
   const [erreur, setErreur] = useState(null);
   const copies = listerCopies(d.commerce.id);
 
+  const [choixCommerces, setChoixCommerces] = useState(null); // fichier de plusieurs commerces : lequel importer ?
   const restaurer = (sauvegarde) => {
     setErreur(null);
-    const v = verifierSauvegarde(sauvegarde, d);
+    let autreCompte = false;
+    let v = verifierSauvegarde(sauvegarde, d);
+    // Sauvegarde d'un ancien compte du même commerçant, à remettre dans un compte neuf (après un changement de serveur)
+    if (!v.ok && v.code === 'autre' && commerceVide(d)) {
+      if (!window.confirm(tr('Ce fichier est celui de « {0} », un ancien compte. Importer ses ventes, articles et clients dans ce compte neuf ?', [v.nom]))) return;
+      autreCompte = true;
+      v = verifierSauvegarde(sauvegarde, d, { autreCompte });
+    }
     if (!v.ok) return setErreur(s.restaurerSauvegarde(sauvegarde)); // le message d'erreur vient de l'action
     const quand = v.resume.le ? formatDate(v.resume.le) + ' ' + formatHeure(v.resume.le) : '—';
     const ok = window.confirm(tr('Restaurer la copie du {0} ? {1} ventes, {2} articles, {3} clients. Ce qui a été fait depuis cette date disparaîtra, mais l’état actuel est gardé de côté : vous pourrez y revenir.', [quand, v.resume.ventes, v.resume.produits, v.resume.clients]));
     if (!ok) return;
-    const e = s.restaurerSauvegarde(sauvegarde);
+    const e = s.restaurerSauvegarde(sauvegarde, { autreCompte });
     setErreur(e);
     setVersion(version + 1);
   };
@@ -35,7 +44,12 @@ export default function Sauvegardes() {
     const fichier = e.target.files?.[0];
     e.target.value = '';
     if (!fichier) return;
-    try { restaurer(JSON.parse(await fichier.text())); } catch { setErreur(tr('Ce fichier n’est pas une sauvegarde Kaislo')); }
+    try {
+      const lu = sauvegardeDuFichier(JSON.parse(await fichier.text()), d.commerce.id);
+      if (lu?.sauvegarde) restaurer(lu.sauvegarde);
+      else if (lu?.choix) setChoixCommerces({ choix: lu.choix, contenu: JSON.parse(await fichier.text()) });
+      else setErreur(tr('Ce fichier n’est pas une sauvegarde Kaislo'));
+    } catch { setErreur(tr('Ce fichier n’est pas une sauvegarde Kaislo')); }
   };
 
   const libelle = (c) => (c.raison === 'avant-restauration' ? tr('Avant la dernière restauration') : tr('Copie automatique'));
@@ -55,6 +69,16 @@ export default function Sauvegardes() {
         {tr('Restaurer depuis un fichier de sauvegarde')}
         <input type="file" accept="application/json,.json" onChange={depuisFichier} style={{ display: 'none' }} />
       </label>
+      {choixCommerces && (
+        <div className="pile">
+          <p className="petit"><b>{tr('Ce fichier contient plusieurs commerces : lequel importer ?')}</b></p>
+          {choixCommerces.choix.map((c) => (
+            <button key={c.index} type="button" className="btn secondaire" onClick={() => { const sauvegarde = choixCommerces.contenu.commerces[c.index]; setChoixCommerces(null); restaurer(sauvegarde); }}>
+              {c.nom} · {tr('{0} vente(s)', [c.ventes])}
+            </button>
+          ))}
+        </div>
+      )}
       {erreur && <p className="alerte">{erreur}</p>}
     </div>
     </>

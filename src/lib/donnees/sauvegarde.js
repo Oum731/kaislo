@@ -22,13 +22,17 @@ export function instantane(d, maintenant = new Date()) {
   return s;
 }
 
+/** Un commerce sans aucune vente ni article (compte neuf) : on peut y importer les données d'un ancien compte. */
+export const commerceVide = (d) => !(d.ventes || []).length && !(d.produits || []).length;
+
 /**
- * Contrôle un fichier de sauvegarde avant de restaurer. `d` : les données actuelles du commerce.
+ * Contrôle un fichier de sauvegarde avant de restaurer. `d` : les données actuelles du commerce. autreCompte : accepte la sauvegarde d'un autre compte du même commerçant
+ * (compte neuf après un changement de serveur) ; l'appelant doit l'avoir vérifié avec commerceVide().
  * Renvoie { ok: true, resume } ou { ok: false, code: 'format' | 'autre' (+ nom) | 'abimee' }.
  */
-export function verifierSauvegarde(s, d) {
+export function verifierSauvegarde(s, d, { autreCompte = false } = {}) {
   if (!s || typeof s !== 'object' || !s.commerce || !Array.isArray(s.ventes) || !Array.isArray(s.produits)) return { ok: false, code: 'format' };
-  if (s.commerce.id !== d.commerce.id) return { ok: false, code: 'autre', nom: String(s.commerce.nom || '?').slice(0, 60) };
+  if (s.commerce.id !== d.commerce.id && !autreCompte) return { ok: false, code: 'autre', nom: String(s.commerce.nom || '?').slice(0, 60) };
   for (const l of LISTES) if (s[l] !== undefined && !Array.isArray(s[l])) return { ok: false, code: 'abimee' };
   const dates = s.ventes.map((v) => v.date).filter(Boolean).sort();
   return { ok: true, resume: { le: s.exporteLe || null, ventes: s.ventes.length, produits: s.produits.length, clients: (s.clients || []).length, depenses: (s.depenses || []).length, premiereVente: dates[0] || null, derniereVente: dates.at(-1) || null } };

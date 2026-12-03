@@ -121,7 +121,7 @@ function routeBiometrieConnexion(): never
     verifierBlocage('ip:' . adresseIp());
 
     $cle = requete('SELECT * FROM cles_biometriques WHERE id_hash = ?', [hash('sha256', $credentialId)])->fetch();
-    if (!$cle) throw new ErreurApi('Empreinte inconnue : connectez-vous avec votre code PIN', 401);
+    if (!$cle) throw new ErreurApi('Cette empreinte n’est pas reconnue : connectez-vous avec votre numéro et votre code PIN', 401);
     $clientData = b64url_decode((string) ($e['clientDataJSON'] ?? ''));
     verifierClientData($clientData, 'webauthn.get', 'connexion', null);
     $authData = b64url_decode((string) ($e['authenticatorData'] ?? ''));

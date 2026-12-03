@@ -304,7 +304,8 @@ export function ChampTelephone({ libelle, valeur, surChanger, pays, aide, autoFo
         />
       </span>
       {vu && n && !n.ok && <span className="tres-petit rouge-texte">{n.erreur}</span>}
-      {n?.ok && <span className="tres-petit vert-texte">✓ {n.affichage}</span>}
+      {/* Numéro reconnu : on ne le répète sous le champ que s'il s'écrit autrement (0649… → +212 6 49…) */}
+      {n?.ok && String(valeur).replace(/\s/g, '') !== n.affichage.replace(/\s/g, '') && <span className="tres-petit vert-texte">✓ {n.affichage}</span>}
       {aide && !(vu && n && !n.ok) && !n?.ok && <span className="tres-petit muet">{aide}</span>}
     </label>
   );

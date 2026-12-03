@@ -65,3 +65,22 @@ test('copies automatiques : une par jour, 5 gardées, la copie avant restauratio
   assert.equal(recente.ventes.length, 3);
   assert.equal(lireCopie('c1', 'inconnue'), null);
 });
+
+test('récupération : fichier de l’appareil, choix du commerce, import d’un ancien compte dans un compte neuf', async () => {
+  const { sauvegardeDuFichier } = await import('../src/lib/donnees/recuperation.js');
+  const { commerceVide } = await import('../src/lib/donnees/sauvegarde.js');
+  const a = instantane(base());
+  const b = instantane({ ...base(), commerce: { ...base().commerce, id: 'c2', nom: 'Autre' } });
+  assert.equal(sauvegardeDuFichier(a, 'c1').sauvegarde, a, 'fichier d’un commerce : tel quel');
+  assert.equal(sauvegardeDuFichier({ kaislo: 'appareil', commerces: [a, b] }, 'c2').sauvegarde, b, 'le commerce ouvert est trouvé');
+  assert.equal(sauvegardeDuFichier({ kaislo: 'appareil', commerces: [a] }, 'zzz').sauvegarde, a, 'un seul commerce : celui-là');
+  assert.deepEqual(sauvegardeDuFichier({ kaislo: 'appareil', commerces: [a, b] }, 'zzz').choix.map((c) => c.nom), ['Chez Awa', 'Autre']);
+  assert.equal(sauvegardeDuFichier({ kaislo: 'appareil', commerces: [] }, 'c1'), null);
+  const neuf = { ...base(), commerce: { ...base().commerce, id: 'nouveau' }, ventes: [], produits: [] };
+  assert.equal(commerceVide(neuf), true); assert.equal(commerceVide(base()), false);
+  assert.equal(verifierSauvegarde(a, neuf).code, 'autre', 'sans autorisation : refusé');
+  assert.equal(verifierSauvegarde(a, neuf, { autreCompte: true }).ok, true);
+  const r = appliquerSauvegarde(neuf, a);
+  assert.equal(r.commerce.id, 'nouveau', 'le compte neuf garde son identité'); assert.equal(r.ventes.length, 3); assert.equal(r.produits.length, 1);
+  assert.ok(!a.utilisateurs.some((u) => 'pin' in u), 'aucun code PIN dans le fichier');
+});
