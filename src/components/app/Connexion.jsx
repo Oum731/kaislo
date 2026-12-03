@@ -23,6 +23,7 @@ import { Icone, Avatar, ImageStockee, ChampTelephone, ChampVille, SelecteurLangu
 import { normaliserTelephone } from '@/lib/donnees/telephone';
 import { nomBiometrie } from '@/lib/biometrie';
 import InstallerApp from './InstallerApp';
+import { commercesDeLAppareil, fichierDeLAppareil } from '@/lib/donnees/recuperation';
 import Marque from '@/components/Marque';
 import { tr, tt, langueActive } from '@/lib/i18n';
 import { trouverPays } from '@/lib/pays-visiteur';
@@ -146,9 +147,9 @@ function ConnexionTelephone() {
     <div>
       <div className="intro">
         {s.d && (
-          <div className="ligne" style={{ marginBottom: 10 }}>
+          <div className="ligne carte-commerce-connexion">
             <ImageStockee reference={s.d.commerce.logo} className="logo-commerce" alt="" />
-            <p className="petit muet">{s.d.commerce.nom}</p>
+            <span className="grandit"><b className="nom-commerce-connexion">{s.d.commerce.nom}</b></span>
           </div>
         )}
         <h1>{tr('Connexion')}</h1>
@@ -191,7 +192,7 @@ function ConnexionTelephone() {
             <button key={b.credentialId} type="button" className="choix-carte" disabled={s.connexionEnCours}
               onClick={async () => { setErreur(''); const err = await s.connecterParBiometrie(b); if (err) setErreur(err); }}>
               <span className="mini-emoji teinte-vert"><Icone nom="bouclier" /></span>
-              <span className="grandit"><h3>{b.nom}</h3><span className="petit muet">{b.telephone}</span></span>
+              <span className="grandit"><h3>{b.nom}</h3><span className="petit muet">{masquerTelephone(b.telephone)}</span></span>
               <Icone nom="droite" className="muet" />
             </button>
           ))}
@@ -226,6 +227,8 @@ function ConnexionTelephone() {
         </>
       )}
 
+      <RecupererDonnees />
+
       {!s.d && (
         <p className="tres-petit muet centre" style={{ marginTop: 18 }}>{tr('Pas encore de compte ?')} <button className="lien" onClick={() => useKaislo.setState({ etapeConnexion: 'inscription' })}>{tr('Créer mon commerce')}</button>
         </p>
@@ -235,6 +238,46 @@ function ConnexionTelephone() {
       )}
     </div>
   );
+}
+
+// « Problème pour vous connecter ? » : sauvegarde en fichier des données gardées dans cet appareil (utile si le serveur est en panne ou a été remis à zéro)
+function RecupererDonnees() {
+  const [etat, setEtat] = useState(null);
+  const [message, setMessage] = useState('');
+  const [nb, setNb] = useState(0);
+  useEffect(() => { setNb(commercesDeLAppareil().length); }, []);
+  if (!nb) return null;
+  const exporter = async () => {
+    setEtat('encours');
+    setMessage('');
+    try {
+      const contenu = fichierDeLAppareil();
+      if (!contenu.commerces.length) { setMessage(tr('Aucune donnée à récupérer sur cet appareil.')); return; }
+      const jour = new Date().toISOString().slice(0, 10);
+      const { livrerFichier } = await import('@/lib/export/livrer');
+      const r = await livrerFichier(new TextEncoder().encode(JSON.stringify(contenu)), `kaislo-donnees-appareil-${jour}.json`, 'application/json');
+      if (r !== 'annule') setMessage(tr('Fichier prêt : gardez-le précieusement et ne le partagez avec personne.'));
+    } catch { setMessage(tr('Le fichier n’a pas pu être créé. Réessayez.')); } finally { setEtat(null); }
+  };
+  return (
+    <details className="recuperer" style={{ marginTop: 18 }}>
+      <summary className="tres-petit muet" style={{ cursor: 'pointer' }}>{tr('Problème pour vous connecter ?')}</summary>
+      <div className="pile" style={{ marginTop: 10 }}>
+        <p className="petit muet">{tr('Cet appareil garde les données de {0} commerce(s) : ventes, articles, clients, stock. Vous pouvez les enregistrer dans un fichier, puis les remettre dans un compte neuf (Réglages → Profil → Vos données).', [nb])}</p>
+        <button type="button" className="btn secondaire bloc" disabled={etat === 'encours'} onClick={exporter}>{etat === 'encours' ? tr('Création…') : tr('Enregistrer les données de cet appareil')}</button>
+        {message && <p className="petit info-verte">{message}</p>}
+      </div>
+    </details>
+  );
+}
+
+// Numéro à demi masqué sur l'écran de connexion (« +212 6 ** ** 84 08 ») : on reconnaît son compte sans afficher le numéro complet à côté
+export function masquerTelephone(tel) {
+  const t = String(tel || '');
+  const chiffres = t.replace(/\D/g, '').length;
+  if (chiffres < 9) return t;
+  let i = 0;
+  return t.replace(/\d/g, (c) => (++i <= 4 || i > chiffres - 4 ? c : '*'));
 }
 
 // Le commerce a été suspendu par l'équipe Kaislo

@@ -1532,3 +1532,11 @@ html[dir='rtl'] .decouverte-compte { justify-content: flex-start; }
 .billet-lignes { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 17px; }
 .alerte-texte { color: var(--rouge); font-weight: 700; }
 html[dir='rtl'] .billet-cuisine { border-left: 0; border-right: 6px solid var(--safran); }
+
+/* Écran de connexion : commerce ouvert sur l'appareil (logo et nom) */
+.carte-commerce-connexion { gap: 12px; margin: 0 0 14px; padding: 10px 14px 10px 10px; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); }
+.carte-commerce-connexion .logo-commerce { width: 44px; height: 44px; padding: 3px; border-radius: var(--rayon-petit); }
+.nom-commerce-connexion { font-size: 16px; font-weight: 700; line-height: 1.25; text-transform: none; letter-spacing: normal; }
+.recuperer > summary { list-style: none; text-align: center; }
+.recuperer > summary::-webkit-details-marker { display: none; }
+.recuperer > summary:hover { text-decoration: underline; }
