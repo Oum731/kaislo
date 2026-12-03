@@ -35,7 +35,6 @@ export default function Connexion() {
   const e = s.etapeConnexion;
   return (
     <div className="connexion">
-      <PanneauVisuel />
       <div className="connexion-panneau">
        <div className="connexion-carte">
         <div className="ligne espace">
@@ -57,32 +56,6 @@ export default function Connexion() {
        </div>
        <p className="tres-petit muet centre connexion-pied">{tr('© {0} Amorac · Kaislo', [new Date().getFullYear()])}</p>
       </div>
-    </div>
-  );
-}
-
-// Grand écran : panneau vert foncé avec ce que fait Kaislo
-function PanneauVisuel() {
-  const avantages = [
-    ['caisse', tr('Une caisse qui marche sans internet'), tr('Ventes, tickets et crédit des clients, même quand le réseau coupe.')],
-    ['stock', tr('Un stock toujours juste'), tr('Entrées, inventaire et alertes avant la rupture, calculés à chaque vente.')],
-    ['produits', tr('Vos clients vous trouvent'), tr('Boutique en ligne, commandes en retrait ou en livraison.')],
-  ];
-  return (
-    <div className="connexion-visuel">
-      <span className="logo" style={{ color: 'var(--creme)', position: 'relative' }}><Marque /> {tr('Kaislo')}</span>
-      <div className="centre-visuel">
-        <h2>{tr('Vendez plus vite. Comptez moins. Gagnez plus.')}</h2>
-        <ul className="avantages">
-          {avantages.map(([icone, titre, texte]) => (
-            <li key={icone}>
-              <span className="pastille"><Icone nom={icone} /></span>
-              <span><b>{titre}</b><span className="petit">{texte}</span></span>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <span />
     </div>
   );
 }
