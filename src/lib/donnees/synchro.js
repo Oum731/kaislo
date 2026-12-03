@@ -64,6 +64,22 @@ export function noterChangements(ancien, nouveau) {
   return Object.keys(file).length;
 }
 
+// Renvoie au serveur les photos (articles, logo) que cet appareil possède encore, par exemple après une restauration du serveur.
+// Seules les photos réellement présentes dans l'appareil sont notées : jamais une photo « supprimée » à tort. Renvoie le nombre noté.
+export async function noterPhotos(d) {
+  if (!estServeur(d)) return 0;
+  const refs = new Set([...(d.produits || []).map((p) => p.image), d.commerce?.logo].filter(estImageLocale));
+  const file = chargerFile(d.commerce.id);
+  const t = new Date().toISOString();
+  let n = 0;
+  for (const ref of refs) {
+    if (file['images:' + ref]) continue;
+    if (await lireImage(ref)) { file['images:' + ref] = { type: 'images', id: ref, modifieLe: t }; n++; }
+  }
+  if (n) enregistrerFile(d.commerce.id, file);
+  return n;
+}
+
 // Tout le commerce à envoyer (juste après l'inscription)
 export function noterTout(d) {
   return noterChangements(null, d);
