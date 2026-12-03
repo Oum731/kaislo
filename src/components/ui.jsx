@@ -287,6 +287,21 @@ export function Vide({ emoji, titre, texte, children }) {
  * quand on quitte le champ (format international montré en vert, ou erreur en rouge).
  * Le parent garde la saisie brute et appelle normaliserTelephone() avant d'enregistrer.
  */
+/** Champ de mot de passe avec bouton « Afficher » (72 caractères au plus : limite du serveur). */
+export function ChampMotDePasse({ libelle, valeur, surChanger, autoComplete = 'current-password', aide, autoFocus, onKeyDown, champRef, placeholder }) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <label className="champ"><span>{libelle}</span>
+      <span className="champ-mdp">
+        <input ref={champRef} type={visible ? 'text' : 'password'} autoComplete={autoComplete} maxLength={72} value={valeur} placeholder={placeholder}
+          onChange={(e) => surChanger(e.target.value)} onKeyDown={onKeyDown} autoFocus={autoFocus} autoCapitalize="none" spellCheck={false} />
+        <button type="button" className="afficher-mdp" onClick={() => setVisible(!visible)} aria-pressed={visible}>{visible ? tr('Masquer') : tr('Afficher')}</button>
+      </span>
+      {aide && <span className="tres-petit muet">{aide}</span>}
+    </label>
+  );
+}
+
 export function ChampTelephone({ libelle, valeur, surChanger, pays, aide, autoFocus, onKeyDown, champRef, requis = true, verifier = true }) {
   const [vu, setVu] = useState(false); // vérifier seulement après la première sortie du champ
   const n = valeur && verifier ? normaliserTelephone(valeur, pays) : null; // démos : numéros fictifs, pas de vérification

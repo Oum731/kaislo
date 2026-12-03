@@ -7,7 +7,7 @@
 // ------------------------------------------------------------
 import { useEffect, useState } from 'react';
 import { useKaislo } from '@/store/kaislo';
-import { Feuille, Icone, ChampTelephone, ImageStockee, ZoneMessage } from '@/components/ui';
+import { Feuille, Icone, ChampTelephone, ImageStockee, ZoneMessage, ChampMotDePasse } from '@/components/ui';
 import { appelApi } from '@/lib/api';
 import { grosDisponible } from '@/lib/donnees/gros';
 import { tr } from '@/lib/i18n';
@@ -408,7 +408,7 @@ export function FeuilleCommandesEnLigne() {
                 {venteDe(c) && (
                   <div className="carte pile">
                     <p className="petit"><b>{tr('Déjà encaissée : ticket n° {0}', [venteDe(c).numero])}</b> · {tr('Enregistrer ne change pas le ticket. Pour que la vente corresponde à la commande modifiée, refaites-la :')}</p>
-                    <label className="champ"><span>{tr('Code PIN du gérant')}</span><input className="pin-saisie" type="password" inputMode="numeric" maxLength={4} value={edition.pin} onChange={(e) => setEdition({ ...edition, pin: e.target.value })} placeholder="••••" /></label>
+                    <ChampMotDePasse libelle={tr('Mot de passe du gérant')} valeur={edition.pin} surChanger={(v) => setEdition({ ...edition, pin: v })} />
                     <button className="btn danger bloc" disabled={edition.pin.length < 4} onClick={() => enregistrerModification(true)}>{tr('Enregistrer et refaire la vente')}</button>
                   </div>
                 )}
@@ -456,7 +456,7 @@ export function FeuilleCommandesEnLigne() {
                   <div className="carte pile">
                     <b>{tr('Annuler la commande et la vente n° {0}', [venteDe(c)?.numero])}</b>
                     <p className="tres-petit muet">{tr('La vente reste dans l’historique, marquée « Annulée » ; les articles reviennent dans le stock.')}</p>
-                    <label className="champ"><span>{tr('Code PIN du gérant')}</span><input className="pin-saisie" type="password" inputMode="numeric" maxLength={4} value={annulation.pin} onChange={(e) => setAnnulation({ ...annulation, pin: e.target.value })} placeholder="••••" /></label>
+                    <ChampMotDePasse libelle={tr('Mot de passe du gérant')} valeur={annulation.pin} surChanger={(v) => setAnnulation({ ...annulation, pin: v })} />
                     <div className="grille-2">
                       <button className="btn secondaire" onClick={() => setAnnulation(null)}>{tr('Fermer sans changer')}</button>
                       <button className="btn danger" disabled={annulation.pin.length < 4} onClick={() => annulerAvecVente(c)}>{tr('Annuler commande et vente')}</button>

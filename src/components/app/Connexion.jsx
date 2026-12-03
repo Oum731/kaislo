@@ -19,7 +19,8 @@ import { symbole, NOMS_DEVISES } from '@/lib/utils/format';
 import { CONTACT_WHATSAPP, chemin } from '@/config';
 import { nomPropre, nomPropreSiUniforme } from '@/lib/donnees/saisie';
 import { messageVillePays } from '@/lib/ville-pays';
-import { Icone, Avatar, ImageStockee, ChampTelephone, ChampVille, SelecteurLangueDiscret } from '@/components/ui';
+import { Icone, Avatar, ImageStockee, ChampTelephone, ChampVille, SelecteurLangueDiscret, Segment, ChampMotDePasse } from '@/components/ui';
+import { erreurMotDePasse } from '@/lib/mot-de-passe';
 import { normaliserTelephone } from '@/lib/donnees/telephone';
 import { nomBiometrie } from '@/lib/biometrie';
 import InstallerApp from './InstallerApp';
@@ -107,6 +108,8 @@ function ConnexionTelephone() {
   // Pays du numéro (indicatif) : le dernier utilisé sur cet appareil, sinon celui du commerce ou du navigateur
   const [pays, setPays] = useState(s.prefs.paysConnexion || s.d?.commerce.pays || paysDuNavigateur());
   const [pin, setPin] = useState('');
+  // Gérant : mot de passe ; vendeur : code PIN (les démos restent au code PIN)
+  const [mode, setMode] = useState(demo ? 'pin' : (s.prefs.modeConnexion || 'mdp'));
   const [erreur, setErreur] = useState('');
   const champPin = useRef(null);
   // Comptes de cet appareil avec l'empreinte / Face ID activé (même commerce, ou tous si aucun commerce ouvert)
@@ -114,7 +117,7 @@ function ConnexionTelephone() {
 
   const valider = async (tel = telephone, code = pin) => {
     if (s.connexionEnCours) return;
-    const err = await s.connecterParTelephone(tel, code, pays); // vérifié par le serveur pour un commerce en ligne
+    const err = await s.connecterParTelephone(tel, code, pays, mode); // vérifié par le serveur pour un commerce en ligne
     if (err) {
       setErreur(err);
       setPin('');
@@ -139,10 +142,14 @@ function ConnexionTelephone() {
           </div>
         )}
         <h1>{tr('Connexion')}</h1>
-        <p>{tr('Entrez votre numéro de téléphone et votre code PIN.')}</p>
+        <p>{demo || mode === 'pin' ? tr('Entrez votre numéro de téléphone et votre code PIN.') : tr('Entrez votre numéro de téléphone et votre mot de passe.')}</p>
       </div>
 
       <form className="pile" onSubmit={(e) => { e.preventDefault(); valider(); }}>
+        {!demo && (
+          <Segment options={[['mdp', tr('Gérant · mot de passe')], ['pin', tr('Vendeur · code PIN')]]} valeur={mode}
+            surChanger={(m) => { setMode(m); setPin(''); setErreur(''); s.sauverPrefs({ modeConnexion: m }); }} />
+        )}
         {!demo && (
           <label className="champ"><span>{tr('Pays du numéro')}</span>
             <select value={pays} onChange={(e) => { setPays(e.target.value); setErreur(''); }}>
@@ -155,18 +162,22 @@ function ConnexionTelephone() {
           surChanger={(v) => { setTelephone(v); setErreur(''); }}
           onKeyDown={(e) => e.key === 'Enter' && cleTelephone(telephone) && (e.preventDefault(), champPin.current?.focus())}
         />
-        <label className="champ"><span>{tr('Code PIN (4 chiffres)')}</span>
-          <input
-            ref={champPin} className="pin-saisie" type="password" inputMode="numeric" autoComplete="current-password"
-            maxLength={4} placeholder="••••" value={pin} autoFocus={!!telephone}
-            onChange={(e) => {
-              const v = e.target.value.replace(/\D/g, '').slice(0, 4);
-              setPin(v);
-              setErreur('');
-              if (v.length === 4 && cleTelephone(telephone)) valider(telephone, v); // connexion dès le 4e chiffre
-            }}
-          />
-        </label>
+        {mode === 'pin' ? (
+          <label className="champ"><span>{tr('Code PIN (4 chiffres)')}</span>
+            <input
+              ref={champPin} className="pin-saisie" type="password" inputMode="numeric" autoComplete="current-password"
+              maxLength={4} placeholder="••••" value={pin} autoFocus={!!telephone}
+              onChange={(e) => {
+                const v = e.target.value.replace(/\D/g, '').slice(0, 4);
+                setPin(v);
+                setErreur('');
+                if (v.length === 4 && cleTelephone(telephone)) valider(telephone, v); // connexion dès le 4e chiffre
+              }}
+            />
+          </label>
+        ) : (
+          <ChampMotDePasse libelle={tr('Mot de passe')} valeur={pin} champRef={champPin} autoFocus={!!telephone} surChanger={(v) => { setPin(v); setErreur(''); }} />
+        )}
         {erreur && <p className="alerte">{erreur}</p>}
         <button type="submit" className="btn grand bloc" disabled={s.connexionEnCours}>{s.connexionEnCours ? 'Connexion…' : tr('Se connecter')}</button>
       </form>
@@ -310,8 +321,9 @@ function Inscription() {
     if (!numero.ok) return s.message(tr('Votre numéro : {0}', [numero.erreur.toLowerCase()]), 'erreur');
     if (telephoneDejaUtilise(f.gerantTelephone)) return s.message(tr('Ce numéro est déjà utilisé par un compte Kaislo. Connectez-vous plutôt.'), 'erreur');
     const numeroCommerce = normaliserTelephone(f.telephone, f.pays);
-    if (!/^\d{4}$/.test(f.gerantPin)) return s.message(tr('Le code PIN doit contenir 4 chiffres'), 'erreur');
-    if (f.gerantPin !== f.gerantPin2) return s.message(tr('Les deux codes PIN ne sont pas identiques'), 'erreur');
+    const faible = erreurMotDePasse(f.gerantPin);
+    if (faible) return s.message(tr(faible), 'erreur');
+    if (f.gerantPin !== f.gerantPin2) return s.message(tr('Les deux mots de passe ne sont pas identiques'), 'erreur');
     if (!f.accepte) return s.message(tr('Merci d’accepter les conditions d’utilisation pour continuer'), 'erreur');
     if (reglementRestauration(f.pays, f.type) === 'desactive') return s.message(tr('Les restaurants, cafés et bars ne sont pas encore proposés dans ce pays'), 'erreur');
     if (reglementRestauration(f.pays, f.type) === 'avis' && !f.avisResto) return s.message(tr('Merci de confirmer que vous restez responsable du respect des règles de votre pays'), 'erreur');
@@ -366,18 +378,16 @@ function Inscription() {
           <div className="intro">
             <p className="petit muet">{tr('Étape 3 sur 3')}</p>
             <h1 style={{ marginTop: 4 }}>{tr('Votre compte gérant')}</h1>
-            <p>{tr('Vous vous connecterez avec votre numéro de téléphone et votre code PIN.')}</p>
+            <p>{tr('Vous vous connecterez avec votre numéro de téléphone et votre mot de passe.')}</p>
           </div>
           <label className="champ"><span>{tr('Votre nom et prénom')}</span><input value={f.gerantNom} onChange={maj('gerantNom')} onBlur={() => setF((c) => ({ ...c, gerantNom: nomPropre(c.gerantNom) }))} placeholder={tr('Ex : Kaislo')} autoFocus /></label>
           <ChampTelephone libelle={tr('Votre numéro de téléphone (pour vous connecter)')} pays={f.pays} valeur={f.gerantTelephone} surChanger={(v) => setF({ ...f, gerantTelephone: v })} />
           {!f.gerantTelephone && f.telephone && (
             <button type="button" className="lien tres-petit" style={{ textAlign: 'left' }} onClick={() => setF({ ...f, gerantTelephone: f.telephone })}>{tr('Utiliser le numéro du commerce')}</button>
           )}
-          <div className="grille-2">
-            <label className="champ"><span>{tr('Code PIN (4 chiffres)')}</span><input className="pin-saisie" type="password" inputMode="numeric" autoComplete="new-password" maxLength={4} value={f.gerantPin} onChange={maj('gerantPin')} placeholder="••••" /></label>
-            <label className="champ"><span>{tr('Confirmez le PIN')}</span><input className="pin-saisie" type="password" inputMode="numeric" autoComplete="new-password" maxLength={4} value={f.gerantPin2} onChange={maj('gerantPin2')} placeholder="••••" /></label>
-          </div>
-          <p className="tres-petit muet">{tr('Ce code sert aussi à valider les annulations. Ne le donnez pas à vos vendeurs : chacun aura son propre numéro et son propre PIN.')}</p>
+          <ChampMotDePasse libelle={tr('Mot de passe')} valeur={f.gerantPin} autoComplete="new-password" surChanger={(v) => setF((x) => ({ ...x, gerantPin: v }))} aide={tr('8 caractères au moins, avec une lettre et un chiffre.')} />
+          <ChampMotDePasse libelle={tr('Confirmez le mot de passe')} valeur={f.gerantPin2} autoComplete="new-password" surChanger={(v) => setF((x) => ({ ...x, gerantPin2: v }))} />
+          <p className="tres-petit muet">{tr('Ce mot de passe sert aussi à valider les annulations. Ne le donnez pas à vos vendeurs : chacun aura son propre numéro et son propre code PIN.')}</p>
           {/* Code du commercial Kaislo qui vous a présenté l'application (rempli tout seul avec son lien) */}
           <label className="champ"><span>{tr('Code parrain (facultatif)')}</span>
             <input value={f.codeParrain} onChange={(e) => setF({ ...f, codeParrain: e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 12) })} placeholder={tr('Ex : AWA25')} autoCapitalize="characters" />

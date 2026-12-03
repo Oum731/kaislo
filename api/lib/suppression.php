@@ -29,9 +29,9 @@ function routeCompteSupprimer(): never
     $pin = (string) (entree()['pin'] ?? '');
     $cle = 'gerant:' . $moi['commerce_id'];
     verifierBlocage($cle);
-    if (!preg_match('/^\d{4}$/', $pin) || !password_verify($pin, $moi['pin_hash'])) {
+    if (!secretFournisPlausible($pin) || !password_verify($pin, $moi['pin_hash'])) {
         if (noterEchec($cle)) throw new ErreurApi('Trop d’essais : réessayez dans ' . MINUTES_BLOCAGE . ' minutes.', 429);
-        throw new ErreurApi('Code PIN incorrect', 401);
+        throw new ErreurApi('Mot de passe incorrect', 401);
     }
     effacerEchecs($cle);
     $c = requete('SELECT * FROM commerces WHERE id = ?', [$moi['commerce_id']])->fetch();

@@ -44,6 +44,22 @@ class ErreurApi extends Exception
     }
 }
 
+// Secret du gérant : un MOT DE PASSE (8 caractères ou plus, au moins une lettre et un chiffre). Les vendeurs gardent un code PIN à 4 chiffres.
+// Les gérants inscrits avant ce changement gardent leur code PIN à 4 chiffres tant qu'ils n'ont pas choisi de mot de passe : la connexion et les
+// confirmations acceptent donc l'un ou l'autre (secretFournisPlausible). 72 octets au plus : bcrypt ne lit pas plus loin.
+function erreurMotDePasseGerant(string $s): ?string
+{
+    if (mb_strlen($s) < 8) return 'Le mot de passe doit contenir au moins 8 caractères';
+    if (strlen($s) > 72) return 'Le mot de passe est trop long (72 caractères au plus)';
+    if (!preg_match('/\p{L}/u', $s) || !preg_match('/\d/', $s)) return 'Le mot de passe doit contenir au moins une lettre et un chiffre';
+    return null;
+}
+
+function secretFournisPlausible(string $s): bool
+{
+    return strlen($s) >= 4 && strlen($s) <= 72;
+}
+
 function repondre(array $donnees, int $statut = 200): never
 {
     http_response_code($statut);

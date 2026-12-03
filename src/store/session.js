@@ -104,16 +104,17 @@ export const trancheSession = (set, get) => ({
    * Connexion avec le numéro de téléphone et le code PIN.
    * Renvoie (promesse) un message d'erreur, ou null si la connexion a réussi.
    */
-  async connecterParTelephone(telephone, pin, pays) {
+  async connecterParTelephone(telephone, pin, pays, mode = 'pin') {
     const cle = cleTelephone(telephone);
     if (!cle) return tr('Entrez votre numéro de téléphone');
-    if (!/^\d{4}$/.test(String(pin))) return tr('Le code PIN contient 4 chiffres');
+    // Mot de passe du gérant : 4 caractères au moins ici (un ancien gérant peut encore avoir un PIN) ; le serveur vérifie le reste
+    if (mode === 'mdp' ? String(pin).length < 4 : !/^\d{4}$/.test(String(pin))) return mode === 'mdp' ? tr('Entrez votre mot de passe') : tr('Le code PIN contient 4 chiffres');
 
     // 1. Démos et comptes gardés seulement dans l'appareil
     const trouve = trouverParTelephone(telephone);
     if (trouve && !estServeur(trouve.d)) {
       const u = trouve.utilisateur;
-      if (u.pin !== String(pin)) return tr('Numéro ou code PIN incorrect');
+      if (u.pin !== String(pin)) return tr('Numéro, mot de passe ou code PIN incorrect');
       if (!u.actif) return tr('Ce compte est désactivé. Demandez à votre gérant de le réactiver.');
       const d = chargerCommerce(trouve.d.commerce.id);
       set({ d });
@@ -133,7 +134,7 @@ export const trancheSession = (set, get) => ({
     // 2. Comptes en ligne : le serveur vérifie le code
     set({ connexionEnCours: true });
     try {
-      const rep = await appelApi('POST', '/connexion', { telephone: numero.e164, pays, pin: String(pin), appareil: nomAppareil() });
+      const rep = await appelApi('POST', '/connexion', { telephone: numero.e164, pays, ...(mode === 'mdp' ? { motDePasse: String(pin) } : { pin: String(pin) }), appareil: nomAppareil() });
       // Empreinte du PIN pour les reconnexions sans internet sur cet appareil
       const sel = crypto.getRandomValues(new Uint32Array(2)).join('-');
       const pinsHors = { ...(get().prefs.pinsHors || {}), [cle]: { sel, hash: await empreintePin(sel, pin), utilisateurId: rep.utilisateur.id, commerceId: rep.commerce.id } };
@@ -145,7 +146,7 @@ export const trancheSession = (set, get) => ({
       // Pas d'internet : reconnexion possible si cette personne s'est déjà connectée ici
       const memo = get().prefs.pinsHors?.[cle];
       if (!memo || !chargerCommerce(memo.commerceId)) return tr('Pas de connexion internet. La première connexion sur cet appareil demande internet.');
-      if ((await empreintePin(memo.sel, pin)) !== memo.hash) return tr('Numéro ou code PIN incorrect');
+      if ((await empreintePin(memo.sel, pin)) !== memo.hash) return tr('Numéro, mot de passe ou code PIN incorrect');
       return get().ouvrirSessionHorsLigne(memo.commerceId, memo.utilisateurId);
     } finally {
       set({ connexionEnCours: false });
@@ -396,7 +397,7 @@ export const trancheSession = (set, get) => ({
       get().message(tr('Démo : « {0} » est ajouté pour l’exemple. Avec un vrai compte, il aurait son propre stock et ses propres ventes.', [nom.trim()]));
       return null;
     }
-    if (!/^\d{4}$/.test(String(pin))) return tr('Entrez votre code PIN à 4 chiffres pour confirmer');
+    if (String(pin).length < 4) return tr('Entrez votre mot de passe pour confirmer');
     set({ connexionEnCours: true });
     try {
       const rep = await appelApi('POST', '/ajouter-commerce', {
@@ -447,7 +448,7 @@ export const trancheSession = (set, get) => ({
     try {
       const rep = await appelApi('POST', '/inscription', {
         commerce: { nom: infos.nom, type: infos.type, pays: infos.pays, ville: infos.ville, quartier: infos.quartier, telephone: infos.telephone },
-        gerant: { nom: infos.gerantNom, telephone: infos.gerantTelephone, pin: infos.gerantPin },
+        gerant: { nom: infos.gerantNom, telephone: infos.gerantTelephone, motDePasse: infos.gerantPin },
         conditionsAcceptees: !!infos.conditionsAccepteesLe,
         avisRestauration: infos.avisRestauration === true, // pays aux règles particulières pour les restaurants (voir restauration.js)
         codeParrain: infos.codeParrain || '', // commercial Kaislo qui a présenté l'application

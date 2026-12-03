@@ -8,7 +8,7 @@ import { reglementRestauration } from '@/lib/donnees/restauration';
 import { ConfirmationRestauration } from '../AvisRestauration';
 import { useEffect, useState } from 'react';
 import { useKaislo } from '@/store/kaislo';
-import { Feuille, Icone, ChampVille, Segment } from '@/components/ui';
+import { Feuille, Icone, ChampVille, Segment, ChampMotDePasse } from '@/components/ui';
 import { appelApi } from '@/lib/api';
 import { TYPES_COMMERCE } from '@/lib/donnees/modeles';
 import { etatAbonnement, LIBELLES_STATUT } from '@/lib/donnees/abonnement';
@@ -152,9 +152,7 @@ export function FeuilleAjoutCommerce() {
           <div className="puces"><span>{tr('{0} % de remise comprise', [chaque])}</span><span>{tr('30 jours d’essai gratuit')}</span></div>
         </div>
         {!demo && <>
-          <label className="champ"><span>{tr('Votre code PIN (pour confirmer)')}</span>
-            <input className="pin-saisie" type="password" inputMode="numeric" autoComplete="current-password" maxLength={4} placeholder="••••" value={f.pin} onChange={(e) => setF({ ...f, pin: e.target.value.replace(/\D/g, '').slice(0, 4) })} />
-          </label>
+          <ChampMotDePasse libelle={tr('Votre mot de passe (pour confirmer)')} valeur={f.pin} surChanger={(v) => setF({ ...f, pin: v })} />
           {!demo && <ConfirmationRestauration pays={s.d.commerce.pays} type={f.type} accepte={f.avisResto} surChanger={(v) => setF({ ...f, avisResto: v })} />}
           <label className="case-accord">
             <input type="checkbox" checked={f.accepte} onChange={(e) => setF({ ...f, accepte: e.target.checked })} />
