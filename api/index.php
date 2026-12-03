@@ -242,8 +242,11 @@ try {
 } catch (Throwable $e) {
     // Détail dans le journal d'erreurs du serveur seulement
     error_log('[Kaislo API] ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
-    $message = $e instanceof PDOException ? 'Base de données indisponible, réessayez dans un instant' : 'Erreur du serveur, réessayez dans un instant';
-    repondre(['ok' => false, 'erreur' => $message], 500);
+    // Numéro d'erreur MySQL (sans aucun détail de connexion) : permet de savoir si c'est la connexion (1045, 1049, 2002…), une table ou une colonne
+    // manquante (1146, 1054 : migration incomplète) ou une saturation (1040, 1203) sans ouvrir le journal d'erreurs du serveur
+    $codeMysql = $e instanceof PDOException ? (int) ($e->errorInfo[1] ?? 0) : 0;
+    $message = $e instanceof PDOException ? 'Base de données indisponible, réessayez dans un instant' . ($codeMysql ? ' (code ' . $codeMysql . ')' : '') : 'Erreur du serveur, réessayez dans un instant';
+    repondre(['ok' => false, 'erreur' => $message] + ($codeMysql ? ['codeMysql' => $codeMysql] : []), 500);
 }
 
 // Explique pourquoi la base ne répond (sans jamais montrer d'identifiant ni de mot de passe) : aide à la mise en route
