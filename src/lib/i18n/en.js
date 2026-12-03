@@ -2905,4 +2905,10 @@ export const EN = {
   "{0} vente(s)": "{0} sale(s)",
   "Ce commerce a déjà des ventes ou des articles : on ne peut importer un ancien compte que dans un compte neuf.": "This business already has sales or items: an old account can only be imported into a new account.",
   "Cette empreinte n’est pas reconnue : connectez-vous avec votre numéro et votre code PIN": "This fingerprint is not recognised: sign in with your number and PIN",
+  "Une caisse qui marche sans internet": "A till that works without internet",
+  "Ventes, tickets et crédit des clients, même quand le réseau coupe.": "Sales, receipts and customer credit, even when the network drops.",
+  "Un stock toujours juste": "Stock that is always right",
+  "Entrées, inventaire et alertes avant la rupture, calculés à chaque vente.": "Deliveries, inventory and low-stock alerts, worked out with every sale.",
+  "Vos clients vous trouvent": "Customers can find you",
+  "Boutique en ligne, commandes en retrait ou en livraison.": "Online shop, orders for pick-up or delivery.",
 };

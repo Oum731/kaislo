@@ -319,18 +319,28 @@ button.liste-item:hover, .liste-item.cliquable:hover { background: var(--surface
 
 /* Connexion / inscription */
 .connexion { min-height: 100dvh; display: grid; background: var(--surface); }
-@media (min-width: 960px) { .connexion { grid-template-columns: 5fr 7fr; } }
 .connexion-visuel { display: none; }
+.connexion-panneau { padding: 24px 20px 32px; display: flex; flex-direction: column; max-width: 500px; width: 100%; margin: 0 auto; }
+.connexion-carte { width: 100%; }
+.connexion-pied { margin-top: 24px; }
 @media (min-width: 960px) {
+  .connexion { grid-template-columns: 5fr 6fr; background: var(--fond); }
   .connexion-visuel {
-    display: flex; flex-direction: column; justify-content: space-between;
-    background: var(--encre); color: var(--creme); padding: 44px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 40px; padding: 48px 56px;
+    background: radial-gradient(120% 90% at 100% 0%, rgba(5,86,31,.55), transparent 60%), var(--encre); color: var(--creme);
   }
-  .connexion-visuel h2 { font-size: 30px; max-width: 420px; line-height: 1.2; }
+  .connexion-visuel h2 { font-size: 32px; max-width: 440px; line-height: 1.18; }
   .connexion-visuel .cercle { display: none; }
+  .avantages { list-style: none; margin: 36px 0 0; padding: 0; display: grid; gap: 22px; max-width: 440px; }
+  .avantages li { display: flex; gap: 16px; align-items: flex-start; }
+  .avantages .pastille { width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); display: grid; place-items: center; flex: none; color: #f5b014; }
+  .avantages b { display: block; font-size: 16px; }
+  .avantages .petit { display: block; margin-top: 2px; opacity: .72; line-height: 1.45; }
+  .connexion-panneau { max-width: none; justify-content: center; align-items: center; padding: 40px; }
+  .connexion-carte { max-width: 460px; background: var(--surface); border: 1px solid var(--bordure); border-radius: 20px; padding: 32px 32px 28px; box-shadow: 0 12px 40px rgba(20, 40, 30, .07); }
+  .connexion-carte .logo-haut { display: none; }
+  .connexion .intro { margin-top: 4px; }
 }
-.connexion-panneau { padding: 24px 20px 40px; display: flex; flex-direction: column; max-width: 500px; width: 100%; margin: 0 auto; }
-@media (min-width: 960px) { .connexion-panneau { padding: 48px 40px; justify-content: center; } }
 .connexion .intro { margin: 28px 0 20px; }
 .connexion .intro h1 { font-size: 26px; }
 .connexion .intro p { margin-top: 6px; color: var(--encre-2); }
@@ -1540,3 +1550,6 @@ html[dir='rtl'] .billet-cuisine { border-left: 0; border-right: 6px solid var(--
 .recuperer > summary { list-style: none; text-align: center; }
 .recuperer > summary::-webkit-details-marker { display: none; }
 .recuperer > summary:hover { text-decoration: underline; }
+@media (min-width: 960px) { .connexion-carte > .ligne.espace { justify-content: flex-end; } }
+/* L'indicatif du pays se place devant le numéro (la règle « .champ > span » le mettait au-dessus) */
+.champ > .champ-telephone { display: flex; margin: 0; font-size: inherit; font-weight: inherit; color: inherit; }

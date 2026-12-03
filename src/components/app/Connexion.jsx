@@ -37,8 +37,9 @@ export default function Connexion() {
     <div className="connexion">
       <PanneauVisuel />
       <div className="connexion-panneau">
+       <div className="connexion-carte">
         <div className="ligne espace">
-          <Link href="/" className="logo"><Marque /> {tr('Kaislo')}</Link>
+          <Link href="/" className="logo logo-haut"><Marque /> {tr('Kaislo')}</Link>
           <span className="ligne" style={{ gap: 6 }}>
             {/* Choix de la langue : discret, visible dès l'accueil */}
             <SelecteurLangueDiscret langue={langueActive()} surChanger={s.changerLangue} />
@@ -53,23 +54,35 @@ export default function Connexion() {
         {e === 'inscription' && <Inscription />}
         {e === 'connexion' && <ConnexionTelephone />}
         {e === 'suspendu' && s.d && <CommerceSuspendu />}
+       </div>
+       <p className="tres-petit muet centre connexion-pied">{tr('© {0} Amorac · Kaislo', [new Date().getFullYear()])}</p>
       </div>
     </div>
   );
 }
 
-// Grand écran : panneau vert foncé avec un message
+// Grand écran : panneau vert foncé avec ce que fait Kaislo
 function PanneauVisuel() {
+  const avantages = [
+    ['caisse', tr('Une caisse qui marche sans internet'), tr('Ventes, tickets et crédit des clients, même quand le réseau coupe.')],
+    ['stock', tr('Un stock toujours juste'), tr('Entrées, inventaire et alertes avant la rupture, calculés à chaque vente.')],
+    ['produits', tr('Vos clients vous trouvent'), tr('Boutique en ligne, commandes en retrait ou en livraison.')],
+  ];
   return (
     <div className="connexion-visuel">
-      <span className="cercle" style={{ width: 420, height: 420, right: -140, top: -120, background: 'rgba(233,162,59,.16)' }} />
-      <span className="cercle" style={{ width: 260, height: 260, left: -90, bottom: -80, background: 'rgba(5,86,31,.6)' }} />
       <span className="logo" style={{ color: 'var(--creme)', position: 'relative' }}><Marque /> {tr('Kaislo')}</span>
-      <div style={{ position: 'relative' }}>
+      <div className="centre-visuel">
         <h2>{tr('Vendez plus vite. Comptez moins. Gagnez plus.')}</h2>
-        <p style={{ opacity: 0.75, marginTop: 14, maxWidth: 420 }}>{tr('Ventes, tickets, carnet de crédit, tables, stock et marges : tout votre commerce dans votre poche.')}</p>
+        <ul className="avantages">
+          {avantages.map(([icone, titre, texte]) => (
+            <li key={icone}>
+              <span className="pastille"><Icone nom={icone} /></span>
+              <span><b>{titre}</b><span className="petit">{texte}</span></span>
+            </li>
+          ))}
+        </ul>
       </div>
-      <p className="petit" style={{ opacity: 0.6, position: 'relative' }}>{tr('Fonctionne sans internet')}</p>
+      <span />
     </div>
   );
 }
