@@ -18,6 +18,7 @@ import { estServeur, noterTout, tailleFile } from '@/lib/donnees/synchro.js';
 import { API_ACTIVE, appelApi, nomAppareil } from '@/lib/api.js';
 import { biometrieDisponible, activerBiometrie, connexionBiometrie, nomBiometrie, verifierBiometrieLocale } from '@/lib/biometrie.js';
 import { tr } from '@/lib/i18n';
+import { erreurMotDePasse } from '@/lib/mot-de-passe.js';
 import { choisirPays } from '@/lib/pays-visiteur';
 import { memoriserEspace, oublierEspace } from '@/lib/espace';
 import { suivreInscription } from '@/lib/mesure';
@@ -148,6 +149,41 @@ export const trancheSession = (set, get) => ({
       if (!memo || !chargerCommerce(memo.commerceId)) return tr('Pas de connexion internet. La première connexion sur cet appareil demande internet.');
       if ((await empreintePin(memo.sel, pin)) !== memo.hash) return tr('Numéro, mot de passe ou code PIN incorrect');
       return get().ouvrirSessionHorsLigne(memo.commerceId, memo.utilisateurId);
+    } finally {
+      set({ connexionEnCours: false });
+    }
+  },
+
+  /**
+   * Changer son propre secret depuis son profil : mot de passe (gérant) ou code PIN (vendeur). L'ancien est redemandé.
+   * Renvoie (promesse) un message d'erreur, ou null. Les autres appareils de la personne sont déconnectés par le serveur.
+   */
+  async changerMonSecret(actuel, nouveau, confirmation) {
+    const { d, utilisateur } = get();
+    const gerant = utilisateur?.role === 'gerant';
+    if (!actuel) return gerant ? tr('Entrez votre mot de passe actuel') : tr('Entrez votre code PIN actuel');
+    const faible = gerant ? erreurMotDePasse(nouveau) : (/^\d{4}$/.test(nouveau) ? null : 'Le code PIN doit contenir 4 chiffres');
+    if (faible) return tr(faible);
+    if (nouveau !== confirmation) return gerant ? tr('Les deux mots de passe ne sont pas identiques') : tr('Les deux codes PIN ne sont pas identiques');
+    if (nouveau === actuel) return gerant ? tr('Le nouveau mot de passe doit être différent de l’ancien') : tr('Le nouveau code PIN doit être différent de l’ancien');
+    if (!estServeur(d)) {
+      // Compte gardé seulement dans l'appareil (démo ou hors serveur)
+      if (get().estDemoActuel()) return tr('Démonstration : le mot de passe ne se change pas ici.');
+      if (utilisateur.pin !== actuel) return gerant ? tr('Mot de passe actuel incorrect') : tr('Code PIN actuel incorrect');
+      get().majDonnees((x) => ({ utilisateurs: x.utilisateurs.map((u) => (u.id === utilisateur.id ? { ...u, pin: nouveau } : u)) }));
+      return null;
+    }
+    set({ connexionEnCours: true });
+    try {
+      await appelApi('POST', '/mon-secret', { actuel, nouveau }, get().jetonServeur());
+      // Reconnexion sans internet : l'empreinte du nouveau secret remplace l'ancienne sur cet appareil
+      const cle = cleTelephone(utilisateur.telephone);
+      const sel = crypto.getRandomValues(new Uint32Array(2)).join('-');
+      const memo = get().prefs.pinsHors?.[cle];
+      if (memo) get().sauverPrefs({ pinsHors: { ...get().prefs.pinsHors, [cle]: { ...memo, sel, hash: await empreintePin(sel, nouveau) } } });
+      return null;
+    } catch (e) {
+      return e.horsLigne ? tr('Pas de connexion internet : le changement demande internet.') : e.message;
     } finally {
       set({ connexionEnCours: false });
     }

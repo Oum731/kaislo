@@ -317,18 +317,55 @@ button.liste-item:hover, .liste-item.cliquable:hover { background: var(--surface
 .carte-utilisateur .infos { display: none; min-width: 0; }
 @media (min-width: 1180px) { .carte-utilisateur .infos { display: block; } }
 
-/* Connexion / inscription : un seul écran, une carte centrée */
-.connexion { min-height: 100dvh; display: grid; background: var(--surface); }
-.connexion-panneau { padding: 24px 20px 32px; display: flex; flex-direction: column; max-width: 500px; width: 100%; margin: 0 auto; }
-.connexion-carte { width: 100%; }
+/* Connexion / inscription : une carte centrée sous la marque, sur un fond aux couleurs du logo */
+.connexion {
+  min-height: 100dvh; display: grid; background: var(--surface);
+}
+.connexion-panneau { padding: 28px 20px 32px; display: flex; flex-direction: column; max-width: 520px; width: 100%; margin: 0 auto; }
+.connexion-marque { text-align: center; margin: 4px 0 22px; }
+.connexion-marque .logo { font-size: 30px; gap: 12px; }
+.connexion-marque .logo-marque { width: 44px; height: 44px; }
+.connexion-marque p { margin: 8px 0 0; color: var(--encre-2); font-size: 14.5px; }
+.connexion-carte { width: 100%; position: relative; }
+.connexion-barre { min-height: 40px; margin-bottom: 4px; }
 .connexion-pied { margin-top: 24px; }
 @media (min-width: 640px) {
-  .connexion { background: var(--fond); }
+  .connexion {
+    background:
+      radial-gradient(60% 50% at 8% 0%, rgba(5, 86, 31, .13), transparent 70%),
+      radial-gradient(50% 45% at 100% 100%, rgba(245, 176, 20, .16), transparent 70%),
+      var(--fond);
+  }
   .connexion-panneau { max-width: none; justify-content: center; align-items: center; padding: 40px 24px; }
-  .connexion-carte { max-width: 480px; background: var(--surface); border: 1px solid var(--bordure); border-radius: 20px; padding: 32px 32px 28px; box-shadow: 0 12px 40px rgba(20, 40, 30, .07); }
+  .connexion-marque { margin-bottom: 26px; }
+  .connexion-carte {
+    max-width: 500px; background: var(--surface); border: 1px solid var(--bordure); border-radius: 24px; padding: 34px 38px 30px;
+    box-shadow: 0 24px 70px rgba(20, 40, 30, .10), 0 2px 6px rgba(20, 40, 30, .04); overflow: hidden;
+  }
+  .connexion-carte::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 5px; background: linear-gradient(90deg, #05561f, #f5b014); }
 }
+/* Champs, onglets et boutons de ces écrans : plus grands, plus doux */
+.connexion .champ input, .connexion .champ select { height: 50px; border-radius: 12px; border-width: 1.5px; padding: 0 14px; font-size: 15.5px; background: #fff; }
+.connexion .champ input:focus, .connexion .champ select:focus { box-shadow: 0 0 0 4px rgba(5, 86, 31, .12); }
+.connexion .champ > span:first-child { font-size: 13.5px; color: var(--encre); }
+.connexion .champ-telephone .indicatif { border-radius: 12px 0 0 12px; border-width: 1.5px; font-size: 15px; }
+.connexion .segment { padding: 4px; border-radius: 14px; }
+.connexion .segment button { height: 40px; border-radius: 10px; font-size: 14px; }
+.connexion .segment button.actif { color: var(--vert); font-weight: 700; box-shadow: 0 2px 6px rgba(20, 33, 28, .10); }
+.connexion .btn.grand { height: 54px; border-radius: 14px; font-size: 16px; letter-spacing: .01em; }
+.connexion .btn:not(.secondaire):not(.fantome):not(.danger) { background: linear-gradient(180deg, #0a6a26, #05561f); box-shadow: 0 8px 20px rgba(5, 86, 31, .24); }
+.connexion .btn:not(.secondaire):not(.fantome):not(.danger):hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 12px 26px rgba(5, 86, 31, .30); }
+.connexion .btn:disabled { box-shadow: none; }
+.connexion .btn.secondaire { height: 54px; border-radius: 14px; }
+.connexion .choix-carte { border-radius: 14px; padding: 14px 16px; border-width: 1.5px; background: #fff; }
+.connexion .choix-carte:hover { border-color: var(--vert); box-shadow: 0 6px 18px rgba(5, 86, 31, .10); background: #fff; }
+.connexion .etapes { margin: 6px 0 4px; gap: 6px; }
+.connexion .etapes span { height: 6px; border-radius: 3px; }
+.connexion .etapes span.faite { background: linear-gradient(90deg, #05561f, #3c8a54); }
+.connexion .section-titre { margin-top: 22px; }
+.connexion .bouton-rond { width: 40px; height: 40px; }
 .connexion .intro { margin: 28px 0 20px; }
-.connexion .intro h1 { font-size: 26px; }
+.connexion .intro h1 { font-size: 28px; letter-spacing: -0.02em; }
 .connexion .intro p { margin-top: 6px; color: var(--encre-2); }
 .choix-carte {
   width: 100%; display: flex; align-items: center; gap: 12px; text-align: left;

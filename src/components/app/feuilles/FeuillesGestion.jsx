@@ -313,6 +313,52 @@ export function FeuilleCategorie({ categorie }) {
   );
 }
 
+// ---------- Mon profil : changer son mot de passe (gérant) ou son code PIN (vendeur) ----------
+export function FeuilleSecret() {
+  const s = useKaislo();
+  const gerant = s.utilisateur?.role === 'gerant';
+  const [f, setF] = useState({ actuel: '', nouveau: '', confirmation: '' });
+  const [enCours, setEnCours] = useState(false);
+  const [erreur, setErreur] = useState('');
+  const enregistrer = async () => {
+    setEnCours(true);
+    setErreur('');
+    const err = await s.changerMonSecret(f.actuel, f.nouveau, f.confirmation);
+    setEnCours(false);
+    if (err) return setErreur(err);
+    s.message(gerant ? tr('Mot de passe changé') : tr('Code PIN changé'));
+    s.fermer();
+  };
+  const maj = (cle) => (v) => { setF((x) => ({ ...x, [cle]: v })); setErreur(''); };
+  const champPin = (cle, libelle, complete) => (
+    <label className="champ"><span>{libelle}</span>
+      <input className="pin-saisie" type="password" inputMode="numeric" autoComplete={complete} maxLength={4} placeholder="••••" value={f[cle]} onChange={(e) => maj(cle)(e.target.value.replace(/\D/g, '').slice(0, 4))} />
+    </label>
+  );
+  return (
+    <Feuille titre={gerant ? tr('Changer mon mot de passe') : tr('Changer mon code PIN')} sousTitre={s.utilisateur?.nom} surFermer={s.fermer}
+      pied={<button className="btn bloc" onClick={enregistrer} disabled={enCours || !f.actuel || !f.nouveau || !f.confirmation}>{enCours ? tr('Enregistrement…') : tr('Enregistrer')}</button>}>
+      <form className="pile" onSubmit={(e) => { e.preventDefault(); enregistrer(); }}>
+        {gerant ? (
+          <>
+            <ChampMotDePasse libelle={tr('Mot de passe actuel')} valeur={f.actuel} surChanger={maj('actuel')} autoFocus />
+            <ChampMotDePasse libelle={tr('Nouveau mot de passe')} valeur={f.nouveau} autoComplete="new-password" surChanger={maj('nouveau')} aide={tr('8 caractères au moins, avec une lettre et un chiffre.')} />
+            <ChampMotDePasse libelle={tr('Confirmez le nouveau mot de passe')} valeur={f.confirmation} autoComplete="new-password" surChanger={maj('confirmation')} />
+          </>
+        ) : (
+          <>
+            {champPin('actuel', tr('Code PIN actuel'), 'current-password')}
+            {champPin('nouveau', tr('Nouveau code PIN (4 chiffres)'), 'new-password')}
+            {champPin('confirmation', tr('Confirmez le nouveau code PIN'), 'new-password')}
+          </>
+        )}
+        {erreur && <p className="alerte">{erreur}</p>}
+        <p className="tres-petit muet">{tr('Vos autres appareils seront déconnectés : vous devrez y entrer le nouveau secret.')}</p>
+      </form>
+    </Feuille>
+  );
+}
+
 // ---------- Vendeur (PIN + droits) ----------
 export function FeuilleUtilisateur({ utilisateur }) {
   const s = useKaislo();
@@ -702,6 +748,12 @@ export function FeuilleCompte() {
               <Icone nom="droite" className="muet" />
             </button>
           )}
+          <button className="liste-item" onClick={() => s.ouvrir('secret')}>
+            <span className="mini-emoji teinte-safran"><Icone nom="bouclier" /></span>
+            <b className="grandit">{s.estGerant() ? tr('Changer mon mot de passe') : tr('Changer mon code PIN')}</b>
+            <span className="petit muet">{tr('Sécurité')}</span>
+            <Icone nom="droite" className="muet" />
+          </button>
           <button className="liste-item" onClick={() => s.ouvrir('planning')}>
             <span className="mini-emoji teinte-vert"><Icone nom="clients" /></span>
             <b className="grandit">{s.estGerant() ? tr('Planning de l’équipe') : tr('Mon planning')}</b>

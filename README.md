@@ -663,3 +663,5 @@ Inscription sur `/livreurs/`, validation par l'équipe (espace Kaislo → Livreu
 ## Mot de passe du gérant, code PIN des vendeurs
 
 Le gérant se connecte avec son numéro et un **mot de passe** (8 caractères au moins, une lettre et un chiffre ; règles communes `src/lib/mot-de-passe.js` et `erreurMotDePasseGerant()` dans `api/lib/outils.php`, comparées par un test). Les vendeurs gardent un **code PIN à 4 chiffres**. Le secret est haché (bcrypt) dans la même colonne `pin_hash` : aucune migration. Les gérants inscrits avant ce changement gardent leur PIN tant qu'ils n'ont pas choisi de mot de passe (Réglages → Équipe → leur nom) : la connexion et les confirmations (annulation, restauration, suppression, nouveau commerce) acceptent l'un ou l'autre. L'inscription accepte encore l'ancien champ `pin` (4 chiffres) pour les anciennes versions de l'application. Écran de connexion : « Gérant · mot de passe » / « Vendeur · code PIN ».
+
+Changer son secret : Mon compte → « Changer mon mot de passe » (gérant) ou « Changer mon code PIN » (vendeur) → `POST /api/mon-secret { actuel, nouveau }` ; l'ancien est redemandé, les autres appareils de la personne sont déconnectés.

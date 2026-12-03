@@ -74,3 +74,30 @@ test('connexion : mot de passe ou PIN selon le compte ; mauvais secret refusé ;
   assert.equal((await api('POST', '/connexion', { telephone: '0712340002', pays: 'CI', motDePasse: 'MonMotDePasse2026' })).statut, 401);
   assert.equal((await api('POST', '/connexion', { telephone: '0712340002', pays: 'CI', motDePasse: 'NouveauMdp2027' })).statut, 200);
 });
+
+test('profil : chacun change son propre secret (ancien redemandé), les autres appareils sont déconnectés', async () => {
+  const g = await inscrire({ nom: 'Fanta', telephone: '0712340012', motDePasse: 'Initial2026ab' }, 'Chez Fanta', '0712340011');
+  assert.equal(g.statut, 201);
+  const appareil1 = g.jeton;
+  const appareil2 = (await api('POST', '/connexion', { telephone: '0712340012', pays: 'CI', motDePasse: 'Initial2026ab' })).jeton;
+  assert.ok(appareil2);
+  const change = (jeton, corps) => api('POST', '/mon-secret', corps, jeton);
+  assert.equal((await change(appareil1, { actuel: 'MauvaisMdp123', nouveau: 'Nouveau2027abc' })).statut, 401, 'ancien faux');
+  assert.equal((await change(appareil1, { actuel: 'Initial2026ab', nouveau: 'faible' })).statut, 400, 'nouveau trop faible');
+  assert.equal((await change(appareil1, { actuel: 'Initial2026ab', nouveau: 'Initial2026ab' })).statut, 400, 'identique');
+  assert.equal((await change(appareil1, { actuel: 'Initial2026ab', nouveau: 'Nouveau2027abc' })).ok, true);
+  assert.equal((await api('POST', '/connexion', { telephone: '0712340012', pays: 'CI', motDePasse: 'Initial2026ab' })).statut, 401, 'l’ancien ne marche plus');
+  assert.equal((await api('POST', '/connexion', { telephone: '0712340012', pays: 'CI', motDePasse: 'Nouveau2027abc' })).statut, 200);
+  assert.equal((await api('GET', '/messages', null, appareil1)).statut !== 401, true, 'cet appareil reste connecté');
+  assert.equal((await api('GET', '/messages', null, appareil2)).statut, 401, 'l’autre appareil est déconnecté');
+  // vendeur : son PIN, différent de celui du gérant
+  const jeton = (await api('POST', '/connexion', { telephone: '0712340012', pays: 'CI', motDePasse: 'Nouveau2027abc' })).jeton;
+  assert.equal((await api('POST', '/utilisateurs', { nom: 'Vendeur', telephone: '0712340013', pin: '4321', actif: true }, jeton)).ok, true);
+  const v = (await api('POST', '/connexion', { telephone: '0712340013', pays: 'CI', pin: '4321' })).jeton;
+  assert.equal((await change(v, { actuel: '0000', nouveau: '5678' })).statut, 401);
+  assert.equal((await change(v, { actuel: '4321', nouveau: 'abcd' })).statut, 400, 'un PIN, pas un mot de passe');
+  assert.equal((await change(v, { actuel: '4321', nouveau: '5678' })).ok, true);
+  assert.equal((await api('POST', '/connexion', { telephone: '0712340013', pays: 'CI', pin: '4321' })).statut, 401);
+  assert.equal((await api('POST', '/connexion', { telephone: '0712340013', pays: 'CI', pin: '5678' })).statut, 200);
+  assert.equal((await api('POST', '/mon-secret', { actuel: 'x', nouveau: 'y' })).statut, 401, 'connexion nécessaire');
+});

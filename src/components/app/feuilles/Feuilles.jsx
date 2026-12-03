@@ -8,7 +8,7 @@ import {
   FeuilleChoixClient, FeuilleChoixTable, FeuilleScan, FeuillePoids, FeuilleSerie, FeuilleCloture, FeuilleTicketCloture, FeuilleOuverture,
 } from './FeuillesVente';
 import {
-  FeuilleProduit, FeuilleCategorie, FeuilleUtilisateur, FeuilleDepense, FeuilleClient, FeuilleFicheClient,
+  FeuilleProduit, FeuilleCategorie, FeuilleUtilisateur, FeuilleSecret, FeuilleDepense, FeuilleClient, FeuilleFicheClient,
   FeuilleCredit, FeuilleSuppressionCompte, FeuilleRemboursement, FeuilleRecuRemboursement, FeuilleEntreeStock, FeuilleAjustement, FeuilleCompte, FeuilleMenu, FeuilleBiometrie,
 } from './FeuillesGestion';
 
@@ -50,6 +50,7 @@ const FEUILLES = {
   produit: FeuilleProduit,
   categorie: FeuilleCategorie,
   utilisateur: FeuilleUtilisateur,
+  secret: FeuilleSecret,
   depense: FeuilleDepense,
   client: FeuilleClient,
   ficheClient: FeuilleFicheClient,
