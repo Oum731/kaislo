@@ -686,7 +686,7 @@ button.kpi:hover { border-color: var(--bordure-forte); }
 .site-nav { display: none; gap: 24px; font-weight: 500; font-size: 14.5px; color: var(--encre-2); }
 .site-nav a { text-decoration: none; }
 .site-nav a:hover { color: var(--encre); }
-@media (min-width: 900px) { .site-nav { display: flex; } }
+@media (min-width: 1180px) { .site-nav { display: flex; } }
 .site-entete .actions { margin-left: auto; display: flex; gap: 8px; }
 .site-entete .actions .secondaire:not(.toujours) { display: none; }
 @media (min-width: 640px) { .site-entete .actions .secondaire:not(.toujours) { display: inline-flex; } }
@@ -706,7 +706,7 @@ button.kpi:hover { border-color: var(--bordure-forte); }
 .menu-site-panneau > a { padding: 14px 0; border-bottom: 1px solid var(--bordure); font-weight: 600; font-size: 16px; text-decoration: none; color: var(--encre); }
 .menu-site-actions { display: grid; gap: 10px; margin-top: 18px; }
 .site-entete .menu-site-actions .btn { display: flex; } /* « Se connecter » est masqué dans l’en-tête, pas dans le menu */
-@media (min-width: 900px) { .bouton-menu-site, .menu-site-voile, .menu-site-panneau { display: none; } }
+@media (min-width: 1180px) { .bouton-menu-site, .menu-site-voile, .menu-site-panneau { display: none; } }
 
 .hero { padding: 56px 0 40px; border-bottom: 1px solid var(--bordure); background: var(--fond); }
 .hero-texte { max-width: 720px; }
@@ -1585,3 +1585,27 @@ html[dir='rtl'] .billet-cuisine { border-left: 0; border-right: 6px solid var(--
 .champ-mdp input { flex: 1; min-width: 0; padding-right: 92px; }
 .afficher-mdp { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: none; border: 0; color: var(--vert); font-weight: 700; font-size: 13px; padding: 8px 10px; cursor: pointer; border-radius: 8px; }
 .afficher-mdp:hover { background: var(--vert-clair); }
+
+/* ---------- Petits écrans : rien ne doit dépasser du cadre (téléphones de 320 à 480 px, police agrandie) ---------- */
+html, body { max-width: 100%; overflow-x: clip; }
+img, video, canvas, iframe { max-width: 100%; }
+.annuaire-vide { grid-template-columns: minmax(0, 1fr); }
+.annuaire-vide .btn { white-space: normal; height: auto; min-height: 50px; padding-block: 10px; max-width: 100%; text-align: center; }
+.annuaire-vide label { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 8px; }
+.annuaire-vide select { max-width: 100%; }
+.liens-langue { display: inline-flex; align-items: center; gap: 2px; flex: none; }
+@media (max-width: 520px) {
+  .btn.bloc, .btn.grand { white-space: normal; text-align: center; line-height: 1.25; height: auto; min-height: 50px; padding-block: 10px; }
+  .site-entete .site-largeur { gap: 8px; padding: 0 14px; }
+  .site-entete .logo { font-size: 18px; gap: 6px; flex: none; }
+  .site-entete .logo .logo-marque { width: 30px; height: 30px; }
+  .site-entete .actions { gap: 6px; min-width: 0; }
+  .site-entete .actions .btn { padding: 0 11px; font-size: 13.5px; height: 36px; white-space: nowrap; }
+  .site-entete .liens-langue svg { display: none; }
+  .vitrine-feuille, .vitrine-voile { max-width: 100%; }
+}
+@media (max-width: 350px) {
+  .site-entete .site-largeur { height: auto; flex-wrap: wrap; padding-block: 8px; row-gap: 8px; }
+  .site-entete .actions { margin-left: 0; width: 100%; }
+  .site-entete .actions .btn { flex: 1; justify-content: center; }
+}

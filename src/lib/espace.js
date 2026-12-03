@@ -38,11 +38,11 @@ export function espaceMemorise() {
 export const enModeApplication = () => typeof window !== 'undefined' && (!!window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true);
 
 // Petit script placé tout en haut de la page d'accueil du site : redirige avant l'affichage (pas de flash).
-//  - application installée : directement dans son espace (le dernier où la personne s'est connectée, sinon l'application des commerces ; sur iPhone, l'icône garde l'adresse de la page où on l'a ajoutée, souvent l'accueil du site)
-//  - quelqu'un de connecté : dans son espace
+//  - quelqu'un de connecté (application installée ou navigateur) : dans son espace, le dernier où il s'est connecté
+//  - un visiteur qui n'est connecté nulle part : il reste sur l'accueil général du site
 // Ajouter ?site=1 à l'adresse pour voir quand même la page publique.
 export const SCRIPT_REDIRECTION_ESPACE =
-  `try{var s=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true,e=localStorage.getItem('${CLE}'),a=${JSON.stringify(ADRESSES_ESPACES)},v=/[?&]site\\b/.test(location.search);if(v)sessionStorage.setItem('kaislo-site','1');v=v||sessionStorage.getItem('kaislo-site')==='1';if(!v){if(s)location.replace('${BASE_PATH}'+a[e&&a[e]?e:'app']);else if(e&&a[e])location.replace('${BASE_PATH}'+a[e])}}catch(_){}`;
+  `try{var s=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true,e=localStorage.getItem('${CLE}'),a=${JSON.stringify(ADRESSES_ESPACES)},v=/[?&]site\\b/.test(location.search);if(v)sessionStorage.setItem('kaislo-site','1');v=v||sessionStorage.getItem('kaislo-site')==='1';if(!v){if(e&&a[e])location.replace('${BASE_PATH}'+a[e])}}catch(_){}`;
 
 // Service worker du site : nécessaire à l'installation sur l'écran d'accueil et à l'ouverture rapide (espaces Kaislo Équipe et commercial)
 export function enregistrerServiceWorker() {
