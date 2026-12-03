@@ -8,7 +8,7 @@ import { appelApi } from '@/lib/api.js';
 import { tr } from '@/lib/i18n';
 import { avecStocks } from '@/lib/donnees/stock.js';
 import { enregistrerCommerce } from '@/lib/donnees/stockage.js';
-import { estServeur, chargerFile, tailleFile, preparerEnvoi, retirerDeLaFile, appliquerElements, fusionServeur } from '@/lib/donnees/synchro.js';
+import { estServeur, noterPhotos, chargerFile, tailleFile, preparerEnvoi, retirerDeLaFile, appliquerElements, fusionServeur } from '@/lib/donnees/synchro.js';
 
 const INTERVALLE_MS = 30000;
 const INTERVALLE_POSTE_MS = 5000; // appareil poste relié à l'imprimante : les tickets des vendeurs sortent vite
@@ -43,6 +43,13 @@ export const trancheSynchro = (set, get) => ({
     window.addEventListener('online', get().synchroniser);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') get().synchroniser(); });
     set({ synchro: { ...get().synchro, enAttente: tailleFile(get().d.commerce.id) } });
+    // Une fois par commerce et par appareil : renvoyer les photos gardées ici (le serveur a pu être remis à zéro et les avoir perdues)
+    const idCommerce = get().d.commerce.id;
+    if (!get().prefs.photosRenvoyees?.[idCommerce]) {
+      noterPhotos(get().d).then(() => get().sauverPrefs({ photosRenvoyees: { ...(get().prefs.photosRenvoyees || {}), [idCommerce]: true } }))
+        .catch(() => {}).finally(() => get().synchroniser());
+      return;
+    }
     get().synchroniser();
   },
 
