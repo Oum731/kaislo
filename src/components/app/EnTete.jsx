@@ -25,7 +25,11 @@ export function EnTete({ surTitre, titre, children, avecLogo = false }) {
   const s = useKaislo();
   return (
     <header className="barre-haut">
-      {avecLogo && <ImageStockee reference={s.d.commerce.logo} className="logo-commerce" alt={tr('Logo {0}', [s.d.commerce.nom])} />}
+      {avecLogo && (
+        <button type="button" className="logo-lien" onClick={s.allerAccueil} aria-label={tr('Accueil')}>
+          <ImageStockee reference={s.d.commerce.logo} className="logo-commerce" alt={tr('Logo {0}', [s.d.commerce.nom])} />
+        </button>
+      )}
       <div className="titres">
         {surTitre && <p className="sur-titre">{surTitre}</p>}
         <h1>{titre}</h1>
