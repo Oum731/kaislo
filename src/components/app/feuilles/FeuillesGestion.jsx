@@ -14,7 +14,7 @@ import { useKaislo } from '@/store/kaislo';
 import { genId, formatDate, formatHeure, symbole, quantiteUnite } from '@/lib/utils/format';
 import { CATEGORIES_DEPENSES, COULEURS, UNITES, typeCommerce } from '@/lib/donnees/modeles';
 import { historiqueClient, soldeClient, lienRappelWhatsApp } from '@/lib/donnees/credit';
-import { Feuille, Icone, Segment, Reglage, ChampMontant, ApercuTicket, Avatar, ChoixImage, initiales, ChampTelephone, ZoneMessage } from '@/components/ui';
+import { Feuille, Icone, Segment, Reglage, ChampMontant, ApercuTicket, Avatar, ChoixImage, initiales, ChampTelephone, ZoneMessage, ChampMotDePasse } from '@/components/ui';
 import { enregistrerImage, supprimerImage } from '@/lib/donnees/images';
 import { UNITES_GROS, grosDisponible } from '@/lib/donnees/gros';
 import { dire, voixDisponible } from '@/lib/voix';
@@ -330,9 +330,13 @@ export function FeuilleUtilisateur({ utilisateur }) {
       <div className="pile">
         <label className="champ"><span>{tr('Nom et prénom')}</span><input value={b.nom} onChange={(e) => setB({ ...b, nom: e.target.value })} placeholder={tr('Ex : Kaislo')} /></label>
         <ChampTelephone libelle={tr('Numéro de téléphone (pour se connecter)')} pays={s.d.commerce.pays} verifier={!s.estDemoActuel()} valeur={b.telephone || ''} surChanger={(v) => setB({ ...b, telephone: v })} />
-        <label className="champ"><span>{tr('Code PIN (4 chiffres)')}</span><input className="pin-saisie" inputMode="numeric" maxLength={4} value={b.pin || ''} onChange={(e) => setB({ ...b, pin: e.target.value })} placeholder="••••" /></label>
+        {b.role === 'gerant' ? (
+          <ChampMotDePasse libelle={tr('Mot de passe')} valeur={b.pin || ''} autoComplete="new-password" surChanger={(v) => setB({ ...b, pin: v })} aide={tr('8 caractères au moins, avec une lettre et un chiffre.')} />
+        ) : (
+          <label className="champ"><span>{tr('Code PIN (4 chiffres)')}</span><input className="pin-saisie" inputMode="numeric" maxLength={4} value={b.pin || ''} onChange={(e) => setB({ ...b, pin: e.target.value })} placeholder="••••" /></label>
+        )}
         {enLigne && b.id && <p className="tres-petit muet">{tr('Laissez vide pour garder le code actuel. Les codes sont gardés chiffrés sur le serveur : personne ne peut les lire.')}</p>}
-        <p className="tres-petit muet">{tr('Il se connectera avec ce numéro et ce code PIN, sur n’importe quel appareil du commerce.')}</p>
+        <p className="tres-petit muet">{b.role === 'gerant' ? tr('Vous vous connectez avec ce numéro et ce mot de passe, sur n’importe quel appareil.') : tr('Il se connectera avec ce numéro et ce code PIN, sur n’importe quel appareil du commerce.')}</p>
         {b.role !== 'gerant' && (
           <>
             <label className="champ"><span>{tr('Poste (imprimante où sortent ses tickets)')}</span>

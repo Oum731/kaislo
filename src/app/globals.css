@@ -1542,3 +1542,9 @@ html[dir='rtl'] .billet-cuisine { border-left: 0; border-right: 6px solid var(--
 /* Le logo de l'application est un bouton : il ramène à l'accueil (voir allerAccueil dans store/kaislo.js) */
 .logo-lien { background: none; border: 0; padding: 0; color: inherit; cursor: pointer; font: inherit; }
 .logo-lien:focus-visible { outline: 2px solid var(--vert); outline-offset: 3px; border-radius: 8px; }
+
+/* Mot de passe : champ + bouton « Afficher » */
+.champ > .champ-mdp { display: flex; align-items: stretch; margin: 0; font-size: inherit; font-weight: inherit; color: inherit; position: relative; }
+.champ-mdp input { flex: 1; min-width: 0; padding-right: 92px; }
+.afficher-mdp { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: none; border: 0; color: var(--vert); font-weight: 700; font-size: 13px; padding: 8px 10px; cursor: pointer; border-radius: 8px; }
+.afficher-mdp:hover { background: var(--vert-clair); }

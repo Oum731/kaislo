@@ -10,7 +10,7 @@ import { creerLigne, choixComplets, prixDeBase } from '@/lib/donnees/vente';
 import { clientsAvecSolde } from '@/lib/donnees/credit';
 import { formatDate, formatHeure, formatJourLong, symbole, arrondir } from '@/lib/utils/format';
 import { historiqueCaisse } from '@/lib/donnees/cloture';
-import { Feuille, Icone, ApercuTicket, ChampMontant, Segment, ImageStockee, initiales } from '@/components/ui';
+import { Feuille, Icone, ApercuTicket, ChampMontant, Segment, ImageStockee, initiales, ChampMotDePasse } from '@/components/ui';
 import { ContenuPanier } from '../ecrans/Caisse';
 import BoutonContacts from '../BoutonContacts';
 import { venteEnGros } from '@/lib/donnees/gros';
@@ -215,7 +215,7 @@ export function FeuilleAnnulation({ vente }) {
     >
       <div className="pile">
         <label className="champ"><span>{tr('Motif')}</span><input value={motif} onChange={(e) => setMotif(e.target.value)} placeholder={tr('Ex : erreur de saisie, client parti…')} /></label>
-        <label className="champ"><span>{tr('Code PIN du gérant')}</span><input className="pin-saisie" type="password" inputMode="numeric" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value)} placeholder="••••" onKeyDown={(e) => e.key === 'Enter' && pin.length === 4 && confirmer()} /></label>
+        <ChampMotDePasse libelle={tr('Mot de passe du gérant')} valeur={pin} surChanger={setPin} onKeyDown={(e) => e.key === 'Enter' && pin.length >= 4 && confirmer()} />
         <p className="tres-petit muet">{tr('La vente reste dans l’historique, marquée « Annulée ». Elle ne compte plus dans les totaux ni dans la clôture, et les articles reviennent dans le stock.')}</p>
       </div>
     </Feuille>
@@ -280,7 +280,7 @@ export function FeuilleRetourArticle({ vente }) {
           <input type="checkbox" checked={remettre} onChange={(e) => setRemettre(e.target.checked)} />
           <span className="petit">{tr('Remettre les articles en stock (décochez s’ils sont abîmés)')}</span>
         </label>
-        <label className="champ"><span>{tr('Code PIN du gérant')}</span><input className="pin-saisie" type="password" inputMode="numeric" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value)} placeholder="••••" onKeyDown={(e) => e.key === 'Enter' && pin.length === 4 && total > 0 && motif.trim() && confirmer()} /></label>
+        <ChampMotDePasse libelle={tr('Mot de passe du gérant')} valeur={pin} surChanger={setPin} onKeyDown={(e) => e.key === 'Enter' && pin.length >= 4 && total > 0 && motif.trim() && confirmer()} />
         <p className="tres-petit muet">{tr('La vente d’origine ne change pas. Le retour est noté en négatif : il baisse le chiffre d’affaires du jour et, si vous rendez des espèces, l’argent attendu en caisse.')}</p>
       </div>
     </Feuille>

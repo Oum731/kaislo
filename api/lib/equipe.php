@@ -31,11 +31,14 @@ function routeUtilisateur(): never
     $memeNumero = $existant && $existant['cle_telephone'] === $cle;
     if (($autre && $autre['id'] !== $id) || (!$memeNumero && numeroPrisAilleurs($cle, $moi['commerce_id']))) throw new ErreurApi('Ce numéro est déjà utilisé par un autre compte Kaislo', 409);
 
-    $pin = (string) ($e['pin'] ?? '');
+    // Gérant : mot de passe (champ « motDePasse ») ; vendeur : code PIN à 4 chiffres (champ « pin »)
+    $estGerant = $existant && $existant['role'] === 'gerant';
+    $pin = $estGerant ? (string) ($e['motDePasse'] ?? '') : (string) ($e['pin'] ?? '');
+    if ($estGerant && $pin === '' && (string) ($e['pin'] ?? '') !== '') throw new ErreurApi('Le gérant se connecte avec un mot de passe : choisissez-en un (8 caractères au moins, une lettre et un chiffre)');
     if ($pin !== '' || !$existant) {
-        if (!preg_match('/^\d{4}$/', $pin)) throw new ErreurApi('Le code PIN doit contenir 4 chiffres');
+        if ($estGerant) { if ($err = erreurMotDePasseGerant($pin)) throw new ErreurApi($err); }
+        elseif (!preg_match('/^\d{4}$/', $pin)) throw new ErreurApi('Le code PIN doit contenir 4 chiffres');
         // Un vendeur ne doit pas avoir le PIN du gérant (qui valide les annulations)
-        $estGerant = $existant && $existant['role'] === 'gerant';
         if (!$estGerant) {
             foreach (requete("SELECT pin_hash FROM utilisateurs WHERE commerce_id = ? AND role = 'gerant'", [$moi['commerce_id']])->fetchAll() as $g) {
                 if (password_verify($pin, $g['pin_hash'])) throw new ErreurApi('Choisissez un code PIN différent de celui du gérant');
@@ -93,14 +96,14 @@ function routeVerifierGerant(): never
     $cleBlocage = 'gerant:' . $moi['commerce_id'];
     verifierBlocage($cleBlocage);
     foreach (requete("SELECT nom, pin_hash FROM utilisateurs WHERE commerce_id = ? AND role = 'gerant' AND actif = 1", [$moi['commerce_id']])->fetchAll() as $g) {
-        if (preg_match('/^\d{4}$/', $pin) && password_verify($pin, $g['pin_hash'])) {
+        if (secretFournisPlausible($pin) && password_verify($pin, $g['pin_hash'])) {
             effacerEchecs($cleBlocage);
             accorderAutorisation($moi);
             repondre(['ok' => true, 'gerant' => ['nom' => $g['nom']]]);
         }
     }
     if (noterEchec($cleBlocage)) throw new ErreurApi('Trop d’essais : réessayez dans ' . MINUTES_BLOCAGE . ' minutes.', 429);
-    throw new ErreurApi('Code PIN du gérant incorrect', 401);
+    throw new ErreurApi('Mot de passe du gérant incorrect', 401);
 }
 
 // Le code du gérant vient d'être saisi sur l'appareil de cet utilisateur : il peut annuler des ventes pendant quelques heures

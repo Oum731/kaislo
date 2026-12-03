@@ -12,6 +12,7 @@ import { estServeur } from '@/lib/donnees/synchro';
 import { appelApi } from '@/lib/api';
 import { formatDate, formatHeure } from '@/lib/utils/format';
 import { tr } from '@/lib/i18n';
+import { ChampMotDePasse } from '@/components/ui';
 
 export default function Sauvegardes() {
   const s = useKaislo();
@@ -128,7 +129,7 @@ function SauvegardesServeur() {
           {choix?.id === c.id && (
             <div className="carte pile" style={{ padding: 12 }}>
               <p className="petit">{tr('Restaurer cette copie ? Ce qui a été fait depuis disparaîtra sur tous vos appareils, mais l’état actuel est gardé de côté : vous pourrez y revenir.')}</p>
-              <label className="champ"><span>{tr('Code PIN du gérant')}</span><input className="pin-saisie" type="password" inputMode="numeric" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value)} placeholder="••••" onKeyDown={(e) => e.key === 'Enter' && pin.length === 4 && restaurer()} /></label>
+              <ChampMotDePasse libelle={tr('Mot de passe du gérant')} valeur={pin} surChanger={setPin} onKeyDown={(e) => e.key === 'Enter' && pin.length >= 4 && restaurer()} />
               <button className="btn danger" onClick={restaurer} disabled={pin.length < 4 || enCours}>{enCours ? tr('Restauration…') : tr('Restaurer cette copie')}</button>
             </div>
           )}

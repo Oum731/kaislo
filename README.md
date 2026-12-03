@@ -659,3 +659,7 @@ Inscription sur `/livreurs/`, validation par l'équipe (espace Kaislo → Livreu
 - **Réapprovisionnement** (`reappro.js`, Stock → Achats) : articles sous leur seuil, groupés par fournisseur (habituel ou dernier achat), bon de commande par WhatsApp ou copie, mémoire des commandes (`commandesFournisseurs`) jusqu'à l'arrivée de la marchandise. L'envoi n'est jamais automatique : le commerçant valide.
 - **Planning** (`planning.js`, Mon compte → Planning) : créneaux par personne et par jour (`plannings`), écrits par le gérant, lus par l'équipe ; chevauchements refusés, services de nuit.
 - **Multi-boutiques** : `GET /api/commerces/resume` (vue d'ensemble des commerces d'un gérant), affichée dans « Mes commerces ».
+
+## Mot de passe du gérant, code PIN des vendeurs
+
+Le gérant se connecte avec son numéro et un **mot de passe** (8 caractères au moins, une lettre et un chiffre ; règles communes `src/lib/mot-de-passe.js` et `erreurMotDePasseGerant()` dans `api/lib/outils.php`, comparées par un test). Les vendeurs gardent un **code PIN à 4 chiffres**. Le secret est haché (bcrypt) dans la même colonne `pin_hash` : aucune migration. Les gérants inscrits avant ce changement gardent leur PIN tant qu'ils n'ont pas choisi de mot de passe (Réglages → Équipe → leur nom) : la connexion et les confirmations (annulation, restauration, suppression, nouveau commerce) acceptent l'un ou l'autre. L'inscription accepte encore l'ancien champ `pin` (4 chiffres) pour les anciennes versions de l'application. Écran de connexion : « Gérant · mot de passe » / « Vendeur · code PIN ».
