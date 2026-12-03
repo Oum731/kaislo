@@ -315,8 +315,14 @@ function routeInscription(): never
     $numGerant = telephoneValide(texte($gerant, 'telephone', 'votre numéro de téléphone', true, 40), $pays, 'votre numéro');
     $cle = $numGerant['cle'];
     $telGerant = $numGerant['affichage'];
-    $pin = (string) ($gerant['pin'] ?? '');
-    if (!preg_match('/^\d{4}$/', $pin)) throw new ErreurApi('Le code PIN doit contenir 4 chiffres');
+    // Le gérant choisit un mot de passe. Ancien champ « pin » (4 chiffres) : encore accepté pour les anciennes versions de l'application.
+    $pin = (string) ($gerant['motDePasse'] ?? '');
+    if ($pin !== '') {
+        if ($err = erreurMotDePasseGerant($pin)) throw new ErreurApi($err);
+    } else {
+        $pin = (string) ($gerant['pin'] ?? '');
+        if (!preg_match('/^\d{4}$/', $pin)) throw new ErreurApi('Choisissez un mot de passe d’au moins 8 caractères (une lettre et un chiffre au moins)');
+    }
     if (($e['conditionsAcceptees'] ?? false) !== true) throw new ErreurApi('Merci d’accepter les conditions d’utilisation');
     $avisRestaurationLe = controlerRestauration($pays, $type, $e); // pays aux règles particulières pour les restaurants : confirmation obligatoire
     // Code parrain (facultatif) : celui d'un commercial Kaislo, ou le code de parrainage d'un autre commerçant (« P » + 6 chiffres)
@@ -383,9 +389,9 @@ function routeConnexion(): never
 {
     $e = entree();
     $cle = cleConnexion((string) ($e['telephone'] ?? ''), strtoupper((string) ($e['pays'] ?? '')));
-    $pin = (string) ($e['pin'] ?? '');
+    $pin = (string) ($e['motDePasse'] ?? $e['pin'] ?? ''); // mot de passe du gérant, ou code PIN (vendeur, ancien gérant)
     if (!$cle) throw new ErreurApi('Numéro de téléphone incomplet : vérifiez le pays et le numéro');
-    if (!preg_match('/^\d{4}$/', $pin)) throw new ErreurApi('Le code PIN contient 4 chiffres');
+    if (!secretFournisPlausible($pin)) throw new ErreurApi('Entrez votre mot de passe ou votre code PIN');
 
     // Blocage par numéro (5 codes faux) et par adresse (30 codes faux, tous numéros confondus)
     $cleTel = 'tel:' . $cle;
@@ -402,7 +408,7 @@ function routeConnexion(): never
         $bloque = noterEchec($cleTel);
         $bloque = noterEchec($cleIp, 30) || $bloque;
         if ($bloque) throw new ErreurApi('Code incorrect. Trop d’essais : réessayez dans ' . MINUTES_BLOCAGE . ' minutes.', 429);
-        throw new ErreurApi('Numéro ou code PIN incorrect', 401);
+        throw new ErreurApi('Numéro, mot de passe ou code PIN incorrect', 401);
     }
     // Le commerce ouvert est celui utilisé en dernier (parmi ceux qui sont actifs et non suspendus)
     $dernierUsage = fn (array $l) => (string) (requete('SELECT MAX(vu_le) AS v FROM jetons WHERE utilisateur_id = ?', [$l['id']])->fetch()['v'] ?? '');

@@ -138,10 +138,10 @@ function routeAjouterCommerce(): never
     verifierBlocage($cleTel);
     // Un nouvel abonnement engage le gérant : on redemande son code PIN (téléphone prêté, session restée ouverte…)
     $pin = (string) ($e['pin'] ?? '');
-    if (!preg_match('/^\d{4}$/', $pin)) throw new ErreurApi('Entrez votre code PIN à 4 chiffres pour confirmer');
+    if (!secretFournisPlausible($pin)) throw new ErreurApi('Entrez votre mot de passe pour confirmer');
     if (!password_verify($pin, (string) $moi['pin_hash'])) {
         if (noterEchec($cleTel)) throw new ErreurApi('Code incorrect. Trop d’essais : réessayez dans ' . MINUTES_BLOCAGE . ' minutes.', 429);
-        throw new ErreurApi('Code PIN incorrect', 401);
+        throw new ErreurApi('Mot de passe incorrect', 401);
     }
     effacerEchecs($cleTel);
     if (($e['conditionsAcceptees'] ?? false) !== true) throw new ErreurApi('Merci d’accepter les conditions d’utilisation');
