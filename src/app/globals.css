@@ -1538,3 +1538,7 @@ html[dir='rtl'] .billet-cuisine { border-left: 0; border-right: 6px solid var(--
 .recuperer > summary:hover { text-decoration: underline; }
 /* L'indicatif du pays se place devant le numéro (la règle « .champ > span » le mettait au-dessus) */
 .champ > .champ-telephone { display: flex; margin: 0; font-size: inherit; font-weight: inherit; color: inherit; }
+
+/* Le logo de l'application est un bouton : il ramène à l'accueil (voir allerAccueil dans store/kaislo.js) */
+.logo-lien { background: none; border: 0; padding: 0; color: inherit; cursor: pointer; font: inherit; }
+.logo-lien:focus-visible { outline: 2px solid var(--vert); outline-offset: 3px; border-radius: 8px; }

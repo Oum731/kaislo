@@ -190,7 +190,7 @@ function TableauAdmin({ admin, jeton, surDeconnexion }) {
   return (
     <div className="coque admin-espace">
       <nav className="menu" aria-label="Menu Kaislo">
-        <div className="menu-marque"><span className="logo"><Marque /><span className="logo-texte">Kaislo</span></span></div>
+        <div className="menu-marque"><button type="button" className="logo logo-lien" onClick={() => { setEcran('tableau'); setPlusOuvert(false); window.scrollTo(0, 0); }} aria-label="Accueil"><Marque /><span className="logo-texte">Kaislo</span></button></div>
         <div className="menu-liens">
           {/* Téléphone : 4 onglets + « Plus » (Commerciaux, Tarifs, Équipe, Sortir) ; tablette et ordinateur : tous les liens */}
           {liens.map(([e, l, i, pastille], n) => (

@@ -78,7 +78,7 @@ export default function Coque() {
     <div className={'coque' + (s.prefs.modeIllustre ? ' illustre' : '')}>
       <nav className="menu" aria-label={tr('Menu principal')}>
         <div className="menu-marque">
-          <span className="logo"><Marque /><span className="logo-texte">{tr('Kaislo')}</span></span>
+          <button type="button" className="logo logo-lien" onClick={s.allerAccueil} aria-label={tr('Accueil')}><Marque /><span className="logo-texte">{tr('Kaislo')}</span></button>
         </div>
         <div className="menu-liens">
           {liens.map(([ecran, libelle, icone, pastille], i) => (

@@ -151,6 +151,12 @@ const trancheCommune = (set, get) => ({
     set({ prefs });
   },
 
+  // Clic sur le logo : l'accueil de la personne connectée (le gérant arrive sur le tableau de bord, un vendeur sur la caisse)
+  allerAccueil() {
+    get().fermer?.();
+    get().allerA(get().estGerant() ? 'accueil' : 'caisse');
+  },
+
   allerA(ecran) {
     const avant = get().ecran;
     set({ ecran, feuille: null });
