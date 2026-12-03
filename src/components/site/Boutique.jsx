@@ -10,10 +10,10 @@ import Marque from '@/components/Marque';
 import ChatBoutique from '@/components/site/ChatBoutique';
 import { ChampTelephone, ZoneMessage } from '@/components/ui';
 import { NoteMoyenne } from '@/components/site/NoteMoyenne';
-import { useCompteClient, basculerFavori, memoriserAdresse } from '@/lib/compte-client';
+import { useCompteClient, basculerFavori, memoriserAdresse, ouvrirCompte, lireCompte, rattacherCommandes } from '@/lib/compte-client';
 import { livraisonActive } from '@/lib/livraison';
 import { tr } from '@/lib/i18n';
-import { suivreCommande } from '@/lib/commandes-client';
+import { suivreCommande, lireCommandesSuivies } from '@/lib/commandes-client';
 import SuiviCommande from '@/components/site/SuiviCommande';
 import { appelApi } from '@/lib/api';
 import { chemin } from '@/config';
@@ -54,6 +54,10 @@ export default function Boutique({ slugFixe = '', origine = 'accueil' }) {
   const [l1, setL1] = useState(false); // commande dans Kaislo (retrait ou livraison, suivi) : seulement quand le chantier est activé
   const [mode, setMode] = useState('livraison');
   const [suiviCle, setSuiviCle] = useState('');
+  const [etapeCompte, setEtapeCompte] = useState(null); // 'inscription' | 'connexion' : étape « compte » avant d'envoyer la commande
+  const [codeCompte, setCodeCompte] = useState('');
+  const [erreurCompte, setErreurCompte] = useState('');
+  const [sansCompte, setSansCompte] = useState(false); // le client a choisi de continuer sans compte
   const [codePromo, setCodePromo] = useState(''); // code saisi par le client
   const [promo, setPromo] = useState(null); // { code, remise } une fois vérifié par le serveur
   const [payer, setPayer] = useState('livraison'); // comment payer : à la réception, ou en ligne (lot L4, si la boutique l'accepte)
@@ -172,6 +176,13 @@ export default function Boutique({ slugFixe = '', origine = 'accueil' }) {
     if (!accepte) return setMessage(tr('Cochez la case pour accepter les conditions de vente avant de confirmer.'));
     const n = normaliserTelephone(form.telephone, boutique.pays);
     if (!n.ok && !demo) return setMessage(n.erreur);
+    // Commande dans Kaislo sans compte : on propose d'en créer un maintenant (la commande est gardée, elle part aussitôt après)
+    if (!demo && cmd && !compte && !sansCompte) { setErreurCompte(''); setCodeCompte(''); return setEtapeCompte('inscription'); }
+    await envoyer(compte?.jeton || null, n);
+  };
+
+  // Envoie la commande au serveur (jeton : celui du compte client, s'il y en a un)
+  const envoyer = async (jeton, n = normaliserTelephone(form.telephone, boutique.pays)) => {
     setOccupe(true);
     try {
       if (demo) {
@@ -187,9 +198,10 @@ export default function Boutique({ slugFixe = '', origine = 'accueil' }) {
       const r = await appelApi('POST', '/public/commande', {
         b: slug, origine, ...(pro ? { pro } : {}), ...(cmd && promo ? { coupon: promo.code } : {}), ...(cmd ? { mode: modeEff, paiement: cmd.paiementEnLigne && payer === 'en_ligne' ? 'en_ligne' : 'livraison' } : {}), site: form.site, note: form.note, client: { nom: form.nom.trim(), telephone: form.telephone, adresse: form.adresse.trim() },
         lignes: panier.map((l) => ({ produitId: l.produitId, quantite: l.quantite, options: l.optionIds })),
-      }, compte?.jeton || null);
+      }, jeton || null);
       if (!r.commande) { setOccupe(false); return; }
-      if (compte && modeEff === 'livraison') memoriserAdresse(form.adresse).catch(() => {}); // l'adresse de livraison rejoint le compte
+      if (jeton && modeEff === 'livraison') memoriserAdresse(form.adresse).catch(() => {}); // l'adresse de livraison rejoint le compte
+      setEtapeCompte(null);
       garderClient(slug, { nom: form.nom.trim(), telephone: r.commande.client?.telephone || form.telephone, adresse: form.adresse.trim() });
       const lien = lienCommandeWhatsApp(r.commande);
       majPanier([]);
@@ -201,8 +213,28 @@ export default function Boutique({ slugFixe = '', origine = 'accueil' }) {
       if (r.commande.paiementUrl) { window.location.href = r.commande.paiementUrl; return; } // paiement en ligne : la page du prestataire
     } catch (err) {
       setMessage(err.horsLigne ? tr('Pas de connexion internet : réessayez dans un instant.') : err.message);
+      setEtapeCompte(null); // retour à la commande pour corriger (le panier est intact)
     }
     setOccupe(false);
+  };
+
+  // Créer le compte (ou se connecter) puis envoyer la commande tout de suite : le client ne recommence rien
+  const creerCompteEtCommander = async (e) => {
+    e.preventDefault();
+    setErreurCompte('');
+    const n = normaliserTelephone(form.telephone, boutique.pays);
+    if (!n.ok) { setEtapeCompte(null); return setMessage(n.erreur); }
+    if (!/^\d{6}$/.test(codeCompte)) return setErreurCompte(tr('Le code contient 6 chiffres.'));
+    setOccupe(true);
+    try {
+      await ouvrirCompte(etapeCompte, etapeCompte === 'inscription' ? { telephone: n.e164, pays: boutique.pays, nom: form.nom.trim(), code: codeCompte } : { telephone: n.e164, pays: boutique.pays, code: codeCompte });
+      rattacherCommandes(lireCommandesSuivies().map((c) => c.cle)).catch(() => {}); // ses commandes déjà passées depuis cet appareil rejoignent le compte
+    } catch (err) {
+      setOccupe(false);
+      if (etapeCompte === 'inscription' && /déjà un compte/i.test(err.message || '')) { setEtapeCompte('connexion'); return setErreurCompte(tr('Ce numéro a déjà un compte : entrez votre code pour continuer.')); }
+      return setErreurCompte(err.horsLigne ? tr('Pas de connexion internet : réessayez dans un instant.') : err.message);
+    }
+    await envoyer(lireCompte()?.jeton || null, n);
   };
 
   if (erreur) return <div className="vitrine"><div className="vitrine-centre"><h1>{tr('Boutique indisponible')}</h1><p className="muet">{erreur}</p></div></div>;
@@ -327,6 +359,20 @@ export default function Boutique({ slugFixe = '', origine = 'accueil' }) {
 
       {panierOuvert && (
         <div className="vitrine-voile" onClick={() => setPanierOuvert(false)}>
+          {etapeCompte ? (
+          <form className="vitrine-feuille" onSubmit={creerCompteEtCommander} onClick={(e) => e.stopPropagation()}>
+            <h2>{etapeCompte === 'inscription' ? tr('Dernière étape : créez votre compte') : tr('Connectez-vous pour finir')}</h2>
+            <p className="petit muet">{tr('Votre commande est prête, rien n’est perdu : elle est envoyée dès que votre compte est créé. Vous suivrez vos commandes et retrouverez vos adresses.')}</p>
+            <p><b>{form.nom || form.telephone}</b> · {normaliserTelephone(form.telephone, boutique.pays).affichage || form.telephone}</p>
+            <label className="champ"><span>{etapeCompte === 'inscription' ? tr('Choisissez un code à 6 chiffres') : tr('Votre code à 6 chiffres')}</span>
+              <input className="champ-saisie" inputMode="numeric" autoComplete={etapeCompte === 'inscription' ? 'new-password' : 'current-password'} maxLength={6} value={codeCompte} onChange={(e) => setCodeCompte(e.target.value.replace(/\D/g, '').slice(0, 6))} autoFocus />
+            </label>
+            {erreurCompte && <p className="alerte">{erreurCompte}</p>}
+            <button className="btn grand bloc" type="submit" disabled={occupe}>{occupe ? tr('Confirmation…') : etapeCompte === 'inscription' ? tr('Créer mon compte et envoyer la commande') : tr('Me connecter et envoyer la commande')}</button>
+            <button type="button" className="btn fantome bloc" disabled={occupe} onClick={() => { setSansCompte(true); setEtapeCompte(null); envoyer(null); }}>{tr('Continuer sans compte')}</button>
+            <button type="button" className="btn fantome bloc" disabled={occupe} onClick={() => setEtapeCompte(null)}>{tr('Retour au panier')}</button>
+          </form>
+          ) : (
           <form className="vitrine-feuille" onSubmit={commander} onClick={(e) => e.stopPropagation()}>
             <h2>{tr('Mon panier')}</h2>
             {panier.map((l) => (
@@ -397,6 +443,7 @@ export default function Boutique({ slugFixe = '', origine = 'accueil' }) {
             <button className="btn grand bloc" type="submit" disabled={occupe}>{occupe ? tr('Confirmation…') : tr('Confirmer la commande')}</button>
             <button type="button" className="btn fantome bloc" onClick={() => setPanierOuvert(false)}>{tr('Continuer mes achats')}</button>
           </form>
+          )}
         </div>
       )}
     </div>
