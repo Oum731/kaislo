@@ -113,6 +113,7 @@ try {
         'POST /donnees' => routeDonneesEcrire(),
         'POST /utilisateurs' => routeUtilisateur(),
         'POST /verifier-gerant' => routeVerifierGerant(),
+        'POST /mon-secret' => routeMonSecret(),
         'POST /biometrie/defi' => routeBiometrieDefi(),
         'POST /biometrie/enregistrer' => routeBiometrieEnregistrer(),
         'POST /biometrie/connexion' => routeBiometrieConnexion(),

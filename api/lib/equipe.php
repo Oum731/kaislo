@@ -88,6 +88,45 @@ function posteValide(string $commerceId, string $posteId): string
     return $posteId;
 }
 
+// ---------- POST /api/mon-secret ----------
+// { actuel, nouveau } : chacun change son propre secret depuis son profil. Gérant : mot de passe (8 caractères, une lettre et un chiffre) ;
+// vendeur : code PIN à 4 chiffres. L'ancien secret est redemandé. Les autres appareils de la personne sont déconnectés (celui-ci reste ouvert).
+function routeMonSecret(): never
+{
+    $moi = utilisateurConnecte();
+    $e = entree();
+    $actuel = (string) ($e['actuel'] ?? '');
+    $nouveau = (string) ($e['nouveau'] ?? '');
+    $cleBlocage = 'secret:' . $moi['id'];
+    verifierBlocage($cleBlocage);
+    if (!secretFournisPlausible($actuel) || !password_verify($actuel, (string) $moi['pin_hash'])) {
+        if (noterEchec($cleBlocage)) throw new ErreurApi('Trop d’essais : réessayez dans ' . MINUTES_BLOCAGE . ' minutes.', 429);
+        throw new ErreurApi($moi['role'] === 'gerant' ? 'Mot de passe actuel incorrect' : 'Code PIN actuel incorrect', 401);
+    }
+    effacerEchecs($cleBlocage);
+    if ($moi['role'] === 'gerant') {
+        if ($err = erreurMotDePasseGerant($nouveau)) throw new ErreurApi($err);
+    } else {
+        if (!preg_match('/^\d{4}$/', $nouveau)) throw new ErreurApi('Le code PIN doit contenir 4 chiffres');
+        // Un vendeur ne doit pas avoir le secret du gérant (qui valide les annulations)
+        foreach (requete("SELECT pin_hash FROM utilisateurs WHERE commerce_id = ? AND role = 'gerant'", [$moi['commerce_id']])->fetchAll() as $g) {
+            if (password_verify($nouveau, $g['pin_hash'])) throw new ErreurApi('Choisissez un code PIN différent de celui du gérant');
+        }
+    }
+    if ($nouveau === $actuel) throw new ErreurApi('Le nouveau ' . ($moi['role'] === 'gerant' ? 'mot de passe' : 'code PIN') . ' doit être différent de l’ancien');
+    $hash = password_hash($nouveau, PASSWORD_DEFAULT);
+    if ($moi['role'] === 'gerant') {
+        // Un gérant a le même mot de passe dans tous ses commerces ; ses autres appareils sont déconnectés
+        requete("UPDATE utilisateurs SET pin_hash = ?, modifie_le = ? WHERE cle_telephone = ? AND role = 'gerant'", [$hash, maintenant(), $moi['cle_telephone']]);
+        requete("DELETE FROM jetons WHERE jeton_hash <> ? AND utilisateur_id IN (SELECT id FROM utilisateurs WHERE cle_telephone = ? AND role = 'gerant')", [hash('sha256', (string) jetonRecu()), $moi['cle_telephone']]);
+    } else {
+        requete('UPDATE utilisateurs SET pin_hash = ?, modifie_le = ? WHERE id = ?', [$hash, maintenant(), $moi['id']]);
+        requete('DELETE FROM jetons WHERE utilisateur_id = ? AND jeton_hash <> ?', [$moi['id'], hash('sha256', (string) jetonRecu())]);
+    }
+    journaliser($moi['commerce_id'], $moi['id'], 'secret-change', ['role' => $moi['role']]);
+    repondre(['ok' => true]);
+}
+
 // ---------- POST /api/verifier-gerant ----------
 function routeVerifierGerant(): never
 {

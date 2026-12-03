@@ -37,18 +37,19 @@ export default function Connexion() {
   return (
     <div className="connexion">
       <div className="connexion-panneau">
+       <div className="connexion-marque">
+        <Link href="/" className="logo logo-haut"><Marque /> {tr('Kaislo')}</Link>
+        <p>{tr('Caisse, stock et boutique en ligne pour votre commerce')}</p>
+       </div>
        <div className="connexion-carte">
-        <div className="ligne espace">
-          <Link href="/" className="logo logo-haut"><Marque /> {tr('Kaislo')}</Link>
-          <span className="ligne" style={{ gap: 6 }}>
-            {/* Choix de la langue : discret, visible dès l'accueil */}
-            <SelecteurLangueDiscret langue={langueActive()} surChanger={s.changerLangue} />
-            {e !== 'accueil' && (e === 'inscription' || !s.d || s.estDemoActuel()) && (
-              <button className="bouton-rond" onClick={s.retourConnexion} aria-label={tr('Retour')}>
-                <Icone nom="gauche" />
-              </button>
-            )}
-          </span>
+        <div className="ligne espace connexion-barre">
+          {e !== 'accueil' && (e === 'inscription' || !s.d || s.estDemoActuel()) ? (
+            <button className="bouton-rond" onClick={s.retourConnexion} aria-label={tr('Retour')}>
+              <Icone nom="gauche" />
+            </button>
+          ) : <span />}
+          {/* Choix de la langue : discret, visible dès l'accueil */}
+          <SelecteurLangueDiscret langue={langueActive()} surChanger={s.changerLangue} />
         </div>
         {e === 'accueil' && <Accueil />}
         {e === 'inscription' && <Inscription />}
