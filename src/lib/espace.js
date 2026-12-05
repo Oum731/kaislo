@@ -35,6 +35,9 @@ export function espaceMemorise() {
 }
 
 // Kaislo ouvert comme une application installée (écran d'accueil du téléphone, Chrome/Edge « Installer », Safari « Sur l'écran d'accueil »)
+// Application Android native (coque Capacitor) : la page publique du site n'a pas à s'y ouvrir, tout se fait dans l'application
+export const enAppNative = () => typeof window !== 'undefined' && !!window.Capacitor?.isNativePlatform?.();
+
 export const enModeApplication = () => typeof window !== 'undefined' && (!!window.Capacitor?.isNativePlatform?.() || !!window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true);
 
 // Petit script placé tout en haut de la page d'accueil du site : redirige avant l'affichage (pas de flash).
@@ -42,7 +45,7 @@ export const enModeApplication = () => typeof window !== 'undefined' && (!!windo
 //  - un visiteur qui n'est connecté nulle part : il reste sur l'accueil général du site
 // Ajouter ?site=1 à l'adresse pour voir quand même la page publique.
 export const SCRIPT_REDIRECTION_ESPACE =
-  `try{var s=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true,e=localStorage.getItem('${CLE}'),a=${JSON.stringify(ADRESSES_ESPACES)},v=/[?&]site\\b/.test(location.search);if(v)sessionStorage.setItem('kaislo-site','1');v=v||sessionStorage.getItem('kaislo-site')==='1';if(!v){if(e&&a[e])location.replace('${BASE_PATH}'+a[e])}}catch(_){}`;
+  `try{var s=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true,e=localStorage.getItem('${CLE}'),a=${JSON.stringify(ADRESSES_ESPACES)},v=/[?&]site\\b/.test(location.search);if(v)sessionStorage.setItem('kaislo-site','1');v=v||sessionStorage.getItem('kaislo-site')==='1';var n=window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform();if(n)location.replace('${BASE_PATH}'+a[e&&a[e]?e:'app']);else if(!v){if(e&&a[e])location.replace('${BASE_PATH}'+a[e])}}catch(_){}`;
 
 // Service worker du site : nécessaire à l'installation sur l'écran d'accueil et à l'ouverture rapide (espaces Kaislo Équipe et commercial)
 export function enregistrerServiceWorker() {
