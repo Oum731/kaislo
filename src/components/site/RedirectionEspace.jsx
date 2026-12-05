@@ -5,11 +5,13 @@
 // replace : l'accueil public ne reste pas dans l'historique. Ajouter ?site=1 à l'adresse (bouton « Voir le site » des tableaux de bord) pour voir la page publique.
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { ADRESSES_ESPACES, espaceMemorise, siteVoulu } from '@/lib/espace';
+import { ADRESSES_ESPACES, enAppNative, espaceMemorise, siteVoulu } from '@/lib/espace';
 
 export default function RedirectionEspace() {
   const router = useRouter();
   useEffect(() => {
+    // Application Android native : jamais la page publique, toujours son espace (le dernier utilisé, sinon l'application des commerces)
+    if (enAppNative()) return router.replace(ADRESSES_ESPACES[espaceMemorise() || 'app']);
     if (siteVoulu()) return; // « Voir le site » depuis un tableau de bord : on reste sur la page publique
     const espace = espaceMemorise();
     // Seule une personne déjà connectée est envoyée chez elle ; un visiteur arrive sur l'accueil général

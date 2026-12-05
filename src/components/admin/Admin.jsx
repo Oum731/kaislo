@@ -20,7 +20,7 @@ import { Icone, Feuille, Puces, ChampMontant, ZoneMessage } from '@/components/u
 import { prixAbonnement, prixApresJoursOfferts, prixCatalogue, prixListeFormule, prixTouteDevise, TAUX_CHANGE } from '@/lib/donnees/tarifs';
 import { ETAPES, etapeRelance, texteRelance, prenomDe } from '@/lib/donnees/relances';
 import { chemin } from '@/config';
-import { memoriserEspace, oublierEspace, enregistrerServiceWorker, ADRESSE_SITE, voirLeSite } from '@/lib/espace';
+import { memoriserEspace, oublierEspace, enregistrerServiceWorker, ADRESSE_SITE, voirLeSite, enAppNative } from '@/lib/espace';
 import VueCommerciaux from './Commerciaux';
 import { telechargerFacture } from '@/lib/export/telecharger-facture';
 import { etatPush, activerPush, desactiverPush, iosNonInstalle } from '@/lib/push-client';
@@ -212,13 +212,13 @@ function TableauAdmin({ admin, jeton, surDeconnexion }) {
                 <button key={e} className={`menu-plus-lien ${ecran === e ? 'actif' : ''}`} onClick={() => { setEcran(e); setPlusOuvert(false); window.scrollTo(0, 0); }}><Icone nom={i} /><span>{l}</span>{p ? <span className="badge safran" style={{ marginLeft: 'auto' }}>{p}</span> : null}</button>
               ))}
               {alertes.etat?.abonne && <button className="menu-plus-lien" onClick={alertes.desactiver} disabled={alertes.enCours}><Icone nom="whatsapp" /><span>Désactiver les alertes</span></button>}
-              <a className="menu-plus-lien" href={ADRESSE_SITE} onClick={voirLeSite}><Icone nom="lienExterne" /><span>Voir le site</span></a>
+              {!enAppNative() && <a className="menu-plus-lien" href={ADRESSE_SITE} onClick={voirLeSite}><Icone nom="lienExterne" /><span>Voir le site</span></a>}
               <button className="menu-plus-lien" onClick={surDeconnexion}><Icone nom="sortie" /><span>Sortir ({initiales(admin.nom)})</span></button>
             </div>
           </div>
         )}
         <div className="menu-pied">
-          <a className="menu-lien cache-mobile" href={ADRESSE_SITE} onClick={voirLeSite} style={{ textDecoration: 'none' }}><Icone nom="lienExterne" /><span className="tronque">Voir le site</span></a>
+          {!enAppNative() && <a className="menu-lien cache-mobile" href={ADRESSE_SITE} onClick={voirLeSite} style={{ textDecoration: 'none' }}><Icone nom="lienExterne" /><span className="tronque">Voir le site</span></a>}
           {alertes.etat?.abonne && <button className="menu-lien cache-mobile" onClick={alertes.desactiver} disabled={alertes.enCours}><Icone nom="whatsapp" /><span className="tronque">Désactiver les alertes</span></button>}
           <button className="carte-utilisateur" onClick={surDeconnexion}>
             <span className="avatar gerant">{initiales(admin.nom)}</span>
