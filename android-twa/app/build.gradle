@@ -17,8 +17,8 @@ android {
         minSdk 23
         targetSdk 36
         // La fabrique GitHub (workflow « Application Android ») passe -PversionCode=<numéro d'exécution> : chaque APK remplace le précédent.
-        versionCode (project.findProperty('versionCode') ?: '1').toInteger()
-        versionName (project.findProperty('versionName') ?: '1.0.0')
+        versionCode Integer.parseInt((project.findProperty('versionCode') ?: '1').toString())
+        versionName "${project.findProperty('versionName') ?: '1.0.0'}"
     }
 
     signingConfigs {
