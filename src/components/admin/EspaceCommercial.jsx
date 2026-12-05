@@ -12,7 +12,7 @@ import Chargement from '@/components/Chargement';
 import Marque from '@/components/Marque';
 import { API_ACTIVE, appelApi } from '@/lib/api';
 import { PAYS } from '@/lib/donnees/modeles';
-import { SITE_URL, CONTACT_WHATSAPP } from '@/config';
+import { SITE_URL, CONTACT_WHATSAPP, chemin } from '@/config';
 import { Icone, ChampTelephone, ChampVille } from '@/components/ui';
 import { BonusHebdo, CarteClient, CarteContrat, totalDevises } from './Commerciaux';
 import BulleChat from '@/components/BulleChat';
@@ -164,6 +164,7 @@ function FormulaireConnexion({ surConnexion }) {
         {erreur && <p className="alerte">{erreur}</p>}
         <button className="btn bloc" disabled={enCours}>{enCours ? 'Connexion…' : 'Se connecter'}</button>
       </form>
+      <p className="tres-petit muet">Commerçant ou vendeur ? <a className="lien" href={chemin('/app/')}>Connexion Kaislo →</a></p>
       <p className="tres-petit muet">Une question avant de vous inscrire ? <a className="lien" href={'https://wa.me/' + CONTACT_WHATSAPP + '?text=' + encodeURIComponent('Bonjour, je souhaite devenir commercial Kaislo.')} target="_blank" rel="noreferrer">Écrivez-nous sur WhatsApp</a>.</p>
     </>
   );

@@ -347,4 +347,6 @@ export const AR = {
   "Application Android": "تطبيق أندرويد",
   "Télécharger": "تحميل",
   "Comment l’installer ?": "كيف أثبّته؟",
+  "Équipe Kaislo ? Connexion par e-mail": "فريق كايسلو؟ الدخول بالبريد الإلكتروني",
+  "← Retour à la connexion": "← العودة إلى تسجيل الدخول",
 };
