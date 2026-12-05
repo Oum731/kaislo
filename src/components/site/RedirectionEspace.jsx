@@ -10,9 +10,9 @@ import { ADRESSES_ESPACES, enAppNative, espaceMemorise, siteVoulu } from '@/lib/
 export default function RedirectionEspace() {
   const router = useRouter();
   useEffect(() => {
-    // Application Android native : jamais la page publique, toujours son espace (le dernier utilisé, sinon l'application des commerces)
-    if (enAppNative()) return router.replace(ADRESSES_ESPACES[espaceMemorise() || 'app']);
-    if (siteVoulu()) return; // « Voir le site » depuis un tableau de bord : on reste sur la page publique
+    if (siteVoulu()) return; // « Voir le site » depuis un tableau de bord : on reste sur la page publique (dans l'application native, avec une barre de retour)
+    // Application Android native : toujours son espace (le dernier utilisé, sinon l'application des commerces)
+    if (enAppNative()) return router.replace(ADRESSES_ESPACES[espaceMemorise() || 'app']); // « Voir le site » depuis un tableau de bord : on reste sur la page publique
     const espace = espaceMemorise();
     // Seule une personne déjà connectée est envoyée chez elle ; un visiteur arrive sur l'accueil général
     if (espace) router.replace(ADRESSES_ESPACES[espace]);

@@ -349,4 +349,5 @@ export const AR = {
   "Comment l’installer ?": "كيف أثبّته؟",
   "Équipe Kaislo ? Connexion par e-mail": "فريق كايسلو؟ الدخول بالبريد الإلكتروني",
   "← Retour à la connexion": "← العودة إلى تسجيل الدخول",
+  "Retour à mon espace": "العودة إلى فضائي",
 };

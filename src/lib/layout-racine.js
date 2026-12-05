@@ -7,6 +7,7 @@ import { SITE_URL, SITE_NOM, SITE_SLOGAN, GOOGLE_VERIFICATION, BASE_PATH, RESEAU
 import '@/app/globals.css';
 import BandeauMesure from '@/components/site/BandeauMesure';
 import { SCRIPT_GARDE_BARRES } from '@/lib/garde-barres';
+import InitNatif from '@/components/site/InitNatif';
 
 // Polices hébergées dans le dépôt (src/app/fonts, licence SIL OFL : voir LICENSE.txt) : plus de téléchargement chez Google au moment du « build »,
 // qui échouait de temps en temps sur GitHub Actions (« An error occurred in next/font »).
@@ -73,6 +74,7 @@ export function LayoutRacine({ lang, children }) {
     <html lang={lang} dir={sensLangue(lang)} className={`${titre.variable} ${texte.variable} ${arabe.variable}`}>
       <body>
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_GARDE_BARRES }} />
+        <InitNatif />
         {children}
         <BandeauMesure />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(donneesSite(lang)) }} />

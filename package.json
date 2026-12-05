@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@capacitor-community/bluetooth-le": "^7.3.2",
+    "@capacitor/app": "^7.1.2",
     "@capacitor/core": "^7.6.11",
     "exceljs": "^4.4.0",
     "jspdf": "^4.2.1",

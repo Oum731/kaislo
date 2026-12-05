@@ -2531,6 +2531,7 @@ export const EN = {
   "Équipe Kaislo ? Connexion par e-mail": "Kaislo team? Sign in with email",
   "Entrez votre e-mail et votre mot de passe.": "Enter your email and password.",
   "← Retour à la connexion": "← Back to sign in",
+  "Retour à mon espace": "Back to my space",
   "Continuer mes achats": "Keep shopping",
   "Discuter avec {0}": "Chat with {0}",
   "Discuter": "Chat",
