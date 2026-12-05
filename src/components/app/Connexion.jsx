@@ -17,6 +17,8 @@ import { reglementRestauration } from '@/lib/donnees/restauration';
 import { ConfirmationRestauration } from './AvisRestauration';
 import { symbole, NOMS_DEVISES } from '@/lib/utils/format';
 import { CONTACT_WHATSAPP, chemin } from '@/config';
+import { appelApi } from '@/lib/api';
+import { memoriserEspace } from '@/lib/espace';
 import { nomPropre, nomPropreSiUniforme } from '@/lib/donnees/saisie';
 import { messageVillePays } from '@/lib/ville-pays';
 import { Icone, Avatar, ImageStockee, ChampTelephone, ChampVille, SelecteurLangueDiscret, Segment, ChampMotDePasse } from '@/components/ui';
@@ -100,6 +102,41 @@ function Accueil() {
   );
 }
 
+// Équipe Kaislo : e-mail + mot de passe, puis direction l'espace équipe (la session admin reste dans l'onglet)
+function ConnexionEquipe({ retour }) {
+  const [f, setF] = useState({ email: '', motDePasse: '' });
+  const [erreur, setErreur] = useState('');
+  const [occupe, setOccupe] = useState(false);
+  const valider = async (e) => {
+    e.preventDefault();
+    setOccupe(true);
+    try {
+      const r = await appelApi('POST', '/admin/connexion', f);
+      try { sessionStorage.setItem('kaislo:admin-jeton', r.jeton); } catch { /* stockage bloqué */ }
+      memoriserEspace('admin');
+      window.location.replace(chemin('/admin/'));
+    } catch (err) {
+      setErreur(err.horsLigne ? tr('Pas de connexion internet : réessayez dans un instant.') : err.message);
+      setOccupe(false);
+    }
+  };
+  return (
+    <div>
+      <div className="intro">
+        <h1>{tr('Équipe Kaislo')}</h1>
+        <p>{tr('Entrez votre e-mail et votre mot de passe.')}</p>
+      </div>
+      <form className="pile" onSubmit={valider}>
+        <label className="champ"><span>{tr('E-mail')}</span><input type="email" autoComplete="username" value={f.email} onChange={(e) => { setF({ ...f, email: e.target.value }); setErreur(''); }} autoFocus /></label>
+        <ChampMotDePasse libelle={tr('Mot de passe')} valeur={f.motDePasse} surChanger={(v) => { setF({ ...f, motDePasse: v }); setErreur(''); }} />
+        {erreur && <p className="alerte">{erreur}</p>}
+        <button type="submit" className="btn grand bloc" disabled={occupe}>{occupe ? 'Connexion…' : tr('Se connecter')}</button>
+      </form>
+      <p className="tres-petit muet centre" style={{ marginTop: 12 }}><button type="button" className="lien" onClick={retour}>{tr('← Retour à la connexion')}</button></p>
+    </div>
+  );
+}
+
 // Connexion : numéro de téléphone + code PIN (clavier du PC ou du téléphone)
 function ConnexionTelephone() {
   const s = useKaislo();
@@ -112,12 +149,28 @@ function ConnexionTelephone() {
   // Gérant : mot de passe ; vendeur : code PIN (les démos restent au code PIN)
   const [mode, setMode] = useState(demo ? 'pin' : (s.prefs.modeConnexion || 'mdp'));
   const [erreur, setErreur] = useState('');
+  const [occupe, setOccupe] = useState(false);
   const champPin = useRef(null);
   // Comptes de cet appareil avec l'empreinte / Face ID activé (même commerce, ou tous si aucun commerce ouvert)
   const biometrie = s.comptesBiometrie().filter((b) => !s.d || b.commerceId === s.d.commerce.id);
 
+  // Un commercial Kaislo se connecte ici aussi : son code à 6 chiffres (un mot de passe de gérant contient des lettres) l'envoie dans son espace
+  const connecterCommercial = async (tel, code) => {
+    setOccupe(true);
+    try {
+      const r = await appelApi('POST', '/commercial/connexion', { telephone: tel, pays, pin: code });
+      try { localStorage.setItem('kaislo:commercial-jeton', r.jeton); } catch { /* stockage bloqué */ }
+      memoriserEspace('commercial');
+      window.location.replace(chemin('/commercial/'));
+    } catch (e) {
+      setErreur(e.horsLigne ? tr('Pas de connexion internet : réessayez dans un instant.') : e.message);
+      setPin('');
+      setOccupe(false);
+    }
+  };
   const valider = async (tel = telephone, code = pin) => {
-    if (s.connexionEnCours) return;
+    if (s.connexionEnCours || occupe) return;
+    if (!demo && mode === 'mdp' && /^\d{6}$/.test(code)) return connecterCommercial(tel, code);
     const err = await s.connecterParTelephone(tel, code, pays, mode); // vérifié par le serveur pour un commerce en ligne
     if (err) {
       setErreur(err);
@@ -132,6 +185,8 @@ function ConnexionTelephone() {
     setErreur('');
     setTimeout(() => champPin.current?.focus(), 0);
   };
+
+  if (mode === 'equipe') return <ConnexionEquipe retour={() => { setMode(s.prefs.modeConnexion || 'mdp'); setErreur(''); }} />;
 
   return (
     <div>
@@ -177,11 +232,12 @@ function ConnexionTelephone() {
             />
           </label>
         ) : (
-          <ChampMotDePasse libelle={tr('Mot de passe')} valeur={pin} champRef={champPin} autoFocus={!!telephone} surChanger={(v) => { setPin(v); setErreur(''); }} />
+          <ChampMotDePasse libelle={tr('Mot de passe')} aide={tr('Commercial Kaislo : saisissez votre code à 6 chiffres.')} valeur={pin} champRef={champPin} autoFocus={!!telephone} surChanger={(v) => { setPin(v); setErreur(''); }} />
         )}
         {erreur && <p className="alerte">{erreur}</p>}
-        <button type="submit" className="btn grand bloc" disabled={s.connexionEnCours}>{s.connexionEnCours ? 'Connexion…' : tr('Se connecter')}</button>
+        <button type="submit" className="btn grand bloc" disabled={s.connexionEnCours || occupe}>{s.connexionEnCours || occupe ? 'Connexion…' : tr('Se connecter')}</button>
       </form>
+      {!demo && <p className="tres-petit muet centre" style={{ marginTop: 12 }}><button type="button" className="lien" onClick={() => { setMode('equipe'); setErreur(''); }}>{tr('Équipe Kaislo ? Connexion par e-mail')}</button></p>}
 
       {biometrie.length > 0 && (
         <>

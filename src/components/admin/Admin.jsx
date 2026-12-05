@@ -19,6 +19,7 @@ import { formatPrix, formatDate, formatHeure, symbole, NOMS_DEVISES, initiales }
 import { Icone, Feuille, Puces, ChampMontant, ZoneMessage } from '@/components/ui';
 import { prixAbonnement, prixApresJoursOfferts, prixCatalogue, prixListeFormule, prixTouteDevise, TAUX_CHANGE } from '@/lib/donnees/tarifs';
 import { ETAPES, etapeRelance, texteRelance, prenomDe } from '@/lib/donnees/relances';
+import { chemin } from '@/config';
 import { memoriserEspace, oublierEspace, enregistrerServiceWorker, ADRESSE_SITE, voirLeSite } from '@/lib/espace';
 import VueCommerciaux from './Commerciaux';
 import { telechargerFacture } from '@/lib/export/telecharger-facture';
@@ -98,6 +99,7 @@ function ConnexionAdmin({ surConnexion }) {
         {erreur && <p className="alerte">{erreur}</p>}
         <button className="btn bloc" disabled={enCours}>{enCours ? 'Connexion…' : 'Se connecter'}</button>
       </form>
+      <p className="tres-petit muet">Commerçant, vendeur ou commercial ? <a className="lien" href={chemin('/app/')}>Connexion Kaislo →</a></p>
     </Cadre>
   );
 }
