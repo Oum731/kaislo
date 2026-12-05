@@ -1627,3 +1627,31 @@ img, video, canvas, iframe { max-width: 100%; }
 .decouverte-lieu { margin: 0 0 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .decouverte-lieu-liste { max-width: 100%; font-size: 14px; padding: 4px 8px; border: 1px solid var(--bordure); border-radius: 8px; background: var(--blanc, #fff); color: var(--encre); }
 .annuaire-vide h2 { font-size: 20px; line-height: 1.3; }
+
+/* ---------- Application Android native (coque Capacitor : classe « natif » ajoutée par InitNatif) ---------- */
+/* Comportement d'une application : pas de sélection de texte sur l'interface, pas de halo au toucher, pas de rebond de la page */
+html.natif { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+html.natif body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
+html.natif input, html.natif textarea, html.natif select, html.natif [contenteditable], html.natif .selectionnable { -webkit-user-select: text; user-select: text; }
+/* Le bandeau « Mesurer nos publicités » est une affaire de site web : pas dans l'application */
+html.natif .bandeau-mesure { display: none; }
+/* Boutons plus francs au pouce : zone de toucher d'au moins 48 px, léger enfoncement */
+html.natif .btn { min-height: 48px; transition: transform 0.08s ease; }
+html.natif .btn:active, html.natif .choix-carte:active, html.natif .puce:active { transform: scale(0.97); }
+html.natif .btn.petit { min-height: 40px; }
+/* Écran de connexion : plus compact, l'essentiel sans défilement, bouton principal toujours accessible */
+html.natif .connexion-panneau { padding: 8px 18px 20px; }
+html.natif .connexion-marque { margin: 0 0 6px; }
+html.natif .connexion-marque p { display: none; }
+html.natif .connexion-marque .logo { font-size: 26px; }
+html.natif .connexion-marque .logo-marque { width: 38px; height: 38px; }
+html.natif .connexion .intro h1 { font-size: 26px; margin: 4px 0 2px; }
+html.natif .connexion .intro p { font-size: 14px; margin: 0 0 6px; }
+html.natif .connexion-pied { display: none; }
+html.natif .connexion form.pile { gap: 12px; }
+html.natif .connexion .champ input, html.natif .connexion .champ select { height: 52px; font-size: 16px; }
+html.natif .connexion form .btn.grand.bloc[type='submit'] { position: sticky; bottom: 10px; box-shadow: 0 6px 18px rgba(5, 86, 31, 0.3); }
+/* La bulle d'aide ne masque plus le bas des écrans */
+html.natif .connexion { padding-bottom: 76px; }
+/* Pages publiques ouvertes dans l'application (« Voir le site ») : barre de retour collée en haut */
+.barre-retour-natif { position: sticky; top: 0; z-index: 400; background: var(--fond); border-bottom: 1px solid var(--bordure); padding: 8px 12px; display: flex; align-items: center; }
