@@ -1,0 +1,18 @@
+{
+  "appId": "com.kaislo.app",
+  "appName": "Kaislo",
+  "webDir": "www",
+  "server": {
+    "url": "https://kaislo.com/app/",
+    "allowNavigation": ["kaislo.com", "*.kaislo.com"],
+    "androidScheme": "https"
+  },
+  "android": {
+    "appendUserAgent": "KaisloApp",
+    "allowMixedContent": false,
+    "backgroundColor": "#F6F5F1"
+  },
+  "plugins": {
+    "BluetoothLe": { "displayStrings": { "scanning": "Recherche des imprimantes…", "cancel": "Annuler", "availableDevices": "Imprimantes disponibles", "noDeviceFound": "Aucune imprimante trouvée" } }
+  }
+}

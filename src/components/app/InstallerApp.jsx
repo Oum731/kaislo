@@ -23,7 +23,7 @@ if (typeof window !== 'undefined') {
 }
 
 const estIos = () => typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
-const estInstallee = () => typeof window !== 'undefined' && (window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true);
+const estInstallee = () => typeof window !== 'undefined' && (!!window.Capacitor?.isNativePlatform?.() || window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true);
 
 export default function InstallerApp() {
   const s = useKaislo();

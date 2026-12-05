@@ -9,7 +9,7 @@ import { appelApi } from '@/lib/api';
 import { tr } from '@/lib/i18n';
 
 const estAndroid = () => typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
-const estInstallee = () => typeof window !== 'undefined' && (window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true || document.referrer.startsWith('android-app://'));
+const estInstallee = () => typeof window !== 'undefined' && (!!window.Capacitor?.isNativePlatform?.() || window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true || document.referrer.startsWith('android-app://'));
 
 export function useVersionAndroid() {
   const [v, setV] = useState(null);

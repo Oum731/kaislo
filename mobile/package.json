@@ -1,0 +1,12 @@
+{
+  "name": "kaislo-mobile",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Application Android native de Kaislo (coque Capacitor avec Bluetooth natif). Voir README.md.",
+  "dependencies": {
+    "@capacitor/android": "^7.4.0",
+    "@capacitor/cli": "^7.4.0",
+    "@capacitor/core": "^7.4.0",
+    "@capacitor-community/bluetooth-le": "^7.1.1"
+  }
+}
