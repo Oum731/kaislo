@@ -35,7 +35,7 @@ export function espaceMemorise() {
 }
 
 // Kaislo ouvert comme une application installée (écran d'accueil du téléphone, Chrome/Edge « Installer », Safari « Sur l'écran d'accueil »)
-export const enModeApplication = () => typeof window !== 'undefined' && (!!window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true);
+export const enModeApplication = () => typeof window !== 'undefined' && (!!window.Capacitor?.isNativePlatform?.() || !!window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true);
 
 // Petit script placé tout en haut de la page d'accueil du site : redirige avant l'affichage (pas de flash).
 //  - quelqu'un de connecté (application installée ou navigateur) : dans son espace, le dernier où il s'est connecté

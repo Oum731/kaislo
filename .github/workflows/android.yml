@@ -1,15 +1,16 @@
 name: Application Android (APK)
 
-# Fabrique l'APK de la coque Android (android-twa/) et le publie dans une « release » GitHub :
-# kaislo.com propose ensuite le téléchargement tout seul (GET /api/android).
-# Lancement : onglet Actions → « Application Android (APK) » → Run workflow, ou automatiquement quand android-twa/ change.
-# Il faut deux secrets (Settings → Secrets and variables → Actions) : ANDROID_KEYSTORE_BASE64 (la clé de signature en base64)
-# et ANDROID_KEYSTORE_PASSWORD (son mot de passe ; l'alias est « kaislo », le mot de passe de la clé est le même).
+# Fabrique l'APK de l'application Android NATIVE (mobile/ : coque Capacitor avec Bluetooth natif, qui affiche kaislo.com/app/)
+# et le publie dans une « release » GitHub : kaislo.com propose ensuite le téléchargement tout seul (GET /api/android).
+# Lancement : onglet Actions → « Application Android (APK) » → Run workflow, ou automatiquement quand mobile/ change.
+# Deux secrets (Settings → Secrets and variables → Actions) : ANDROID_KEYSTORE_BASE64 (clé de signature en base64)
+# et ANDROID_KEYSTORE_PASSWORD (son mot de passe ; alias « kaislo », même mot de passe pour la clé).
+# (L'ancienne coque TWA est gardée dans android-twa/ ; elle n'est plus fabriquée ici.)
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['android-twa/**', '.github/workflows/android.yml']
+    paths: ['mobile/**', '.github/workflows/android.yml']
 
 permissions:
   contents: write
@@ -21,15 +22,20 @@ concurrency:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    env:
+      VERSION: 2.0.${{ github.run_number }}
+      CODE: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: 8.14.3
+          java-version: 21
       - name: Clé de signature
         env:
           CLE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -39,25 +45,33 @@ jobs:
             echo "::error::Secrets ANDROID_KEYSTORE_BASE64 et ANDROID_KEYSTORE_PASSWORD absents (voir l'en-tête de ce fichier)."
             exit 1
           fi
-          echo "$CLE" | base64 -d > android-twa/kaislo-cle.keystore
+          echo "$CLE" | base64 -d > mobile/android/kaislo-cle.keystore
           {
             echo "storeFile=kaislo-cle.keystore"
             echo "storePassword=$MDP"
             echo "keyAlias=kaislo"
             echo "keyPassword=$MDP"
-          } > android-twa/keystore.properties
+          } > mobile/android/keystore.properties
+      - name: Outils Capacitor
+        working-directory: mobile
+        run: |
+          npm ci
+          npx cap sync android
       - name: Compilation de l'APK signé
-        working-directory: android-twa
-        run: gradle --no-daemon assembleRelease -PversionCode=${{ github.run_number }} -PversionName=1.0.${{ github.run_number }}
+        working-directory: mobile/android
+        run: |
+          chmod +x gradlew
+          # versionCode au-dessus de celui de l'ancienne coque TWA (1 à 4) : l'APK natif la remplace à l'installation
+          ./gradlew --no-daemon assembleRelease -PversionCode=$((100 + CODE)) -PversionName=$VERSION
       - name: Vérification de la signature
         run: |
-          APK=$(ls android-twa/app/build/outputs/apk/release/*.apk | head -1)
+          APK=$(ls mobile/android/app/build/outputs/apk/release/*.apk | head -1)
           cp "$APK" kaislo.apk
           "$ANDROID_HOME"/build-tools/$(ls "$ANDROID_HOME"/build-tools | sort -V | tail -1)/apksigner verify --print-certs kaislo.apk | grep "SHA-256"
       - name: Publication de la version
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "android-v1.0.${{ github.run_number }}" kaislo.apk --latest \
-            --title "Kaislo pour Android 1.0.${{ github.run_number }}" \
-            --notes "Coque Android (Trusted Web Activity) de https://kaislo.com/app/. Le contenu de l'application se met à jour tout seul avec le site."
+          gh release create "android-v$VERSION" kaislo.apk --latest \
+            --title "Kaislo pour Android $VERSION" \
+            --notes "Application Android native de Kaislo (Bluetooth natif pour l'imprimante). Elle affiche https://kaislo.com/app/ : le contenu se met à jour tout seul avec le site."
