@@ -343,4 +343,8 @@ export const AR = {
   "Choisir mon pays": "اختيار بلدي",
   "Pas encore de boutique ici ({0})": "لا يوجد متجر في {0} بعد",
   "Pas encore de boutique près de vous": "لا يوجد متجر قريب منك بعد",
+  "Télécharger l’application Android": "تحميل تطبيق أندرويد",
+  "Application Android": "تطبيق أندرويد",
+  "Télécharger": "تحميل",
+  "Comment l’installer ?": "كيف أثبّته؟",
 };

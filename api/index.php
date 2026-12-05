@@ -55,6 +55,7 @@ require __DIR__ . '/lib/defi.php';
 require __DIR__ . '/lib/parrainage.php';
 require __DIR__ . '/lib/tarifs.php';
 require __DIR__ . '/lib/pays.php';
+require __DIR__ . '/lib/android.php';
 require __DIR__ . '/lib/commerciaux.php';
 require __DIR__ . '/lib/commerces.php';
 require __DIR__ . '/lib/boutique.php';
@@ -149,6 +150,7 @@ try {
         'GET /public/livreur' => routeLivreurLire(),
         'POST /public/livreur/etat' => routeLivreurEtat(),
         'POST /public/livreur/accepter' => routeLivreurAccepter(),
+        'GET /android' => routeAndroid(),
         'GET /public/boutique' => routeBoutiquePublique(),
         'GET /page-boutique' => routePageBoutique(),
         'GET /plan-boutiques' => routePlanBoutiques(),

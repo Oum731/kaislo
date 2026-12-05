@@ -1,0 +1,63 @@
+name: Application Android (APK)
+
+# Fabrique l'APK de la coque Android (android-twa/) et le publie dans une « release » GitHub :
+# kaislo.com propose ensuite le téléchargement tout seul (GET /api/android).
+# Lancement : onglet Actions → « Application Android (APK) » → Run workflow, ou automatiquement quand android-twa/ change.
+# Il faut deux secrets (Settings → Secrets and variables → Actions) : ANDROID_KEYSTORE_BASE64 (la clé de signature en base64)
+# et ANDROID_KEYSTORE_PASSWORD (son mot de passe ; l'alias est « kaislo », le mot de passe de la clé est le même).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['android-twa/**', '.github/workflows/android.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.14.3
+      - name: Clé de signature
+        env:
+          CLE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          MDP: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$CLE" ] || [ -z "$MDP" ]; then
+            echo "::error::Secrets ANDROID_KEYSTORE_BASE64 et ANDROID_KEYSTORE_PASSWORD absents (voir l'en-tête de ce fichier)."
+            exit 1
+          fi
+          echo "$CLE" | base64 -d > android-twa/kaislo-cle.keystore
+          {
+            echo "storeFile=kaislo-cle.keystore"
+            echo "storePassword=$MDP"
+            echo "keyAlias=kaislo"
+            echo "keyPassword=$MDP"
+          } > android-twa/keystore.properties
+      - name: Compilation de l'APK signé
+        working-directory: android-twa
+        run: gradle --no-daemon assembleRelease -PversionCode=${{ github.run_number }} -PversionName=1.0.${{ github.run_number }}
+      - name: Vérification de la signature
+        run: |
+          APK=$(ls android-twa/app/build/outputs/apk/release/*.apk | head -1)
+          cp "$APK" kaislo.apk
+          "$ANDROID_HOME"/build-tools/$(ls "$ANDROID_HOME"/build-tools | sort -V | tail -1)/apksigner verify --print-certs kaislo.apk | grep "SHA-256"
+      - name: Publication de la version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "android-v1.0.${{ github.run_number }}" kaislo.apk --latest \
+            --title "Kaislo pour Android 1.0.${{ github.run_number }}" \
+            --notes "Coque Android (Trusted Web Activity) de https://kaislo.com/app/. Le contenu de l'application se met à jour tout seul avec le site."
