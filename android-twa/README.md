@@ -18,6 +18,21 @@ Cette application Android est une **coque** : elle ouvre `https://kaislo.com/app
 | `assetlinks.exemple.json` | Modèle du fichier qui relie le site à l'application (voir étape 4) |
 | `twa-manifest.json` | Réglages équivalents pour l'outil en ligne de commande Bubblewrap (autre façon de compiler) |
 
+## APK téléchargeable sur kaislo.com (sans Google Play)
+
+L'APK est fabriqué par GitHub (aucun Android à installer chez vous) : workflow **Application Android (APK)** (`.github/workflows/android.yml`).
+
+1. Une seule fois, ajoutez deux secrets : GitHub → Settings → Secrets and variables → Actions → *New repository secret* :
+   - `ANDROID_KEYSTORE_BASE64` : le contenu du fichier `cle.b64` (la clé de signature encodée) ;
+   - `ANDROID_KEYSTORE_PASSWORD` : son mot de passe (alias `kaislo`, même mot de passe pour la clé).
+2. Onglet Actions → « Application Android (APK) » → *Run workflow*. Au bout de quelques minutes, une *release* « Kaislo pour Android 1.0.N » contient `kaislo.apk`. Ensuite, chaque modification de `android-twa/` relance la fabrication toute seule.
+3. kaislo.com le détecte tout seul (`GET /api/android`) : sur un téléphone Android, un lien « Télécharger l'application Android » apparaît sur l'accueil et sur l'écran de connexion de l'application. Rien n'apparaît tant qu'aucune release n'existe.
+4. `public/.well-known/assetlinks.json` contient l'empreinte de cette clé : l'application s'ouvre en plein écran, sans barre d'adresse. **Si vous publiez aussi sur Google Play** avec « Play App Signing », ajoutez l'empreinte de Google dans la même liste `sha256_cert_fingerprints` (gardez celle-ci).
+
+**Mises à jour.** L'application est une coque : le contenu (écrans, boutique, caisse) vient toujours de kaislo.com, donc chaque déploiement du site arrive tout de suite chez tous les utilisateurs, sans rien réinstaller. Seule la coque (icône, nom) demande de réinstaller un nouvel APK.
+
+**Clé de signature.** Perdre la clé = impossible de mettre à jour l'APK installé (il faudrait désinstaller puis réinstaller). Gardez `kaislo-cle.keystore` et son mot de passe en lieu sûr, hors du dépôt.
+
 ## Les 5 étapes
 
 ### 1. Créer le compte développeur Google Play

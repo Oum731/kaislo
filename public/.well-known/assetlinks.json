@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.kaislo.app",
+      "sha256_cert_fingerprints": [
+        "5E:90:78:64:E3:08:62:F3:EF:2D:33:AB:9C:E9:02:2C:E7:80:DB:59:1A:5C:30:74:0B:1E:C5:14:76:9C:31:F2"
+      ]
+    }
+  }
+]

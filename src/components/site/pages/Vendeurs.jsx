@@ -3,6 +3,7 @@
 // L'accueil du site montre maintenant les boutiques et produits près du client.
 // Les images viennent de public/captures/ (vraies captures de l'application).
 // ------------------------------------------------------------
+import BoutonAndroid from '@/components/BoutonAndroid';
 import Link from 'next/link';
 import { chemin } from '@/config';
 import { ACTIVITES } from '@/components/site/activites';
@@ -70,6 +71,7 @@ export default function Vendeurs({ lang }) {
                 <Link prefetch={false} href={LIEN_INSCRIPTION} className="btn grand">{tr('Essayer gratuitement 30 jours')}</Link>
                 <Link prefetch={false} href={LIEN_DEMO_RESTO} className="btn secondaire grand">{tr('Voir la démo')}</Link>
               </div>
+              <BoutonAndroid compact />
               {fr && <p className="accueil-client">Vous cherchez des produits près de chez vous ? <Link href="/">Voir les boutiques →</Link></p>}
             </div>
             <TicketCaisse />

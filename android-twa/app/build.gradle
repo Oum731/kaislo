@@ -16,8 +16,9 @@ android {
         applicationId 'com.kaislo.app'
         minSdk 23
         targetSdk 36
-        versionCode 1        // à augmenter de 1 à chaque nouvelle version envoyée sur Google Play
-        versionName '1.0.0'
+        // La fabrique GitHub (workflow « Application Android ») passe -PversionCode=<numéro d'exécution> : chaque APK remplace le précédent.
+        versionCode (project.findProperty('versionCode') ?: '1').toInteger()
+        versionName (project.findProperty('versionName') ?: '1.0.0')
     }
 
     signingConfigs {

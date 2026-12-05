@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { useKaislo } from '@/store/kaislo';
 import { Icone } from '@/components/ui';
 import { tr } from '@/lib/i18n';
+import BoutonAndroid from '@/components/BoutonAndroid';
 
 // Le navigateur propose l'installation très tôt : on garde sa proposition pour le bouton
 let propositionInstallation = null;
@@ -52,7 +53,7 @@ export default function InstallerApp() {
       </div>
     );
   }
-  if (!propositionInstallation) return null;
+  if (!propositionInstallation) return <BoutonAndroid />;
   const installer = async () => {
     propositionInstallation.prompt();
     await propositionInstallation.userChoice.catch(() => {});
@@ -60,12 +61,15 @@ export default function InstallerApp() {
     rafraichir((n) => n + 1);
   };
   return (
-    <div className="carte ligne espace installer-app">
-      <div>
-        <b>{tr('Installer l’application Kaislo')}</b>
-        <p className="tres-petit muet">{tr('Sur l’écran d’accueil, en plein écran, même sans internet.')}</p>
+    <>
+      <div className="carte ligne espace installer-app">
+        <div>
+          <b>{tr('Installer l’application Kaislo')}</b>
+          <p className="tres-petit muet">{tr('Sur l’écran d’accueil, en plein écran, même sans internet.')}</p>
+        </div>
+        <button className="btn petit" onClick={installer}><Icone nom="installer" taille="sm" /> {tr('Installer')}</button>
       </div>
-      <button className="btn petit" onClick={installer}><Icone nom="installer" taille="sm" /> {tr('Installer')}</button>
-    </div>
+      <BoutonAndroid />
+    </>
   );
 }
