@@ -7,6 +7,7 @@
 // Tous les champs fonctionnent au clavier (ordinateur ou téléphone) :
 // Entrée valide, Tab passe au champ suivant.
 // ------------------------------------------------------------
+import { quartiersExemples } from '@/lib/donnees/liste-pays';
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { useKaislo } from '@/store/kaislo';
@@ -406,7 +407,7 @@ function Inscription() {
             </label>
             <ChampVille libelle={tr('Ville')} pays={f.pays} valeur={f.ville} surChanger={(v) => setF({ ...f, ville: v })} />
           </div>
-          <label className="champ"><span>{tr('Quartier')}</span><input value={f.quartier} onChange={maj('quartier')} onBlur={() => setF((c) => ({ ...c, quartier: nomPropreSiUniforme(c.quartier) }))} placeholder={tr('Ex : Yopougon, Adjamé, Cocody')} /></label>
+          <label className="champ"><span>{tr('Quartier')}</span><input value={f.quartier} onChange={maj('quartier')} onBlur={() => setF((c) => ({ ...c, quartier: nomPropreSiUniforme(c.quartier) }))} placeholder={tr('Ex : {0}', [quartiersExemples(f.pays)])} /></label>
           <ChampTelephone libelle={tr('Téléphone du commerce')} pays={f.pays} valeur={f.telephone} surChanger={(v) => setF({ ...f, telephone: v })}
             aide={tr('Il identifie votre commerce chez Kaislo et s’imprime sur le ticket. Ce peut être votre numéro personnel.')} />
           <p className="astuce">{tr('Devise :')} <b>{tr(NOMS_DEVISES[pays.devise] || pays.devise)}</b>{tr('. Paiements proposés : {0} et crédit client.', [pays.paiements.join(', ')])}</p>

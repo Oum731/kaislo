@@ -7,6 +7,7 @@
 // Inscription : le commercial crée lui-même sa demande (code parrain automatique) ; l'équipe Kaislo la valide.
 // Connexion : pays + numéro de téléphone + mot de passe (choisi à l'inscription ; les anciens comptes gardent leur code à 6 chiffres).
 // ------------------------------------------------------------
+import { quartiersExemples } from '@/lib/donnees/liste-pays';
 import { useCallback, useEffect, useState } from 'react';
 import Chargement from '@/components/Chargement';
 import Marque from '@/components/Marque';
@@ -127,7 +128,7 @@ function FormulaireInscription() {
         <ChampTelephone libelle="Votre numéro (WhatsApp de préférence)" pays={f.pays} valeur={f.telephone} surChanger={(v) => setF({ ...f, telephone: v })} />
         <div className="grille-2">
           <ChampVille libelle="Ville" pays={f.pays} valeur={f.ville} surChanger={(v) => setF({ ...f, ville: v })} />
-          <label className="champ"><span>Quartier</span><input value={f.quartier} onChange={maj('quartier')} placeholder="Ex : Yopougon" /></label>
+          <label className="champ"><span>Quartier</span><input value={f.quartier} onChange={maj('quartier')} placeholder={'Ex : ' + quartiersExemples(f.pays).split(', ')[0]} /></label>
         </div>
         <label className="champ"><span>E-mail (facultatif)</span><input type="email" value={f.email} onChange={maj('email')} autoComplete="email" /></label>
         <ChampMotDePasse libelle="Choisissez un mot de passe" valeur={f.pin} autoComplete="new-password" surChanger={(v) => setF((x) => ({ ...x, pin: v }))} criteres />

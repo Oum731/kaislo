@@ -1786,7 +1786,6 @@ export const EN = {
   "Logiciel de caisse gratuit, prix en euros, système de gestion de commerce et caisse enregistreuse certifiée : les questions des commerçants belges.": "Free POS software, prices in euros, shop management systems and the certified cash register: the questions Belgian shopkeepers ask.",
   "Indiquez le quartier": "Enter the neighbourhood",
   "Entrez le quartier": "Enter the neighbourhood",
-  "Ex : Yopougon, Adjamé, Cocody": "E.g. Yopougon, Adjamé, Cocody",
   "Entrez votre code PIN à 4 chiffres pour confirmer": "Enter your 4-digit PIN code to confirm",
   "Commerce « {0} » créé : essai gratuit de 30 jours": "Business “{0}” created: 30-day free trial",
   "Pas de connexion internet : la création d’un commerce demande internet.": "No internet connection: creating a business needs internet.",
