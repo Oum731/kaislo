@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { paysParId, PAYS, typeCommerce } from '@/lib/donnees/modeles';
 import { formatPrix, formatDate, initiales, NOMS_DEVISES } from '@/lib/utils/format';
-import { Icone, Feuille, ChampMontant, ChampTelephone, ChampVille } from '@/components/ui';
+import { Icone, Feuille, ChampMontant, ChampTelephone, ChampVille, ChampMotDePasse } from '@/components/ui';
 import { SITE_URL, SOCIETE } from '@/config';
 import { livrerFichier, MIME_PDF } from '@/lib/export/livrer';
 
@@ -121,12 +121,10 @@ function EditionCommercial({ b, setB, ctx, surFin }) {
           <label className="champ"><span>Quartier</span><input value={b.quartier || ''} onChange={maj('quartier')} /></label>
         </div>
         <label className="champ"><span>E-mail (facultatif)</span><input type="email" value={b.email || ''} onChange={maj('email')} /></label>
-        <label className="champ"><span>{b.id ? 'Nouveau code PIN (6 chiffres, laisser vide pour le garder)' : 'Code PIN de son espace (6 chiffres)'}</span>
-          <input className="pin-saisie" inputMode="numeric" maxLength={6} value={b.pin} onChange={maj('pin')} placeholder="••••••" />
-        </label>
+        <ChampMotDePasse libelle={b.id ? 'Nouveau mot de passe (laisser vide pour le garder)' : 'Mot de passe de son espace'} valeur={b.pin} autoComplete="new-password" surChanger={(v) => setB({ ...b, pin: v })} criteres={!b.id || !!b.pin} />
         <label className="champ"><span>Notes internes</span><textarea value={b.notes || ''} onChange={maj('notes')} placeholder="Ex : contrat signé le 12/10, zone Cocody" /></label>
         {b.id && <label className="case-accord"><input type="checkbox" checked={b.actif} onChange={(e) => setB({ ...b, actif: e.target.checked })} /><span>Compte actif (le code parrain est accepté)</span></label>}
-        <p className="tres-petit muet">Son espace : {SITE_URL}/commercial/ · connexion avec son numéro et son code PIN.</p>
+        <p className="tres-petit muet">Son espace : {SITE_URL}/commercial/ · connexion avec son numéro et son mot de passe.</p>
         {erreur && <p className="alerte">{erreur}</p>}
       </div>
     </Feuille>

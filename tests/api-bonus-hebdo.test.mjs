@@ -32,10 +32,10 @@ before(async () => {
     await new Promise((r) => setTimeout(r, 100));
   }
   admin = (await api('POST', '/admin/installer', { cle: 'cle-de-test-0123456789', nom: 'Équipe', email: 'equipe@kaislo.test', motDePasse: 'MotDePasse2026' })).jeton;
-  const r = await api('POST', '/admin/commercial', { nom: 'Awa Commercial', telephone: '0712349900', pays: 'CI', taux: 25, actif: true, pin: '123456' }, admin);
+  const r = await api('POST', '/admin/commercial', { nom: 'Awa Commercial', telephone: '0712349900', pays: 'CI', taux: 25, actif: true, motDePasse: 'Commercial123' }, admin);
   assert.equal(r.ok, true, JSON.stringify(r));
   commercial = (await api('GET', '/admin/commerciaux', null, admin)).commerciaux[0];
-  jetonCommercial = (await api('POST', '/commercial/connexion', { telephone: '0712349900', pays: 'CI', pin: '123456' })).jeton;
+  jetonCommercial = (await api('POST', '/commercial/connexion', { telephone: '0712349900', pays: 'CI', motDePasse: 'Commercial123' })).jeton;
 });
 
 after(() => { serveur?.kill(); fs.rmSync(dossier, { recursive: true, force: true }); });
@@ -117,13 +117,13 @@ test('le bonus d\'une semaine terminée se verse une seule fois', async () => {
 
 test('contrat du commercial : mis à disposition après validation, accepté par le commercial', async () => {
   // Compte en attente : pas de contrat
-  const ins = await api('POST', '/commercial/inscription', { nom: 'Koffi Contrat', telephone: '0712349911', pays: 'CI', ville: 'Abidjan', quartier: 'Marcory', pin: '654321', conditionsAcceptees: true });
+  const ins = await api('POST', '/commercial/inscription', { nom: 'Koffi Contrat', telephone: '0712349911', pays: 'CI', ville: 'Abidjan', quartier: 'Marcory', motDePasse: 'Commercial654', conditionsAcceptees: true });
   assert.equal(ins.statut, 201, JSON.stringify(ins));
   const liste = (await api('GET', '/admin/commerciaux', null, admin)).commerciaux;
   const k = liste.find((c) => c.nom === 'Koffi Contrat');
   assert.equal((await api('POST', '/admin/commercial-contrat', { id: k.id }, admin)).statut, 400);
   assert.equal((await api('POST', '/admin/commercial-validation', { id: k.id, action: 'valider' }, admin)).ok, true);
-  const conn = await api('POST', '/commercial/connexion', { telephone: '0712349911', pays: 'CI', pin: '654321' });
+  const conn = await api('POST', '/commercial/connexion', { telephone: '0712349911', pays: 'CI', motDePasse: 'Commercial654' });
   assert.equal((await api('GET', '/commercial/moi', null, conn.jeton)).contrat, null);
   assert.equal((await api('POST', '/commercial/contrat-accepter', null, conn.jeton)).statut, 400);
   // L'équipe met le contrat à disposition : numéro, règles figées

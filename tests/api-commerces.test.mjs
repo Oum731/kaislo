@@ -239,10 +239,10 @@ test('le quartier est obligatoire à l\'inscription d\'un commerce et d\'un comm
   const sans = await api('POST', '/inscription', { commerce: { nom: 'Sans quartier', type: 'epicerie', pays: 'CI', ville: 'Abidjan', telephone: '0712345790' }, gerant: { nom: 'Gérant', telephone: '0712345791', pin: '1234' }, conditionsAcceptees: true });
   assert.equal(sans.statut, 400);
   assert.match(sans.erreur || sans.message || '', /quartier/i);
-  const sansVille = await api('POST', '/commercial/inscription', { nom: 'Sans ville', telephone: '0712345792', pays: 'CI', quartier: 'Yopougon', pin: '123456', conditionsAcceptees: true });
+  const sansVille = await api('POST', '/commercial/inscription', { nom: 'Sans ville', telephone: '0712345792', pays: 'CI', quartier: 'Yopougon', motDePasse: 'Commercial123', conditionsAcceptees: true });
   assert.equal(sansVille.statut, 400);
-  const sansQuartier = await api('POST', '/commercial/inscription', { nom: 'Sans quartier', telephone: '0712345793', pays: 'CI', ville: 'Abidjan', pin: '123456', conditionsAcceptees: true });
+  const sansQuartier = await api('POST', '/commercial/inscription', { nom: 'Sans quartier', telephone: '0712345793', pays: 'CI', ville: 'Abidjan', motDePasse: 'Commercial123', conditionsAcceptees: true });
   assert.equal(sansQuartier.statut, 400);
-  const ok = await api('POST', '/commercial/inscription', { nom: 'Avec lieu', telephone: '0712345794', pays: 'CI', ville: 'Abidjan', quartier: 'Yopougon', pin: '123456', conditionsAcceptees: true });
+  const ok = await api('POST', '/commercial/inscription', { nom: 'Avec lieu', telephone: '0712345794', pays: 'CI', ville: 'Abidjan', quartier: 'Yopougon', motDePasse: 'Commercial123', conditionsAcceptees: true });
   assert.equal(ok.statut, 201, JSON.stringify(ok));
 });

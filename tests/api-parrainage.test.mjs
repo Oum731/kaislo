@@ -128,7 +128,7 @@ test('un vendeur ne voit pas le parrainage, et un code de commercial ne peut pas
     const cx = await api('POST', '/connexion', { telephone: '0712345899', pin: '5555' });
     if (cx.jeton) assert.equal((await api('GET', '/parrainage', null, cx.jeton)).statut, 403);
   }
-  const r = await api('POST', '/admin/commercial', { nom: 'Commercial', telephone: '0712345890', pays: 'CI', code: 'P123456', taux: 10, actif: true, pin: '123456' }, admin);
+  const r = await api('POST', '/admin/commercial', { nom: 'Commercial', telephone: '0712345890', pays: 'CI', code: 'P123456', taux: 10, actif: true, motDePasse: 'Commercial123' }, admin);
   assert.equal(r.statut, 400);
 });
 

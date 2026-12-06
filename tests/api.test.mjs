@@ -193,16 +193,16 @@ test('pays du visiteur : en-tête du serveur reconnu, adresse locale sans résul
 
 test('commercial : inscription libre, code automatique, validation par l’équipe, remise du code parrain', async () => {
   // 1. Le commercial s'inscrit lui-même : compte en attente, code généré
-  const ins = await api('POST', '/commercial/inscription', { nom: 'Awa Traoré', telephone: '0712340000', pays: 'CI', ville: 'Abidjan', quartier: 'Yopougon', pin: '123456', conditionsAcceptees: true });
+  const ins = await api('POST', '/commercial/inscription', { nom: 'Awa Traoré', telephone: '0712340000', pays: 'CI', ville: 'Abidjan', quartier: 'Yopougon', motDePasse: 'Commercial123', conditionsAcceptees: true });
   assert.equal(ins.ok, true, JSON.stringify(ins));
   assert.match(ins.code, /^AWA\d{2,}$/);
-  const sansAccord = await api('POST', '/commercial/inscription', { nom: 'Autre', telephone: '0712340001', pays: 'CI', ville: 'Abidjan', quartier: 'Yopougon', pin: '123456' });
+  const sansAccord = await api('POST', '/commercial/inscription', { nom: 'Autre', telephone: '0712340001', pays: 'CI', ville: 'Abidjan', quartier: 'Yopougon', motDePasse: 'Commercial123' });
   assert.equal(sansAccord.ok, false);
-  const doublon = await api('POST', '/commercial/inscription', { nom: 'Awa bis', telephone: '0712340000', pays: 'CI', ville: 'Abidjan', quartier: 'Yopougon', pin: '654321', conditionsAcceptees: true });
+  const doublon = await api('POST', '/commercial/inscription', { nom: 'Awa bis', telephone: '0712340000', pays: 'CI', ville: 'Abidjan', quartier: 'Yopougon', motDePasse: 'Commercial654', conditionsAcceptees: true });
   assert.equal(doublon.statut, 409);
 
   // 2. En attente : ni connexion, ni code parrain accepté
-  const attente = await api('POST', '/commercial/connexion', { telephone: '0712340000', pays: 'CI', pin: '123456' });
+  const attente = await api('POST', '/commercial/connexion', { telephone: '0712340000', pays: 'CI', motDePasse: 'Commercial123' });
   assert.equal(attente.statut, 403);
   assert.match(attente.erreur, /validation/);
   const codeRefuse = await api('POST', '/inscription', {
@@ -218,8 +218,13 @@ test('commercial : inscription libre, code automatique, validation par l’équi
   const awa = liste.commerciaux.find((c) => c.code === ins.code);
   assert.equal(awa.enAttente, true);
   assert.equal((await api('POST', '/admin/commercial-validation', { id: awa.id, action: 'valider' }, install.jeton)).ok, true);
-  const conn = await api('POST', '/commercial/connexion', { telephone: '0712340000', pays: 'CI', pin: '123456' });
+  const conn = await api('POST', '/commercial/connexion', { telephone: '0712340000', pays: 'CI', motDePasse: 'Commercial123' });
   assert.equal(conn.ok, true, JSON.stringify(conn));
+  // même numéro et même mot de passe par la porte unique des commerçants : jeton commercial, utilisable dans l'espace commercial
+  const porte = await api('POST', '/connexion', { telephone: '+2250712340000', pays: 'CI', motDePasse: 'Commercial123' });
+  assert.equal(porte.ok, true, JSON.stringify(porte));
+  assert.equal(porte.role, 'commercial');
+  assert.equal((await api('GET', '/commercial/moi', null, porte.jeton)).ok, true);
 
   // 4. Un commerce inscrit avec le code paie le tarif actuel ; sans code, le prix catalogue (plus élevé, jamais plus bas)
   const avecCode = await api('POST', '/inscription', {
@@ -252,9 +257,25 @@ test('commercial : inscription libre, code automatique, validation par l’équi
   assert.ok(t['Chez Sans Code'].annuel > t['Chez Code'].annuel);
 
   // 5. Refuser une demande en attente la supprime
-  const autre = await api('POST', '/commercial/inscription', { nom: 'Zoé', telephone: '0712340002', pays: 'CI', ville: 'Abidjan', quartier: 'Yopougon', pin: '111111', conditionsAcceptees: true });
+  const autre = await api('POST', '/commercial/inscription', { nom: 'Zoé', telephone: '0712340002', pays: 'CI', ville: 'Abidjan', quartier: 'Yopougon', motDePasse: 'Commercial111', conditionsAcceptees: true });
   const l2 = await api('GET', '/admin/commerciaux', null, install.jeton);
   const zoe = l2.commerciaux.find((c) => c.code === autre.code);
   assert.equal((await api('POST', '/admin/commercial-validation', { id: zoe.id, action: 'refuser' }, install.jeton)).ok, true);
   assert.equal((await api('GET', '/admin/commerciaux', null, install.jeton)).commerciaux.some((c) => c.code === autre.code), false);
+});
+
+test('un commercial se connecte par la porte unique des commerçants (même numéro, même mot de passe) et reçoit un jeton commercial', async () => {
+  const ins = await api('POST', '/commercial/inscription', { nom: 'Porte Unique', telephone: '0712340099', pays: 'CI', ville: 'Abidjan', quartier: 'Cocody', motDePasse: 'PorteUnique2026', conditionsAcceptees: true });
+  assert.equal(ins.statut, 201, JSON.stringify(ins));
+  // pas encore validé : message clair, pas de session
+  const attente = await api('POST', '/connexion', { telephone: '+2250712340099', pays: 'CI', motDePasse: 'PorteUnique2026' });
+  assert.equal(attente.statut, 403);
+  assert.match(attente.erreur, /validation/);
+  // mot de passe trop faible refusé à l'inscription
+  const faible = await api('POST', '/commercial/inscription', { nom: 'Faible', telephone: '0712340098', pays: 'CI', ville: 'Abidjan', quartier: 'Cocody', motDePasse: '123456', conditionsAcceptees: true });
+  assert.equal(faible.statut, 400);
+  assert.match(faible.erreur, /mot de passe/i);
+  // mauvais mot de passe : refus comme pour n'importe quel numéro
+  const faux = await api('POST', '/connexion', { telephone: '+2250712340099', pays: 'CI', motDePasse: 'Mauvais2026' });
+  assert.equal(faux.statut, 401);
 });

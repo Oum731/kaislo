@@ -21,6 +21,7 @@ import { tr } from '@/lib/i18n';
 import { erreurMotDePasse } from '@/lib/mot-de-passe.js';
 import { choisirPays } from '@/lib/pays-visiteur';
 import { memoriserEspace, oublierEspace } from '@/lib/espace';
+import { chemin } from '@/config';
 import { suivreInscription } from '@/lib/mesure';
 
 // Empreinte du code PIN gardée dans l'appareil : permet de se reconnecter SANS internet
@@ -136,6 +137,13 @@ export const trancheSession = (set, get) => ({
     set({ connexionEnCours: true });
     try {
       const rep = await appelApi('POST', '/connexion', { telephone: numero.e164, pays, ...(mode === 'mdp' ? { motDePasse: String(pin) } : { pin: String(pin) }), appareil: nomAppareil() });
+      // Un commercial Kaislo passe par la même porte : le serveur le reconnaît à son mot de passe et on l'envoie dans son espace
+      if (rep.role === 'commercial') {
+        try { localStorage.setItem('kaislo:commercial-jeton', rep.jeton); } catch { /* stockage bloqué */ }
+        memoriserEspace('commercial');
+        window.location.replace(chemin('/commercial/'));
+        return null;
+      }
       // Empreinte du PIN pour les reconnexions sans internet sur cet appareil
       const sel = crypto.getRandomValues(new Uint32Array(2)).join('-');
       const pinsHors = { ...(get().prefs.pinsHors || {}), [cle]: { sel, hash: await empreintePin(sel, pin), utilisateurId: rep.utilisateur.id, commerceId: rep.commerce.id } };
