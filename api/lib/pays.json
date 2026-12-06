@@ -5,6 +5,7 @@
   "devise": "MAD",
   "indicatif": "212",
   "ville": "Casablanca",
+  "quartiers": ["Maarif", "Gauthier", "Hay Hassani"],
   "villes": ["Casablanca", "Rabat", "Marrakech", "Fès", "Tanger", "Agadir", "Meknès", "Oujda", "Kénitra", "Tétouan", "Salé", "Témara", "Safi", "Mohammedia", "El Jadida", "Béni Mellal", "Nador", "Taza", "Khouribga", "Settat", "Laâyoune", "Dakhla", "Essaouira", "Ouarzazate", "Errachidia", "Larache", "Guelmim", "Berrechid", "Khémisset", "Al Hoceïma"],
   "paiements": ["Espèces", "Carte"],
   "telephone": {
@@ -31,6 +32,7 @@
   "devise": "FCFA",
   "indicatif": "225",
   "ville": "Abidjan",
+  "quartiers": ["Yopougon", "Adjamé", "Cocody"],
   "villes": ["Abidjan", "Bouaké", "Yamoussoukro", "Daloa", "San-Pédro", "Korhogo", "Man", "Gagnoa", "Divo", "Abengourou", "Anyama", "Grand-Bassam", "Bondoukou", "Odienné", "Séguéla", "Soubré", "Agboville", "Dabou", "Ferkessédougou"],
   "paiements": ["Espèces", "Wave", "Orange Money", "MTN MoMo", "Carte"],
   "telephone": {
@@ -57,6 +59,7 @@
   "devise": "FCFA",
   "indicatif": "221",
   "ville": "Dakar",
+  "quartiers": ["Plateau", "Médina", "Parcelles Assainies"],
   "villes": ["Dakar", "Thiès", "Touba", "Saint-Louis", "Kaolack", "Ziguinchor", "Mbour", "Rufisque", "Diourbel", "Louga", "Tambacounda", "Kolda", "Pikine", "Guédiawaye", "Richard-Toll", "Saly", "Kaffrine", "Fatick"],
   "paiements": ["Espèces", "Wave", "Orange Money", "Free Money", "Carte"],
   "telephone": {
@@ -83,6 +86,7 @@
   "devise": "FCFA",
   "indicatif": "223",
   "ville": "Bamako",
+  "quartiers": ["Hamdallaye", "Badalabougou", "Magnambougou"],
   "villes": ["Bamako", "Sikasso", "Kayes", "Ségou", "Mopti", "Koutiala", "Gao", "Tombouctou", "Kidal", "Kati"],
   "paiements": ["Espèces", "Orange Money", "Moov Money", "Carte"],
   "telephone": {
@@ -108,6 +112,7 @@
   "devise": "FCFA",
   "indicatif": "226",
   "ville": "Ouagadougou",
+  "quartiers": ["Gounghin", "Ouaga 2000", "Zogona"],
   "villes": ["Ouagadougou", "Bobo-Dioulasso", "Koudougou", "Banfora", "Ouahigouya", "Kaya", "Dédougou", "Fada N’Gourma", "Tenkodogo", "Dori"],
   "paiements": ["Espèces", "Orange Money", "Moov Money", "Carte"],
   "telephone": {
@@ -133,6 +138,7 @@
   "devise": "FCFA",
   "indicatif": "229",
   "ville": "Cotonou",
+  "quartiers": ["Cadjehoun", "Akpakpa", "Fidjrossè"],
   "villes": ["Cotonou", "Porto-Novo", "Parakou", "Abomey-Calavi", "Djougou", "Bohicon", "Natitingou", "Ouidah", "Lokossa", "Kandi"],
   "paiements": ["Espèces", "MTN MoMo", "Moov Money", "Carte"],
   "telephone": {
@@ -158,6 +164,7 @@
   "devise": "FCFA",
   "indicatif": "228",
   "ville": "Lomé",
+  "quartiers": ["Bè", "Adidogomé", "Tokoin"],
   "villes": ["Lomé", "Sokodé", "Kara", "Atakpamé", "Kpalimé", "Dapaong", "Tsévié", "Aného", "Bassar"],
   "paiements": ["Espèces", "Flooz", "T-Money", "Carte"],
   "telephone": {
@@ -183,6 +190,7 @@
   "devise": "FCFA",
   "indicatif": "227",
   "ville": "Niamey",
+  "quartiers": ["Plateau", "Lazaret", "Yantala"],
   "villes": ["Niamey", "Zinder", "Maradi", "Agadez", "Tahoua", "Dosso", "Tillabéri", "Diffa"],
   "paiements": ["Espèces", "Airtel Money", "Moov Money", "Carte"],
   "telephone": {
@@ -208,6 +216,7 @@
   "devise": "GNF",
   "indicatif": "224",
   "ville": "Conakry",
+  "quartiers": ["Kaloum", "Matam", "Ratoma"],
   "villes": ["Conakry", "Nzérékoré", "Kankan", "Kindia", "Labé", "Mamou", "Boké", "Faranah", "Siguiri"],
   "paiements": ["Espèces", "Orange Money", "MTN MoMo", "Carte"],
   "telephone": {
@@ -233,6 +242,7 @@
   "devise": "FCFA",
   "indicatif": "237",
   "ville": "Douala",
+  "quartiers": ["Bonamoussadi", "Akwa", "Bastos"],
   "villes": ["Douala", "Yaoundé", "Bafoussam", "Garoua", "Bamenda", "Maroua", "Ngaoundéré", "Bertoua", "Kribi", "Limbé", "Ebolowa", "Edéa"],
   "paiements": ["Espèces", "Orange Money", "MTN MoMo", "Carte"],
   "telephone": {
@@ -258,6 +268,7 @@
   "devise": "FCFA",
   "indicatif": "241",
   "ville": "Libreville",
+  "quartiers": ["Louis", "Akébé", "Nzeng-Ayong"],
   "villes": ["Libreville", "Port-Gentil", "Franceville", "Oyem", "Moanda", "Lambaréné", "Mouila", "Tchibanga"],
   "paiements": ["Espèces", "Airtel Money", "Moov Money", "Carte"],
   "telephone": {
@@ -283,6 +294,7 @@
   "devise": "FCFA",
   "indicatif": "242",
   "ville": "Brazzaville",
+  "quartiers": ["Poto-Poto", "Bacongo", "Moungali"],
   "villes": ["Brazzaville", "Pointe-Noire", "Dolisie", "Nkayi", "Ouesso", "Owando", "Impfondo"],
   "paiements": ["Espèces", "MTN MoMo", "Airtel Money", "Carte"],
   "telephone": {
@@ -308,6 +320,7 @@
   "devise": "EUR",
   "indicatif": "33",
   "ville": "Paris",
+  "quartiers": ["Belleville", "Part-Dieu", "Le Panier"],
   "villes": ["Paris", "Marseille", "Lyon", "Toulouse", "Nice", "Nantes", "Montpellier", "Strasbourg", "Bordeaux", "Lille", "Rennes", "Reims", "Le Havre", "Saint-Étienne", "Toulon", "Grenoble", "Dijon", "Angers", "Nîmes", "Villeurbanne", "Clermont-Ferrand", "Aix-en-Provence", "Brest", "Tours", "Amiens", "Limoges", "Metz", "Perpignan", "Besançon", "Orléans", "Rouen", "Mulhouse", "Caen", "Nancy", "Saint-Denis", "Argenteuil", "Montreuil", "Créteil"],
   "paiements": ["Espèces", "Carte", "Ticket resto"],
   "telephone": {
@@ -334,6 +347,7 @@
   "devise": "EUR",
   "indicatif": "32",
   "ville": "Bruxelles",
+  "quartiers": ["Ixelles", "Molenbeek", "Schaerbeek"],
   "villes": ["Bruxelles", "Anvers", "Gand", "Charleroi", "Liège", "Bruges", "Namur", "Louvain", "Mons", "Alost", "Malines", "La Louvière", "Courtrai", "Hasselt", "Ostende", "Tournai", "Seraing", "Verviers"],
   "paiements": ["Espèces", "Carte", "Payconiq"],
   "telephone": {
@@ -360,6 +374,7 @@
   "devise": "CAD",
   "indicatif": "1",
   "ville": "Montréal",
+  "quartiers": ["Plateau-Mont-Royal", "Verdun", "Hochelaga"],
   "villes": ["Montréal", "Toronto", "Vancouver", "Calgary", "Edmonton", "Ottawa", "Québec", "Winnipeg", "Hamilton", "Kitchener", "London", "Victoria", "Halifax", "Oshawa", "Gatineau", "Laval", "Longueuil", "Sherbrooke", "Saskatoon", "Regina"],
   "paiements": ["Espèces", "Carte", "Interac"],
   "telephone": {
@@ -386,6 +401,7 @@
   "devise": "USD",
   "indicatif": "",
   "ville": "",
+  "quartiers": ["Centre-ville", "Marché central", "Gare"],
   "paiements": ["Espèces", "Carte", "Mobile money"]
  }
 ]
