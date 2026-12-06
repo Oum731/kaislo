@@ -151,11 +151,15 @@ function ConnexionTelephone() {
   const [mode, setMode] = useState(demo ? 'pin' : (s.prefs.modeConnexion || 'mdp'));
   const [erreur, setErreur] = useState('');
   const champPin = useRef(null);
+  const champTel = useRef(null);
   // Comptes de cet appareil avec l'empreinte / Face ID activé (même commerce, ou tous si aucun commerce ouvert)
   const biometrie = s.comptesBiometrie().filter((b) => !s.d || b.commerceId === s.d.commerce.id);
 
+  // Le bouton reste éteint tant que le numéro et le mot de passe (ou le code PIN) ne sont pas remplis : aucun message d'erreur avant d'avoir essayé
+  const complet = !!cleTelephone(telephone) && (mode === 'pin' ? pin.length === 4 : pin.length >= 4);
   const valider = async (tel = telephone, code = pin) => {
     if (s.connexionEnCours) return;
+    if (!cleTelephone(tel) || (mode === 'pin' ? code.length !== 4 : code.length < 4)) { (cleTelephone(tel) ? champPin : champTel).current?.focus(); return; } // incomplet : on place le curseur sur le champ à remplir, sans message rouge
     const err = await s.connecterParTelephone(tel, code, pays, mode); // vérifié par le serveur pour un commerce en ligne
     if (err) {
       setErreur(err);
@@ -199,7 +203,7 @@ function ConnexionTelephone() {
           </label>
         )}
         <ChampTelephone
-          libelle={tr('Numéro de téléphone')} pays={pays} verifier={!demo} valeur={telephone} autoFocus={!telephone}
+          libelle={tr('Numéro de téléphone')} pays={pays} verifier={!demo} valeur={telephone} autoFocus={!telephone} champRef={champTel}
           surChanger={(v) => { setTelephone(v); setErreur(''); }}
           onKeyDown={(e) => e.key === 'Enter' && cleTelephone(telephone) && (e.preventDefault(), champPin.current?.focus())}
         />
@@ -220,7 +224,7 @@ function ConnexionTelephone() {
           <ChampMotDePasse libelle={tr('Mot de passe')} valeur={pin} champRef={champPin} autoFocus={!!telephone} surChanger={(v) => { setPin(v); setErreur(''); }} />
         )}
         {erreur && <p className="alerte">{erreur}</p>}
-        <button type="submit" className="btn grand bloc" disabled={s.connexionEnCours}>{s.connexionEnCours ? 'Connexion…' : tr('Se connecter')}</button>
+        <button type="submit" className="btn grand bloc" disabled={s.connexionEnCours || !complet}>{s.connexionEnCours ? 'Connexion…' : tr('Se connecter')}</button>
       </form>
       {!demo && <p className="tres-petit muet centre" style={{ marginTop: 12 }}><button type="button" className="lien" onClick={() => { setMode('equipe'); setErreur(''); }}>{tr('Équipe Kaislo ? Connexion par e-mail')}</button></p>}
 
