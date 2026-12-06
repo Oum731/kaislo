@@ -166,8 +166,8 @@ input, select, textarea { font: inherit; color: inherit; }
 .puce.actif { background: var(--vert-clair); border-color: #b9d3c5; color: var(--vert); font-weight: 600; }
 
 /* Onglets */
-.segment { display: flex; background: var(--creme-fonce); border-radius: var(--rayon-petit); padding: 3px; gap: 2px; }
-.segment button { flex: 1; height: 34px; border-radius: 4px; font-size: 13.5px; font-weight: 500; color: var(--encre-2); white-space: nowrap; padding: 0 10px; }
+.segment { display: flex; background: var(--creme-fonce); border-radius: var(--rayon-petit); padding: 3px; gap: 2px; min-width: 0; max-width: 100%; }
+.segment button { flex: 1 1 0; min-width: 0; min-height: 34px; border-radius: 4px; font-size: 13.5px; font-weight: 500; color: var(--encre-2); padding: 4px 8px; line-height: 1.2; overflow-wrap: anywhere; }
 .segment button.actif { background: var(--surface); color: var(--encre); font-weight: 600; box-shadow: 0 1px 2px rgba(20, 33, 28, 0.08); }
 
 /* Champs */
