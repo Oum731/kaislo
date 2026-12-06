@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Marque from '@/components/Marque';
 import ChatBoutique from '@/components/site/ChatBoutique';
-import { ChampTelephone, ZoneMessage } from '@/components/ui';
+import { ChampTelephone, ZoneMessage, Icone } from '@/components/ui';
 import { NoteMoyenne } from '@/components/site/NoteMoyenne';
 import { useCompteClient, basculerFavori, memoriserAdresse, ouvrirCompte, lireCompte, rattacherCommandes } from '@/lib/compte-client';
 import { livraisonActive } from '@/lib/livraison';
@@ -295,7 +295,7 @@ export default function Boutique({ slugFixe = '', origine = 'accueil' }) {
               <h1>{boutique.nom}</h1>
               <p className="muet">{[boutique.quartier, boutique.ville].filter(Boolean).join(', ')}</p>
               {boutique.note && <NoteMoyenne note={boutique.note} />}
-              {compte && l1 && slug && <button type="button" className="lien petit" aria-pressed={compte.client.favoris.includes(slug)} onClick={() => basculerFavori(slug).catch(() => {})}>{compte.client.favoris.includes(slug) ? '♥ ' + tr('Boutique favorite') : '♡ ' + tr('Ajouter aux favoris')}</button>}
+              {compte && l1 && slug && <button type="button" className="lien petit" aria-pressed={compte.client.favoris.includes(slug)} onClick={() => basculerFavori(slug).catch(() => {})}><Icone nom="coeur" taille="sm" style={{ fill: compte.client.favoris.includes(slug) ? 'currentColor' : 'none', verticalAlign: '-2px' }} /> {compte.client.favoris.includes(slug) ? tr('Boutique favorite') : tr('Ajouter aux favoris')}</button>}
             </div>
           </div>
           {boutique.description && <p style={{ whiteSpace: 'pre-line' }}>{boutique.description}</p>}

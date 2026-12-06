@@ -5,7 +5,7 @@
 // ------------------------------------------------------------
 import { useEffect, useState } from 'react';
 import { PAYS } from '@/lib/donnees/modeles';
-import { ChampTelephone } from '@/components/ui';
+import { ChampTelephone, Icone } from '@/components/ui';
 import { CONTACT_WHATSAPP } from '@/config';
 import { formatPrix } from '@/lib/utils/format';
 import { lireCommandesSuivies } from '@/lib/commandes-client';
@@ -91,7 +91,7 @@ function Connecte({ compte, boutiques, ouvrirBoutique, ouvrirSuivi }) {
         {c.favoris.length === 0 && <p className="petit muet">{tr('Touchez le cœur sur la page d’une boutique pour la retrouver ici.')}</p>}
         {c.favoris.map((slug) => (
           <div key={slug} className="ligne espace">
-            <button className="lien" onClick={() => ouvrirBoutique(slug)}>♥ {nomBoutique(slug)}</button>
+            <button className="lien" onClick={() => ouvrirBoutique(slug)}><Icone nom="coeur" taille="sm" style={{ fill: 'currentColor', verticalAlign: '-2px' }} /> {nomBoutique(slug)}</button>
             <button className="lien petit" onClick={() => agir(enregistrerProfil({ favoris: c.favoris.filter((s) => s !== slug) }))}>{tr('Retirer')}</button>
           </div>
         ))}

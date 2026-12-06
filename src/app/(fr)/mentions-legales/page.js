@@ -66,7 +66,7 @@ const SECTIONS = [
     titre: 'Crédits',
     contenu: (
       <>
-        <p>Cartes : © les contributeurs d’OpenStreetMap. Icônes et illustrations : {SOCIETE.nom}.</p>
+        <p>Cartes : © les contributeurs d’OpenStreetMap. Icônes de l’interface : jeu d’icônes libre <a href="https://lucide.dev" target="_blank" rel="noreferrer">Lucide</a> (licence ISC), complété par des dessins de {SOCIETE.nom}. Logo et icône de l’application : {SOCIETE.nom}.</p>
         <p>Photos des articles des démos : images sous licence libre (Creative Commons), trouvées avec Openverse, recadrées et réduites.</p>
         <details>
           <summary>Voir le détail des {Object.keys(CREDITS_PHOTOS).length} photos</summary>

@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { appelApi } from '@/lib/api';
+import { Icone } from '@/components/ui';
 import { chemin } from '@/config';
 import { formatPrix } from '@/lib/utils/format';
 import { PAYS } from '@/lib/donnees/modeles';
@@ -79,7 +80,7 @@ function LieuVisiteur({ pays, disponibles, changer, ouvertDebut = false }) {
   const connu = actuel && actuel.id !== 'XX';
   return (
     <p className="decouverte-lieu petit muet">
-      {connu ? <>📍 {tt(actuel.nom)}{' · '}</> : <>{tr('Pays non détecté')}{' · '}</>}
+      {connu ? <><Icone nom="pin" taille="sm" style={{ verticalAlign: '-3px' }} /> {tt(actuel.nom)}{' · '}</> : <>{tr('Pays non détecté')}{' · '}</>}
       {ouvert ? (
         <select className="decouverte-lieu-liste" autoFocus value={connu ? pays : ''} aria-label={tr('Changer de pays')} onChange={(e) => { if (e.target.value) { changer(e.target.value); setOuvert(false); } }} onBlur={() => connu && setOuvert(false)}>
           <option value="">—</option>
@@ -216,7 +217,7 @@ export default function Decouverte() {
 
   const boutonCompte = comptes && (
     <p className="decouverte-compte">
-      <button type="button" className="btn secondaire petit" onClick={() => setCompteOuvert(true)}>{compte ? '👤 ' + compte.client.nom.split(' ')[0] : tr('Mon compte')}</button>
+      <button type="button" className="btn secondaire petit" onClick={() => setCompteOuvert(true)}>{compte ? <><Icone nom="utilisateur" taille="sm" /> {compte.client.nom.split(' ')[0]}</> : tr('Mon compte')}</button>
     </p>
   );
   const favorites = compte ? boutiques.filter((b) => compte.client.favoris.includes(b.slug)) : [];
