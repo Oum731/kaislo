@@ -408,6 +408,8 @@ function routeConnexion(): never
     // Même temps de calcul que le numéro existe ou non (ne révèle pas les numéros inscrits)
     if (!$lignes) password_verify($pin, password_hash('leurre', PASSWORD_DEFAULT));
     if (!$valides) {
+        // Un commercial Kaislo passe par la même porte : même numéro, son mot de passe (l'essai raté n'est compté qu'une fois, ci-dessous)
+        if ($commercial = connexionCommercialParLaPorteUnique($cle, $pin)) repondre($commercial);
         $bloque = noterEchec($cleTel);
         $bloque = noterEchec($cleIp, 30) || $bloque;
         if ($bloque) throw new ErreurApi('Code incorrect. Trop d’essais : réessayez dans ' . MINUTES_BLOCAGE . ' minutes.', 429);

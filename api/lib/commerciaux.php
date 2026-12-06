@@ -26,10 +26,10 @@
 //     POST /api/admin/commercial-validation       { id, action: valider | refuser } : inscription faite par le commercial lui-même
 //     POST /api/admin/commercial-contrat          { id } : met le contrat à disposition du commercial (numéro, règles figées)
 //   Espace commercial (/commercial/) :
-//     POST /api/commercial/inscription            { nom, telephone, pays, email?, pin, conditionsAcceptees } : compte « en attente », code parrain automatique
-//     POST /api/commercial/connexion              { telephone, pays, pin }
+//     POST /api/commercial/inscription            { nom, telephone, pays, email?, motDePasse, conditionsAcceptees } : compte « en attente », code parrain automatique
+//     POST /api/commercial/connexion              { telephone, pays, motDePasse } (les anciens comptes se connectent toujours avec leur code à 6 chiffres)
 //     GET  /api/commercial/moi                    son code, ses clients, ses commissions, ses primes
-//     POST /api/commercial/pin                    { ancien, nouveau }
+//     POST /api/commercial/pin                    { ancien, nouveau } (nouveau = mot de passe : 8 caractères, une lettre, un chiffre)
 //     POST /api/commercial/contrat-accepter       : « lu et approuvé » (date enregistrée)
 //     POST /api/commercial/deconnexion
 // ------------------------------------------------------------
@@ -293,8 +293,8 @@ function routeAdminCommercialEnregistrer(): never
     if ($taux < 0 || $taux > 60) throw new ErreurApi('Taux de commission entre 0 et 60 %');
     $email = trim((string) ($e['email'] ?? ''));
     if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) throw new ErreurApi('Adresse e-mail invalide');
-    $pin = (string) ($e['pin'] ?? '');
-    if ((!$id || $pin !== '') && !preg_match('/^\d{6}$/', $pin)) throw new ErreurApi('Code PIN du commercial : 6 chiffres');
+    $pin = (string) ($e['motDePasse'] ?? $e['pin'] ?? ''); // mot de passe de son espace (la colonne pin_hash le garde, comme pour les gérants)
+    if ((!$id || $pin !== '') && ($erreurMdp = erreurMotDePasseGerant($pin))) throw new ErreurApi('Mot de passe du commercial : ' . lcfirst(preg_replace('/^Le mot de passe /', '', $erreurMdp)));
     $actif = array_key_exists('actif', $e) ? ((bool) $e['actif'] ? 1 : 0) : 1;
     $notes = mb_substr((string) ($e['notes'] ?? ''), 0, 2000);
     $ville = texte($e, 'ville', 'la ville', false, 80, 'lieu');
@@ -439,8 +439,8 @@ function routeCommercialInscription(): never
     $quartier = texte($e, 'quartier', 'votre quartier', true, 80, 'lieu');
     $email = trim((string) ($e['email'] ?? ''));
     if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) throw new ErreurApi('Adresse e-mail invalide');
-    $pin = (string) ($e['pin'] ?? '');
-    if (!preg_match('/^\d{6}$/', $pin)) throw new ErreurApi('Code PIN : 6 chiffres');
+    $pin = (string) ($e['motDePasse'] ?? $e['pin'] ?? '');
+    if ($erreurMdp = erreurMotDePasseGerant($pin)) throw new ErreurApi($erreurMdp);
     // Au plus quelques demandes par heure et par adresse IP (une demande réussie compte aussi)
     if (noterEchec($cleIp, 6)) throw new ErreurApi('Trop de demandes : réessayez plus tard.', 429);
     $id = nouvelId('co');
@@ -488,7 +488,7 @@ function routeCommercialConnexion(): never
     $cle = 'commercial:' . ($n['ok'] ? $n['cle'] : 'x');
     verifierBlocage($cle);
     $c = $n['ok'] ? requete('SELECT * FROM commerciaux WHERE cle_telephone = ?', [$n['cle']])->fetch() : null;
-    $valide = password_verify((string) ($e['pin'] ?? ''), $c ? $c['pin_hash'] : password_hash('leurre', PASSWORD_DEFAULT));
+    $valide = password_verify((string) ($e['motDePasse'] ?? $e['pin'] ?? ''), $c ? $c['pin_hash'] : password_hash('leurre', PASSWORD_DEFAULT));
     // Mot de passe juste mais inscription pas encore validée par l'équipe : message clair (seule la personne concernée le voit)
     if ($c && $valide && !$c['actif'] && empty($c['valide_le'])) {
         throw new ErreurApi('Votre inscription est en cours de validation par l’équipe Kaislo. Nous vous prévenons dès qu’elle est validée.', 403);
@@ -496,13 +496,32 @@ function routeCommercialConnexion(): never
     if (!$c || !$valide || !$c['actif']) {
         $bloque = noterEchec($cle);
         $bloque = noterEchec($cleIp, 20) || $bloque;
-        throw new ErreurApi($bloque ? 'Trop d’essais : réessayez dans ' . MINUTES_BLOCAGE . ' minutes.' : 'Numéro ou code PIN incorrect', $bloque ? 429 : 401);
+        throw new ErreurApi($bloque ? 'Trop d’essais : réessayez dans ' . MINUTES_BLOCAGE . ' minutes.' : 'Numéro ou mot de passe incorrect', $bloque ? 429 : 401);
     }
     effacerEchecs($cle);
+    repondre(['ok' => true, 'jeton' => ouvrirSessionCommercial($c)]);
+}
+
+/** Ouvre une session pour ce commercial et renvoie le jeton. */
+function ouvrirSessionCommercial(array $c): string
+{
     $jeton = bin2hex(random_bytes(32));
     requete('INSERT INTO jetons_commerciaux (jeton_hash, commercial_id, cree_le, expire_le) VALUES (?, ?, ?, ?)', [hash('sha256', $jeton), $c['id'], maintenant(), maintenant(DUREE_SESSION_COMMERCIAL)]);
     requete('DELETE FROM jetons_commerciaux WHERE expire_le < ?', [maintenant()]);
-    repondre(['ok' => true, 'jeton' => $jeton]);
+    return $jeton;
+}
+
+/**
+ * Appelé par POST /api/connexion quand le numéro et le mot de passe ne sont pas ceux d'un commerce : un commercial peut se connecter par la même porte.
+ * Renvoie la réponse de connexion { ok, role: 'commercial', jeton }, ou null si ce n'est pas un commercial. Lève une erreur claire si son compte n'est pas encore validé.
+ */
+function connexionCommercialParLaPorteUnique(string $cleTelephone, string $secret): ?array
+{
+    $c = requete('SELECT * FROM commerciaux WHERE cle_telephone = ?', [$cleTelephone])->fetch();
+    if (!$c || !password_verify($secret, $c['pin_hash'])) return null;
+    if (!$c['actif'] && empty($c['valide_le'])) throw new ErreurApi('Votre inscription est en cours de validation par l’équipe Kaislo. Nous vous prévenons dès qu’elle est validée.', 403);
+    if (!$c['actif']) return null;
+    return ['ok' => true, 'role' => 'commercial', 'jeton' => ouvrirSessionCommercial($c)];
 }
 
 function routeCommercialMoi(): never
@@ -555,9 +574,9 @@ function routeCommercialPin(): never
 {
     $c = commercialConnecte();
     $e = entree();
-    if (!password_verify((string) ($e['ancien'] ?? ''), $c['pin_hash'])) throw new ErreurApi('Ancien code PIN incorrect', 401);
+    if (!password_verify((string) ($e['ancien'] ?? ''), $c['pin_hash'])) throw new ErreurApi('Ancien mot de passe incorrect', 401);
     $nouveau = (string) ($e['nouveau'] ?? '');
-    if (!preg_match('/^\d{6}$/', $nouveau)) throw new ErreurApi('Le nouveau code PIN doit contenir 6 chiffres');
+    if ($erreurMdp = erreurMotDePasseGerant($nouveau)) throw new ErreurApi($erreurMdp);
     requete('UPDATE commerciaux SET pin_hash = ? WHERE id = ?', [password_hash($nouveau, PASSWORD_DEFAULT), $c['id']]);
     repondre(['ok' => true]);
 }
