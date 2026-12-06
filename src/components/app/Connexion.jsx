@@ -149,28 +149,12 @@ function ConnexionTelephone() {
   // Gérant : mot de passe ; vendeur : code PIN (les démos restent au code PIN)
   const [mode, setMode] = useState(demo ? 'pin' : (s.prefs.modeConnexion || 'mdp'));
   const [erreur, setErreur] = useState('');
-  const [occupe, setOccupe] = useState(false);
   const champPin = useRef(null);
   // Comptes de cet appareil avec l'empreinte / Face ID activé (même commerce, ou tous si aucun commerce ouvert)
   const biometrie = s.comptesBiometrie().filter((b) => !s.d || b.commerceId === s.d.commerce.id);
 
-  // Un commercial Kaislo se connecte ici aussi : son code à 6 chiffres (un mot de passe de gérant contient des lettres) l'envoie dans son espace
-  const connecterCommercial = async (tel, code) => {
-    setOccupe(true);
-    try {
-      const r = await appelApi('POST', '/commercial/connexion', { telephone: tel, pays, pin: code });
-      try { localStorage.setItem('kaislo:commercial-jeton', r.jeton); } catch { /* stockage bloqué */ }
-      memoriserEspace('commercial');
-      window.location.replace(chemin('/commercial/'));
-    } catch (e) {
-      setErreur(e.horsLigne ? tr('Pas de connexion internet : réessayez dans un instant.') : e.message);
-      setPin('');
-      setOccupe(false);
-    }
-  };
   const valider = async (tel = telephone, code = pin) => {
-    if (s.connexionEnCours || occupe) return;
-    if (!demo && mode === 'mdp' && /^\d{6}$/.test(code)) return connecterCommercial(tel, code);
+    if (s.connexionEnCours) return;
     const err = await s.connecterParTelephone(tel, code, pays, mode); // vérifié par le serveur pour un commerce en ligne
     if (err) {
       setErreur(err);
@@ -203,7 +187,7 @@ function ConnexionTelephone() {
 
       <form className="pile" onSubmit={(e) => { e.preventDefault(); valider(); }}>
         {!demo && (
-          <Segment options={[['mdp', tr('Gérant · mot de passe')], ['pin', tr('Vendeur · code PIN')]]} valeur={mode}
+          <Segment options={[['mdp', tr('Gérant ou commercial · mot de passe')], ['pin', tr('Vendeur · code PIN')]]} valeur={mode}
             surChanger={(m) => { setMode(m); setPin(''); setErreur(''); s.sauverPrefs({ modeConnexion: m }); }} />
         )}
         {!demo && (
@@ -232,10 +216,10 @@ function ConnexionTelephone() {
             />
           </label>
         ) : (
-          <ChampMotDePasse libelle={tr('Mot de passe')} aide={tr('Commercial Kaislo : saisissez votre code à 6 chiffres.')} valeur={pin} champRef={champPin} autoFocus={!!telephone} surChanger={(v) => { setPin(v); setErreur(''); }} />
+          <ChampMotDePasse libelle={tr('Mot de passe')} valeur={pin} champRef={champPin} autoFocus={!!telephone} surChanger={(v) => { setPin(v); setErreur(''); }} />
         )}
         {erreur && <p className="alerte">{erreur}</p>}
-        <button type="submit" className="btn grand bloc" disabled={s.connexionEnCours || occupe}>{s.connexionEnCours || occupe ? 'Connexion…' : tr('Se connecter')}</button>
+        <button type="submit" className="btn grand bloc" disabled={s.connexionEnCours}>{s.connexionEnCours ? 'Connexion…' : tr('Se connecter')}</button>
       </form>
       {!demo && <p className="tres-petit muet centre" style={{ marginTop: 12 }}><button type="button" className="lien" onClick={() => { setMode('equipe'); setErreur(''); }}>{tr('Équipe Kaislo ? Connexion par e-mail')}</button></p>}
 

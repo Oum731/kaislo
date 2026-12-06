@@ -406,7 +406,7 @@ avis » (`InvitationAvis.jsx`, règles dans `lib/donnees/invitation-avis.js`) : 
 ## Programme des commerciaux
 
 - **Le commercial crée lui-même son compte** sur `https://kaislo.com/commercial/` (bouton « Créer mon compte » ; lien direct
-  `/commercial/?inscription=1`) : nom, numéro, e-mail facultatif, code PIN à 6 chiffres. Son **code parrain est généré
+  `/commercial/?inscription=1`) : nom, numéro, e-mail facultatif, mot de passe (8 caractères, une lettre, un chiffre ; les anciens comptes gardent leur code à 6 chiffres). Son **code parrain est généré
   automatiquement** (ex. `AWA42`). La demande reste « en attente » : dans `/admin` → Commerciaux (pastille sur le menu), l'équipe
   la **valide** ou la **refuse**. Tant qu'elle n'est pas validée, il ne peut pas se connecter et son code n'est pas accepté.
   L'équipe peut aussi créer un commercial à la main (« + Commercial », code automatique si le champ est vide).
@@ -419,7 +419,7 @@ avis » (`InvitationAvis.jsx`, règles dans `lib/donnees/invitation-avis.js`) : 
 - **Bonus hebdomadaire** : 10 000 FCFA la semaine (lundi → dimanche, selon la date d'inscription) où au moins 5 clients ont
   *démarré* (3 articles et 1 vente dans les 7 jours qui suivent l'inscription). Nombre et montants dans « Règles » ; le suivi
   des 8 dernières semaines est dans la fiche du commercial (bouton « Verser » une fois la semaine terminée) et dans son espace.
-- Le commercial suit tout dans son espace : `https://kaislo.com/commercial/` (numéro + code PIN).
+- Le commercial suit tout dans son espace : `https://kaislo.com/commercial/` (numéro + mot de passe).
 - **Contrat** : après validation du compte, fiche du commercial → carte « Contrat » → « Mettre le contrat à disposition ». Le contrat
   (numéro `KC-AAAA-NNNN`, règles figées à cet instant : commission, bonus, primes) apparaît dans l'espace du commercial, qui le lit
   en PDF puis appuie sur « J'ai lu et j'accepte » (date enregistrée, visible dans sa fiche). Le PDF est fabriqué dans le navigateur

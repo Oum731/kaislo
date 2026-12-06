@@ -5,7 +5,7 @@
 //  - ses clients, leur ancienneté et le contrôle des 6 mois
 //  - ses commissions (en attente, à payer, payées) et ses primes
 // Inscription : le commercial crée lui-même sa demande (code parrain automatique) ; l'équipe Kaislo la valide.
-// Connexion : pays + numéro de téléphone + code PIN à 6 chiffres (choisi à l'inscription).
+// Connexion : pays + numéro de téléphone + mot de passe (choisi à l'inscription ; les anciens comptes gardent leur code à 6 chiffres).
 // ------------------------------------------------------------
 import { useCallback, useEffect, useState } from 'react';
 import Chargement from '@/components/Chargement';
@@ -13,7 +13,8 @@ import Marque from '@/components/Marque';
 import { API_ACTIVE, appelApi } from '@/lib/api';
 import { PAYS } from '@/lib/donnees/modeles';
 import { SITE_URL, CONTACT_WHATSAPP, chemin } from '@/config';
-import { Icone, ChampTelephone, ChampVille } from '@/components/ui';
+import { Icone, ChampTelephone, ChampVille, ChampMotDePasse } from '@/components/ui';
+import { erreurMotDePasse } from '@/lib/mot-de-passe';
 import { BonusHebdo, CarteClient, CarteContrat, totalDevises } from './Commerciaux';
 import BulleChat from '@/components/BulleChat';
 import { memoriserEspace, oublierEspace, enregistrerServiceWorker, ADRESSE_SITE, voirLeSite } from '@/lib/espace';
@@ -94,12 +95,13 @@ function FormulaireInscription() {
     if (!f.nom.trim()) return setErreur('Indiquez votre nom');
     if (!f.ville.trim()) return setErreur('Indiquez votre ville');
     if (!f.quartier.trim()) return setErreur('Indiquez votre quartier');
-    if (!/^\d{6}$/.test(f.pin)) return setErreur('Le code PIN doit contenir 6 chiffres');
-    if (f.pin !== f.pin2) return setErreur('Les deux codes PIN ne sont pas identiques');
+    const faible = erreurMotDePasse(f.pin);
+    if (faible) return setErreur(faible);
+    if (f.pin !== f.pin2) return setErreur('Les deux mots de passe ne sont pas identiques');
     if (!f.accepte) return setErreur('Merci d’accepter les conditions du programme');
     setEnCours(true);
     try {
-      const rep = await appelApi('POST', '/commercial/inscription', { nom: f.nom, telephone: f.telephone, pays: f.pays, ville: f.ville.trim(), quartier: f.quartier.trim(), email: f.email, pin: f.pin, conditionsAcceptees: true });
+      const rep = await appelApi('POST', '/commercial/inscription', { nom: f.nom, telephone: f.telephone, pays: f.pays, ville: f.ville.trim(), quartier: f.quartier.trim(), email: f.email, motDePasse: f.pin, conditionsAcceptees: true });
       setEnvoye(rep);
     } catch (err) { setErreur(err.message); }
     setEnCours(false);
@@ -109,7 +111,7 @@ function FormulaireInscription() {
       <div className="pile">
         <h2>Demande envoyée</h2>
         <p className="info-verte">Merci ! L’équipe Kaislo vérifie votre demande et la valide rapidement. Votre code parrain est déjà réservé : <b>{envoye.code}</b>.</p>
-        <p className="petit muet">Dès que votre compte est validé, vous pouvez vous connecter ici avec votre numéro et votre code PIN, et votre code parrain est accepté par vos clients.</p>
+        <p className="petit muet">Dès que votre compte est validé, vous pouvez vous connecter ici avec votre numéro et votre mot de passe, et votre code parrain est accepté par vos clients.</p>
       </div>
     );
   }
@@ -128,8 +130,8 @@ function FormulaireInscription() {
           <label className="champ"><span>Quartier</span><input value={f.quartier} onChange={maj('quartier')} placeholder="Ex : Yopougon" /></label>
         </div>
         <label className="champ"><span>E-mail (facultatif)</span><input type="email" value={f.email} onChange={maj('email')} autoComplete="email" /></label>
-        <label className="champ"><span>Choisissez un code PIN (6 chiffres)</span><input className="pin-saisie" type="password" inputMode="numeric" maxLength={6} value={f.pin} onChange={maj('pin')} placeholder="••••••" autoComplete="new-password" /></label>
-        <label className="champ"><span>Confirmez le code PIN</span><input className="pin-saisie" type="password" inputMode="numeric" maxLength={6} value={f.pin2} onChange={maj('pin2')} placeholder="••••••" autoComplete="new-password" /></label>
+        <ChampMotDePasse libelle="Choisissez un mot de passe" valeur={f.pin} autoComplete="new-password" surChanger={(v) => setF((x) => ({ ...x, pin: v }))} criteres />
+        <ChampMotDePasse libelle="Confirmez le mot de passe" valeur={f.pin2} autoComplete="new-password" surChanger={(v) => setF((x) => ({ ...x, pin2: v }))} identiqueA={f.pin} />
         <label className="case-accord">
           <input type="checkbox" checked={f.accepte} onChange={(e) => setF({ ...f, accepte: e.target.checked })} />
           <span>J’ai lu <a className="lien" href="/devenir-commercial/" target="_blank" rel="noreferrer">les conditions du programme commercial</a> (commission, validation à 6 mois) et j’accepte la <a className="lien" href="/confidentialite/" target="_blank" rel="noreferrer">politique de confidentialité</a>.</span>
@@ -148,7 +150,7 @@ function FormulaireConnexion({ surConnexion }) {
   const valider = async (e) => {
     e.preventDefault();
     setEnCours(true);
-    try { surConnexion((await appelApi('POST', '/commercial/connexion', f)).jeton); } catch (err) { setErreur(err.message); }
+    try { surConnexion((await appelApi('POST', '/commercial/connexion', { pays: f.pays, telephone: f.telephone, motDePasse: f.pin })).jeton); } catch (err) { setErreur(err.message); }
     setEnCours(false);
   };
   return (
@@ -160,7 +162,7 @@ function FormulaireConnexion({ surConnexion }) {
           <select value={f.pays} onChange={(e) => setF({ ...f, pays: e.target.value })}>{PAYS.filter((p) => p.indicatif).map((p) => <option key={p.id} value={p.id}>{p.nom}</option>)}</select>
         </label>
         <ChampTelephone libelle="Votre numéro" pays={f.pays} valeur={f.telephone} surChanger={(v) => setF({ ...f, telephone: v })} autoFocus />
-        <label className="champ"><span>Code PIN (6 chiffres)</span><input className="pin-saisie" type="password" inputMode="numeric" maxLength={6} value={f.pin} onChange={(e) => setF({ ...f, pin: e.target.value })} placeholder="••••••" /></label>
+        <ChampMotDePasse libelle="Mot de passe" valeur={f.pin} surChanger={(v) => setF((x) => ({ ...x, pin: v }))} aide="Les anciens comptes gardent leur code à 6 chiffres." />
         {erreur && <p className="alerte">{erreur}</p>}
         <button className="btn bloc" disabled={enCours}>{enCours ? 'Connexion…' : 'Se connecter'}</button>
       </form>
@@ -254,16 +256,14 @@ function ChangerPin() {
     try {
       await appelApi('POST', '/commercial/pin', f, lireJeton());
       setF({ ancien: '', nouveau: '' });
-      setMessage({ ok: true, texte: 'Code PIN changé' });
+      setMessage({ ok: true, texte: 'Mot de passe changé' });
     } catch (err) { setMessage({ ok: false, texte: err.message }); }
   };
   return (
     <form className="carte pile" onSubmit={valider}>
-      <h3>Changer mon code PIN</h3>
-      <div className="grille-2">
-        <label className="champ"><span>Code actuel</span><input className="pin-saisie" type="password" inputMode="numeric" maxLength={6} value={f.ancien} onChange={(e) => setF({ ...f, ancien: e.target.value })} /></label>
-        <label className="champ"><span>Nouveau code</span><input className="pin-saisie" type="password" inputMode="numeric" maxLength={6} value={f.nouveau} onChange={(e) => setF({ ...f, nouveau: e.target.value })} /></label>
-      </div>
+      <h3>Changer mon mot de passe</h3>
+      <ChampMotDePasse libelle="Mot de passe actuel" valeur={f.ancien} surChanger={(v) => setF((x) => ({ ...x, ancien: v }))} />
+      <ChampMotDePasse libelle="Nouveau mot de passe" valeur={f.nouveau} autoComplete="new-password" surChanger={(v) => setF((x) => ({ ...x, nouveau: v }))} criteres />
       {message && <p className={message.ok ? 'info-verte' : 'alerte'}>{message.texte}</p>}
       <button className="btn secondaire">Changer</button>
     </form>
