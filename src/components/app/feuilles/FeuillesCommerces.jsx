@@ -4,6 +4,7 @@
 // Chaque activité (épicerie, restaurant…) est un commerce à part : son abonnement, son stock, ses ventes et ses
 // comptes du soir ne se mélangent pas avec ceux des autres.
 // ------------------------------------------------------------
+import { quartiersExemples } from '@/lib/donnees/liste-pays';
 import { reglementRestauration } from '@/lib/donnees/restauration';
 import { ConfirmationRestauration } from '../AvisRestauration';
 import { useEffect, useState } from 'react';
@@ -144,7 +145,7 @@ export function FeuilleAjoutCommerce() {
           </label>
           <ChampVille libelle={tr('Ville')} pays={s.d.commerce.pays} valeur={f.ville} surChanger={(v) => setF({ ...f, ville: v })} />
         </div>
-        <label className="champ"><span>{tr('Quartier')}</span><input value={f.quartier} onChange={(e) => setF({ ...f, quartier: e.target.value })} placeholder={tr('Ex : Yopougon, Adjamé, Cocody')} /></label>
+        <label className="champ"><span>{tr('Quartier')}</span><input value={f.quartier} onChange={(e) => setF({ ...f, quartier: e.target.value })} placeholder={tr('Ex : {0}', [quartiersExemples(s.d.commerce.pays)])} /></label>
         <div className="prix-commerce">
           <span className="petit-titre">{tr('Abonnement de ce commerce')}</span>
           <div className="montant"><b>{formatPrix(prix, devise)}</b><span>{tr('par mois, environ')}</span></div>
