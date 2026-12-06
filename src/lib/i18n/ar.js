@@ -350,4 +350,8 @@ export const AR = {
   "Équipe Kaislo ? Connexion par e-mail": "فريق كايسلو؟ الدخول بالبريد الإلكتروني",
   "← Retour à la connexion": "← العودة إلى تسجيل الدخول",
   "Retour à mon espace": "العودة إلى فضائي",
+  "8 caractères au moins": "8 أحرف على الأقل",
+  "Une lettre": "حرف واحد",
+  "Un chiffre": "رقم واحد",
+  "Identique au mot de passe": "مطابق لكلمة المرور",
 };

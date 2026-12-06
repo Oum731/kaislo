@@ -21,3 +21,13 @@ test('règles : longueur, lettre, chiffre, 72 octets', () => {
   assert.match(erreurMotDePasse('12345678'), /lettre et un chiffre/);
   assert.match(erreurMotDePasse('a1'.repeat(37)), /trop long/);
 });
+
+test('critères affichés sous le champ : tous remplis exactement quand le mot de passe est accepté', async () => {
+  const { criteresMotDePasse, erreurMotDePasse } = await import('../src/lib/mot-de-passe.js');
+  for (const mdp of ['', 'abc', 'abcdefgh', '12345678', 'abcd1234', 'Éléphant9', 'a1'.repeat(40), 'ab1é'.repeat(20)]) {
+    const tous = criteresMotDePasse(mdp).every((c) => c.ok);
+    assert.equal(tous, erreurMotDePasse(mdp) === null, `critères et règle d'accord pour « ${mdp.slice(0, 12)} »`);
+  }
+  assert.deepEqual(criteresMotDePasse('abcd1234').map((c) => c.ok), [true, true, true, true]);
+  assert.deepEqual(criteresMotDePasse('').map((c) => c.ok), [false, false, false, true]); // vide : rien de rempli (seule la limite haute est respectée)
+});

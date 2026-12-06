@@ -20,7 +20,7 @@ import { Icone, Feuille, Puces, ChampMontant, ZoneMessage } from '@/components/u
 import { prixAbonnement, prixApresJoursOfferts, prixCatalogue, prixListeFormule, prixTouteDevise, TAUX_CHANGE } from '@/lib/donnees/tarifs';
 import { ETAPES, etapeRelance, texteRelance, prenomDe } from '@/lib/donnees/relances';
 import { chemin } from '@/config';
-import { memoriserEspace, oublierEspace, enregistrerServiceWorker, ADRESSE_SITE, voirLeSite } from '@/lib/espace';
+import { memoriserEspace, oublierEspace, enregistrerServiceWorker, ADRESSE_SITE, voirLeSite, enAppNative } from '@/lib/espace';
 import VueCommerciaux from './Commerciaux';
 import { telechargerFacture } from '@/lib/export/telecharger-facture';
 import { etatPush, activerPush, desactiverPush, iosNonInstalle } from '@/lib/push-client';
@@ -294,7 +294,7 @@ function useAlertesEquipe(api, jeton) {
 // Cadre d'activation : visible seulement tant que les alertes ne sont pas activées sur cet appareil
 function AlertesEquipe({ ctx }) {
   const { etat, serveur, message, enCours, activer } = ctx.alertes;
-  if (!etat || etat.abonne) return null;
+  if (enAppNative() || !etat || etat.abonne) return null; // alertes du navigateur : pas dans l'application native (notifications Android à part)
   const ios = iosNonInstalle();
   return (
     <div className="astuce ligne" style={{ marginTop: 16, flexWrap: 'wrap', gap: 10 }}>

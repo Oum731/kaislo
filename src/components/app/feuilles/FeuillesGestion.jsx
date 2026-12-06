@@ -342,8 +342,8 @@ export function FeuilleSecret() {
         {gerant ? (
           <>
             <ChampMotDePasse libelle={tr('Mot de passe actuel')} valeur={f.actuel} surChanger={maj('actuel')} autoFocus />
-            <ChampMotDePasse libelle={tr('Nouveau mot de passe')} valeur={f.nouveau} autoComplete="new-password" surChanger={maj('nouveau')} aide={tr('8 caractères au moins, avec une lettre et un chiffre.')} />
-            <ChampMotDePasse libelle={tr('Confirmez le nouveau mot de passe')} valeur={f.confirmation} autoComplete="new-password" surChanger={maj('confirmation')} />
+            <ChampMotDePasse libelle={tr('Nouveau mot de passe')} valeur={f.nouveau} autoComplete="new-password" surChanger={maj('nouveau')} criteres />
+            <ChampMotDePasse libelle={tr('Confirmez le nouveau mot de passe')} valeur={f.confirmation} autoComplete="new-password" surChanger={maj('confirmation')} identiqueA={f.nouveau} />
           </>
         ) : (
           <>
@@ -377,7 +377,7 @@ export function FeuilleUtilisateur({ utilisateur }) {
         <label className="champ"><span>{tr('Nom et prénom')}</span><input value={b.nom} onChange={(e) => setB({ ...b, nom: e.target.value })} placeholder={tr('Ex : Kaislo')} /></label>
         <ChampTelephone libelle={tr('Numéro de téléphone (pour se connecter)')} pays={s.d.commerce.pays} verifier={!s.estDemoActuel()} valeur={b.telephone || ''} surChanger={(v) => setB({ ...b, telephone: v })} />
         {b.role === 'gerant' ? (
-          <ChampMotDePasse libelle={tr('Mot de passe')} valeur={b.pin || ''} autoComplete="new-password" surChanger={(v) => setB({ ...b, pin: v })} aide={tr('8 caractères au moins, avec une lettre et un chiffre.')} />
+          <ChampMotDePasse libelle={tr('Mot de passe')} valeur={b.pin || ''} autoComplete="new-password" surChanger={(v) => setB({ ...b, pin: v })} criteres />
         ) : (
           <label className="champ"><span>{tr('Code PIN (4 chiffres)')}</span><input className="pin-saisie" inputMode="numeric" maxLength={4} value={b.pin || ''} onChange={(e) => setB({ ...b, pin: e.target.value })} placeholder="••••" /></label>
         )}

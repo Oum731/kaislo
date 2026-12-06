@@ -10,6 +10,7 @@ import { tr, LANGUES } from '@/lib/i18n';
 import { DONNEES_PAYS } from '@/lib/donnees/liste-pays';
 import { nomPropreSiUniforme } from '@/lib/donnees/saisie';
 import { messageVillePays } from '@/lib/ville-pays';
+import { criteresMotDePasse } from '@/lib/mot-de-passe';
 
 // Dessins des icônes (style "Lucide", trait de 2 px)
 const DESSINS = {
@@ -291,8 +292,10 @@ export function Vide({ emoji, titre, texte, children }) {
  * Le parent garde la saisie brute et appelle normaliserTelephone() avant d'enregistrer.
  */
 /** Champ de mot de passe avec bouton « Afficher » (72 caractères au plus : limite du serveur). */
-export function ChampMotDePasse({ libelle, valeur, surChanger, autoComplete = 'current-password', aide, autoFocus, onKeyDown, champRef, placeholder }) {
+export function ChampMotDePasse({ libelle, valeur, surChanger, autoComplete = 'current-password', aide, autoFocus, onKeyDown, champRef, placeholder, criteres = false, identiqueA }) {
   const [visible, setVisible] = useState(false);
+  // Critères sous le champ (création ou changement de mot de passe) : vert quand rempli, rouge sinon. identiqueA : champ de confirmation.
+  const liste = criteres ? criteresMotDePasse(valeur) : identiqueA !== undefined ? [{ id: 'identique', texte: tr('Identique au mot de passe'), ok: !!valeur && valeur === identiqueA }] : null;
   return (
     <label className="champ"><span>{libelle}</span>
       <span className="champ-mdp">
@@ -300,7 +303,11 @@ export function ChampMotDePasse({ libelle, valeur, surChanger, autoComplete = 'c
           onChange={(e) => surChanger(e.target.value)} onKeyDown={onKeyDown} autoFocus={autoFocus} autoCapitalize="none" spellCheck={false} />
         <button type="button" className="afficher-mdp" onClick={() => setVisible(!visible)} aria-pressed={visible}>{visible ? tr('Masquer') : tr('Afficher')}</button>
       </span>
-      {aide && <span className="tres-petit muet">{aide}</span>}
+      {liste ? (
+        <ul className="criteres-mdp" aria-live="polite">
+          {liste.map((c) => <li key={c.id} className={c.ok ? 'ok' : 'non'}><Icone nom={c.ok ? 'ok' : 'fermer'} taille="sm" /> {c.texte}</li>)}
+        </ul>
+      ) : aide && <span className="tres-petit muet">{aide}</span>}
     </label>
   );
 }

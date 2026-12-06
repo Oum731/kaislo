@@ -442,8 +442,8 @@ function Inscription() {
           {!f.gerantTelephone && f.telephone && (
             <button type="button" className="lien tres-petit" style={{ textAlign: 'left' }} onClick={() => setF({ ...f, gerantTelephone: f.telephone })}>{tr('Utiliser le numéro du commerce')}</button>
           )}
-          <ChampMotDePasse libelle={tr('Mot de passe')} valeur={f.gerantPin} autoComplete="new-password" surChanger={(v) => setF((x) => ({ ...x, gerantPin: v }))} aide={tr('8 caractères au moins, avec une lettre et un chiffre.')} />
-          <ChampMotDePasse libelle={tr('Confirmez le mot de passe')} valeur={f.gerantPin2} autoComplete="new-password" surChanger={(v) => setF((x) => ({ ...x, gerantPin2: v }))} />
+          <ChampMotDePasse libelle={tr('Mot de passe')} valeur={f.gerantPin} autoComplete="new-password" surChanger={(v) => setF((x) => ({ ...x, gerantPin: v }))} criteres />
+          <ChampMotDePasse libelle={tr('Confirmez le mot de passe')} valeur={f.gerantPin2} autoComplete="new-password" surChanger={(v) => setF((x) => ({ ...x, gerantPin2: v }))} identiqueA={f.gerantPin} />
           <p className="tres-petit muet">{tr('Ce mot de passe sert aussi à valider les annulations. Ne le donnez pas à vos vendeurs : chacun aura son propre numéro et son propre code PIN.')}</p>
           {/* Code du commercial Kaislo qui vous a présenté l'application (rempli tout seul avec son lien) */}
           <label className="champ"><span>{tr('Code parrain (facultatif)')}</span>

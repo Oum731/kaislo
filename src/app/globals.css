@@ -1655,3 +1655,32 @@ html.natif .connexion form .btn.grand.bloc[type='submit'] { position: sticky; bo
 html.natif .connexion { padding-bottom: 76px; }
 /* Pages publiques ouvertes dans l'application (« Voir le site ») : barre de retour collée en haut */
 .barre-retour-natif { position: sticky; top: 0; z-index: 400; background: var(--fond); border-bottom: 1px solid var(--bordure); padding: 8px 12px; display: flex; align-items: center; }
+
+/* Critères du mot de passe sous le champ : vert quand rempli, rouge sinon */
+.criteres-mdp { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+.criteres-mdp li { display: flex; align-items: center; gap: 6px; transition: color 0.15s ease; }
+.criteres-mdp li.ok { color: var(--vert); }
+.criteres-mdp li.non { color: var(--rouge); }
+.criteres-mdp .ic { stroke-width: 2.6; }
+
+/* ---------- Application Android native : habillage « Material » des écrans (équipe, commercial, commerçant, boutiques) ---------- */
+/* Cartes : sans bordure, légère ombre, coins arrondis */
+html.natif .carte { border-color: transparent; border-radius: 16px; box-shadow: 0 1px 2px rgba(20, 30, 20, 0.06), 0 2px 10px rgba(20, 30, 20, 0.06); }
+/* Champs : grands, arrondis, lisibles (16 px : pas de zoom du clavier) */
+html.natif .champ input:not([type='checkbox']):not([type='radio']), html.natif .champ select, html.natif .champ textarea { min-height: 52px; border-radius: 12px; font-size: 16px; }
+/* Feuilles du bas : grands coins, comme les « bottom sheets » Android */
+html.natif .feuille { border-radius: 24px 24px 0 0; }
+/* Barre de navigation du bas : ombre douce et pastille sous l'icône active (Material 3) */
+@media (max-width: 899px) {
+  html.natif .menu { border-top: 0; box-shadow: 0 -2px 14px rgba(0, 0, 0, 0.09); }
+  html.natif .menu-lien { gap: 4px; }
+  html.natif .menu-lien .ic { box-sizing: content-box; padding: 4px 18px; border-radius: 16px; transition: background 0.18s ease; }
+  html.natif .menu-lien.actif .ic { background: var(--vert-clair, #e6f0ea); }
+}
+/* Écrans de connexion de l'espace équipe et de l'espace commercial : plein écran, sans carte flottante */
+html.natif .ecran-chargement:has(> .carte) { background: var(--surface); place-items: start center; padding: 44px 20px 40px !important; }
+html.natif .ecran-chargement > .carte { gap: 14px; }
+html.natif .ecran-chargement > .carte { border: 0; box-shadow: none; padding: 0; max-width: none !important; background: transparent; }
+html.natif .ecran-chargement > .carte .logo { font-size: 24px; margin-bottom: 4px; }
+html.natif .ecran-chargement > .carte h2 { font-size: 24px; margin: 6px 0 0; }
+html.natif .ecran-chargement > .carte .btn { min-height: 52px; font-size: 16px; }
