@@ -188,7 +188,7 @@ function ConnexionTelephone() {
 
       <form className="pile" onSubmit={(e) => { e.preventDefault(); valider(); }}>
         {!demo && (
-          <Segment options={[['mdp', tr('Gérant ou commercial · mot de passe')], ['pin', tr('Vendeur · code PIN')]]} valeur={mode}
+          <Segment options={[['mdp', tr('Gérant · Commercial')], ['pin', tr('Vendeur')]]} valeur={mode}
             surChanger={(m) => { setMode(m); setPin(''); setErreur(''); s.sauverPrefs({ modeConnexion: m }); }} />
         )}
         {!demo && (

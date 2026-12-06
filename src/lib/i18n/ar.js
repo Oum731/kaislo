@@ -354,5 +354,5 @@ export const AR = {
   "Une lettre": "حرف واحد",
   "Un chiffre": "رقم واحد",
   "Identique au mot de passe": "مطابق لكلمة المرور",
-  "Gérant ou commercial · mot de passe": "المسير أو المندوب · كلمة المرور",
+  "Gérant · Commercial": "المسير · المندوب",
 };
