@@ -8,6 +8,7 @@ import '@/app/globals.css';
 import BandeauMesure from '@/components/site/BandeauMesure';
 import { SCRIPT_GARDE_BARRES } from '@/lib/garde-barres';
 import InitNatif from '@/components/site/InitNatif';
+import MiseAJourApk from '@/components/site/MiseAJourApk';
 
 // Polices hébergées dans le dépôt (src/app/fonts, licence SIL OFL : voir LICENSE.txt) : plus de téléchargement chez Google au moment du « build »,
 // qui échouait de temps en temps sur GitHub Actions (« An error occurred in next/font »).
@@ -75,6 +76,7 @@ export function LayoutRacine({ lang, children }) {
       <body>
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_GARDE_BARRES }} />
         <InitNatif />
+        <MiseAJourApk />
         {children}
         <BandeauMesure />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(donneesSite(lang)) }} />
