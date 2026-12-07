@@ -12,6 +12,7 @@ import { chemin } from '@/config';
 import { tr } from '@/lib/i18n';
 import { enregistrerServiceWorker } from '@/lib/espace';
 import { choisirParcours, doitProposer } from '@/lib/installer-pwa';
+import { useEtatAndroid } from '@/components/BoutonAndroid';
 
 const CLE = 'kaislo_installation';
 
@@ -56,6 +57,7 @@ export default function ProposerInstallation() {
   const [guide, setGuide] = useState(false); // la fiche des gestes est ouverte
   const [copie, setCopie] = useState(false);
   const [, rafraichir] = useState(0);
+  const apk = useEtatAndroid(); // Android avec une APK publiée : c'est elle qui est proposée (ProposerApk), pas l'installation du site
 
   useEffect(() => {
     if (dejaInstallee() || !doitProposer(lire())) { setParcours(null); return undefined; }
@@ -70,7 +72,7 @@ export default function ProposerInstallation() {
     return () => { abonnes.delete(f); window.removeEventListener('appinstalled', installee); };
   }, []);
 
-  if (!parcours) return null;
+  if (!parcours || (apk.android && (!apk.charge || apk.v))) return null;
   const plusTard = () => { const e = lire() || {}; ecrire({ ...e, refus: (e.refus || 0) + 1, dernier: Date.now() }); setParcours(null); };
   const installer = async () => {
     if (!offre) { setParcours('android-menu'); setGuide(true); return; } // l'offre du navigateur a disparu : on explique les gestes
