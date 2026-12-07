@@ -10,7 +10,8 @@ import { CONTACT_WHATSAPP } from '@/config';
 import { formatPrix } from '@/lib/utils/format';
 import { lireCommandesSuivies } from '@/lib/commandes-client';
 import { tr, tt } from '@/lib/i18n';
-import { useCompteClient, ouvrirCompte, actualiserCompte, enregistrerProfil, commandesDuCompte, rattacherCommandes, fermerCompte, supprimerCompte } from '@/lib/compte-client';
+import { useCompteClient, ouvrirCompte, actualiserCompte, enregistrerProfil, commandesDuCompte, rattacherCommandes, fermerCompte, supprimerCompte, demanderVerification } from '@/lib/compte-client';
+import { ChampCodeWhatsApp, OubliCode } from '@/components/site/VerificationNumero';
 
 const erreurTexte = (e) => (e.horsLigne ? tr('Pas de connexion internet : réessayez dans un instant.') : e.message);
 
@@ -19,16 +20,28 @@ function Formulaire({ pays: paysDepart }) {
   const [f, setF] = useState({ nom: '', telephone: '', pays: PAYS.some((p) => p.id === paysDepart && p.id !== 'XX') ? paysDepart : 'MA', code: '' });
   const [erreur, setErreur] = useState('');
   const [occupe, setOccupe] = useState(false);
+  const [verif, setVerif] = useState(null); // { numero } : code envoyé par WhatsApp, à saisir (le serveur ne le demande que si WhatsApp est configuré)
+  const [codeVerif, setCodeVerif] = useState('');
+  const rattacher = () => rattacherCommandes(lireCommandesSuivies().map((c) => c.cle)).catch(() => {}); // les commandes déjà passées depuis cet appareil rejoignent le compte
+  const envoyerCodeVerif = async () => {
+    setErreur(''); setOccupe(true);
+    try { const v = await demanderVerification({ telephone: f.telephone, pays: f.pays }); if (v.verification) { setVerif({ numero: v.numero }); setCodeVerif(''); } return v.verification; } catch (x) { setErreur(erreurTexte(x)); return null; } finally { setOccupe(false); }
+  };
   const envoyer = async (e) => {
     e.preventDefault();
     setErreur('');
+    if (mode === 'inscription' && !verif) { // numéro à prouver : code envoyé par WhatsApp avant de créer le compte
+      const requise = await envoyerCodeVerif();
+      if (requise !== false) return; // code envoyé (true) ou erreur affichée (null) ; false : pas de vérification demandée, on crée le compte
+    }
     setOccupe(true);
     try {
-      await ouvrirCompte(mode, mode === 'inscription' ? f : { telephone: f.telephone, pays: f.pays, code: f.code });
-      await rattacherCommandes(lireCommandesSuivies().map((c) => c.cle)).catch(() => {}); // les commandes déjà passées depuis cet appareil rejoignent le compte
+      await ouvrirCompte(mode, mode === 'inscription' ? { ...f, ...(verif ? { codeVerif } : {}) } : { telephone: f.telephone, pays: f.pays, code: f.code });
+      await rattacher();
     } catch (x) { setErreur(erreurTexte(x)); }
     setOccupe(false);
   };
+  if (mode === 'oubli') return <OubliCode telephone={f.telephone} pays={f.pays} surFini={rattacher} surRetour={() => setMode('connexion')} />;
   return (
     <form className="pile" onSubmit={envoyer}>
       <div className="segment" role="tablist">
@@ -45,9 +58,10 @@ function Formulaire({ pays: paysDepart }) {
         <input type="password" inputMode="numeric" pattern="\d{6}" maxLength={6} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.replace(/\D/g, '').slice(0, 6) })} autoComplete={mode === 'inscription' ? 'new-password' : 'current-password'} required />
       </label>
       {mode === 'inscription' && <p className="tres-petit muet">{tr('Évitez 123456, 111111 ou votre date de naissance. Ne partagez ce code avec personne : Kaislo ne vous le demandera jamais.')}</p>}
+      {mode === 'inscription' && verif && <ChampCodeWhatsApp numero={verif.numero} valeur={codeVerif} surChanger={setCodeVerif} renvoyer={envoyerCodeVerif} occupe={occupe} />}
       {erreur && <p className="alerte">{erreur}</p>}
-      <button className="btn grand" disabled={occupe || f.code.length < 6}>{mode === 'inscription' ? tr('Créer mon compte') : tr('Me connecter')}</button>
-      {mode === 'connexion' && <p className="tres-petit muet">{tr('Code oublié ? Écrivez-nous sur WhatsApp : nous supprimons l’ancien compte et vous en créez un nouveau, sans perdre vos commandes.')} <a href={'https://wa.me/' + CONTACT_WHATSAPP} target="_blank" rel="noreferrer">WhatsApp</a></p>}
+      <button className="btn grand" disabled={occupe || f.code.length < 6 || (!!verif && codeVerif.length < 6)}>{mode === 'inscription' ? (verif ? tr('Valider et créer mon compte') : tr('Créer mon compte')) : tr('Me connecter')}</button>
+      {mode === 'connexion' && <p className="tres-petit muet"><button type="button" className="lien" onClick={() => setMode('oubli')}>{tr('Code oublié ?')}</button></p>}
     </form>
   );
 }

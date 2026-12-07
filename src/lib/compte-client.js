@@ -38,6 +38,16 @@ export async function ouvrirCompte(mode, donnees) {
   return r.client;
 }
 
+/** Envoie un code de vérification par WhatsApp au numéro. { verification: false } quand WhatsApp n'est pas configuré (aucune vérification demandée). */
+export const demanderVerification = (donnees) => appelApi('POST', '/public/client/verifier', donnees);
+
+/** Code oublié : le numéro est prouvé par le code reçu sur WhatsApp, puis le client choisit un nouveau code et se retrouve connecté. */
+export async function reinitialiserCode(donnees) {
+  const r = await appelApi('POST', '/public/client/reinitialiser', donnees);
+  ecrireCompte({ jeton: r.jeton, client: r.client });
+  return r.client;
+}
+
 export async function actualiserCompte() {
   try {
     const r = await appel('GET', '/moi');

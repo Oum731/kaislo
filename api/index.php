@@ -57,6 +57,7 @@ require __DIR__ . '/lib/tarifs.php';
 require __DIR__ . '/lib/pays.php';
 require __DIR__ . '/lib/android.php';
 require __DIR__ . '/lib/catalogue.php';
+require __DIR__ . '/lib/verification-telephone.php';
 require __DIR__ . '/lib/commerciaux.php';
 require __DIR__ . '/lib/commerces.php';
 require __DIR__ . '/lib/boutique.php';
@@ -140,6 +141,8 @@ try {
         'GET /commissions' => routeCommissions(),
         'POST /public/client/inscription' => routeClientInscription(),
         'POST /public/client/connexion' => routeClientConnexion(),
+        'POST /public/client/verifier' => routeClientVerifier(),
+        'POST /public/client/reinitialiser' => routeClientReinitialiser(),
         'GET /public/client/moi' => routeClientMoi(),
         'POST /public/client/profil' => routeClientProfil(),
         'POST /public/client/rattacher' => routeClientRattacher(),

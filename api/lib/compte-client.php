@@ -73,7 +73,9 @@ function routeClientInscription(): never
     $tel = telephoneValide(texte($e, 'telephone', 'votre numéro', true, 40), $pays, 'votre numéro');
     $code = codeClientValide($e['code'] ?? '');
     if (noterEchec($cleIp, 10)) throw new ErreurApi('Trop de créations de compte depuis cet appareil : réessayez plus tard.', 429);
-    if (requete('SELECT 1 FROM clients WHERE cle_telephone = ?', [$tel['cle']])->fetch()) throw new ErreurApi('Ce numéro a déjà un compte : connectez-vous. Code oublié ? Écrivez-nous sur WhatsApp.', 409);
+    if (requete('SELECT 1 FROM clients WHERE cle_telephone = ?', [$tel['cle']])->fetch()) throw new ErreurApi('Ce numéro a déjà un compte : connectez-vous. Code oublié ? Utilisez « Code oublié ».', 409);
+    // Le numéro doit être celui du client : code reçu sur son WhatsApp (quand WhatsApp Business est configuré)
+    if (verificationNumeroActive()) verifierCodeTelephone($tel['cle'], (string) ($e['codeVerif'] ?? ''));
     $id = nouvelId('cc');
     requete('INSERT INTO clients (id, telephone, cle_telephone, pays, nom, code_hash, adresses, favoris, cree_le, derniere_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         [$id, $tel['affichage'], $tel['cle'], $pays, $nom, password_hash($code, PASSWORD_DEFAULT), '[]', '[]', maintenant(), maintenant()]);
