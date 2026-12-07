@@ -31,17 +31,17 @@ function routeUtilisateur(): never
     $memeNumero = $existant && $existant['cle_telephone'] === $cle;
     if (($autre && $autre['id'] !== $id) || (!$memeNumero && numeroPrisAilleurs($cle, $moi['commerce_id']))) throw new ErreurApi('Ce numéro est déjà utilisé par un autre compte Kaislo', 409);
 
-    // Gérant : mot de passe (champ « motDePasse ») ; vendeur : code PIN à 4 chiffres (champ « pin »)
+    // Gérant et vendeur : mot de passe (champ « motDePasse », 8 caractères au moins, une lettre et un chiffre). Les anciens vendeurs gardent leur code PIN
+    // à 4 chiffres pour se connecter tant qu'on ne le change pas ; un nouveau secret est toujours un mot de passe.
     $estGerant = $existant && $existant['role'] === 'gerant';
-    $pin = $estGerant ? (string) ($e['motDePasse'] ?? '') : (string) ($e['pin'] ?? '');
-    if ($estGerant && $pin === '' && (string) ($e['pin'] ?? '') !== '') throw new ErreurApi('Le gérant se connecte avec un mot de passe : choisissez-en un (8 caractères au moins, une lettre et un chiffre)');
+    $pin = (string) ($e['motDePasse'] ?? '');
+    if ($pin === '' && (string) ($e['pin'] ?? '') !== '') throw new ErreurApi('Choisissez un mot de passe (8 caractères au moins, une lettre et un chiffre) : le code PIN à 4 chiffres n’est plus utilisé pour un nouveau compte');
     if ($pin !== '' || !$existant) {
-        if ($estGerant) { if ($err = erreurMotDePasseGerant($pin)) throw new ErreurApi($err); }
-        elseif (!preg_match('/^\d{4}$/', $pin)) throw new ErreurApi('Le code PIN doit contenir 4 chiffres');
-        // Un vendeur ne doit pas avoir le PIN du gérant (qui valide les annulations)
+        if ($err = erreurMotDePasseGerant($pin)) throw new ErreurApi($err);
+        // Un vendeur ne doit pas avoir le secret du gérant (qui valide les annulations)
         if (!$estGerant) {
             foreach (requete("SELECT pin_hash FROM utilisateurs WHERE commerce_id = ? AND role = 'gerant'", [$moi['commerce_id']])->fetchAll() as $g) {
-                if (password_verify($pin, $g['pin_hash'])) throw new ErreurApi('Choisissez un code PIN différent de celui du gérant');
+                if (password_verify($pin, $g['pin_hash'])) throw new ErreurApi('Choisissez un mot de passe différent de celui du gérant');
             }
         }
     }
@@ -101,19 +101,19 @@ function routeMonSecret(): never
     verifierBlocage($cleBlocage);
     if (!secretFournisPlausible($actuel) || !password_verify($actuel, (string) $moi['pin_hash'])) {
         if (noterEchec($cleBlocage)) throw new ErreurApi('Trop d’essais : réessayez dans ' . MINUTES_BLOCAGE . ' minutes.', 429);
-        throw new ErreurApi($moi['role'] === 'gerant' ? 'Mot de passe actuel incorrect' : 'Code PIN actuel incorrect', 401);
+        throw new ErreurApi('Mot de passe actuel incorrect', 401);
     }
     effacerEchecs($cleBlocage);
     if ($moi['role'] === 'gerant') {
         if ($err = erreurMotDePasseGerant($nouveau)) throw new ErreurApi($err);
     } else {
-        if (!preg_match('/^\d{4}$/', $nouveau)) throw new ErreurApi('Le code PIN doit contenir 4 chiffres');
+        if ($err = erreurMotDePasseGerant($nouveau)) throw new ErreurApi($err);
         // Un vendeur ne doit pas avoir le secret du gérant (qui valide les annulations)
         foreach (requete("SELECT pin_hash FROM utilisateurs WHERE commerce_id = ? AND role = 'gerant'", [$moi['commerce_id']])->fetchAll() as $g) {
-            if (password_verify($nouveau, $g['pin_hash'])) throw new ErreurApi('Choisissez un code PIN différent de celui du gérant');
+            if (password_verify($nouveau, $g['pin_hash'])) throw new ErreurApi('Choisissez un mot de passe différent de celui du gérant');
         }
     }
-    if ($nouveau === $actuel) throw new ErreurApi('Le nouveau ' . ($moi['role'] === 'gerant' ? 'mot de passe' : 'code PIN') . ' doit être différent de l’ancien');
+    if ($nouveau === $actuel) throw new ErreurApi('Le nouveau mot de passe doit être différent de l’ancien');
     $hash = password_hash($nouveau, PASSWORD_DEFAULT);
     if ($moi['role'] === 'gerant') {
         // Un gérant a le même mot de passe dans tous ses commerces ; ses autres appareils sont déconnectés

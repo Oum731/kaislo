@@ -22,7 +22,7 @@ import { appelApi } from '@/lib/api';
 import { memoriserEspace } from '@/lib/espace';
 import { nomPropre, nomPropreSiUniforme } from '@/lib/donnees/saisie';
 import { messageVillePays } from '@/lib/ville-pays';
-import { Icone, Avatar, ImageStockee, ChampTelephone, ChampVille, ChampTypePrecis, ChampPaysPrecis, SelecteurLangueDiscret, Segment, ChampMotDePasse } from '@/components/ui';
+import { Icone, Avatar, ImageStockee, ChampTelephone, ChampVille, ChampTypePrecis, ChampPaysPrecis, SelecteurLangueDiscret, ChampMotDePasse } from '@/components/ui';
 import { erreurMotDePasse } from '@/lib/mot-de-passe';
 import { normaliserTelephone } from '@/lib/donnees/telephone';
 import { nomBiometrie } from '@/lib/biometrie';
@@ -148,7 +148,7 @@ function ConnexionTelephone() {
   const [pays, setPays] = useState(s.prefs.paysConnexion || s.d?.commerce.pays || paysDuNavigateur());
   const [pin, setPin] = useState('');
   // Gérant : mot de passe ; vendeur : code PIN (les démos restent au code PIN)
-  const [mode, setMode] = useState(demo ? 'pin' : (s.prefs.modeConnexion || 'mdp'));
+  const [mode, setMode] = useState(demo ? 'pin' : 'mdp');
   const [erreur, setErreur] = useState('');
   const champPin = useRef(null);
   const champTel = useRef(null);
@@ -187,14 +187,10 @@ function ConnexionTelephone() {
           </div>
         )}
         <h1>{tr('Connexion')}</h1>
-        <p>{demo || mode === 'pin' ? tr('Entrez votre numéro de téléphone et votre code PIN.') : tr('Gérant, commercial ou livreur : entrez votre numéro de téléphone et votre mot de passe.')}</p>
+        <p>{demo || mode === 'pin' ? tr('Entrez votre numéro de téléphone et votre code PIN.') : tr('Gérant, vendeur, commercial ou livreur : entrez votre numéro de téléphone et votre mot de passe.')}</p>
       </div>
 
       <form className="pile" onSubmit={(e) => { e.preventDefault(); valider(); }}>
-        {!demo && (
-          <Segment options={[['mdp', tr('Mot de passe')], ['pin', tr('Vendeur · code PIN')]]} valeur={mode}
-            surChanger={(m) => { setMode(m); setPin(''); setErreur(''); s.sauverPrefs({ modeConnexion: m }); }} />
-        )}
         {!demo && (
           <label className="champ"><span>{tr('Pays du numéro')}</span>
             <select value={pays} onChange={(e) => { setPays(e.target.value); setErreur(''); }}>
@@ -223,6 +219,7 @@ function ConnexionTelephone() {
         ) : (
           <ChampMotDePasse libelle={tr('Mot de passe')} valeur={pin} champRef={champPin} autoFocus={!!telephone} surChanger={(v) => { setPin(v); setErreur(''); }} />
         )}
+        {!demo && <p className="tres-petit muet">{tr('Vendeur qui avait un code PIN à 4 chiffres : entrez-le dans ce champ, puis choisissez un mot de passe dans Compte.')}</p>}
         {erreur && <p className="alerte">{erreur}</p>}
         <button type="submit" className="btn grand bloc" disabled={s.connexionEnCours || !complet}>{s.connexionEnCours ? 'Connexion…' : tr('Se connecter')}</button>
       </form>
@@ -437,7 +434,7 @@ function Inscription() {
           )}
           <ChampMotDePasse libelle={tr('Mot de passe')} valeur={f.gerantPin} autoComplete="new-password" surChanger={(v) => setF((x) => ({ ...x, gerantPin: v }))} criteres />
           <ChampMotDePasse libelle={tr('Confirmez le mot de passe')} valeur={f.gerantPin2} autoComplete="new-password" surChanger={(v) => setF((x) => ({ ...x, gerantPin2: v }))} identiqueA={f.gerantPin} />
-          <p className="tres-petit muet">{tr('Ce mot de passe sert aussi à valider les annulations. Ne le donnez pas à vos vendeurs : chacun aura son propre numéro et son propre code PIN.')}</p>
+          <p className="tres-petit muet">{tr('Ce mot de passe sert aussi à valider les annulations. Ne le donnez pas à vos vendeurs : chacun aura son propre numéro et son propre mot de passe.')}</p>
           {/* Code du commercial Kaislo qui vous a présenté l'application (rempli tout seul avec son lien) */}
           <label className="champ"><span>{tr('Code parrain (facultatif)')}</span>
             <input value={f.codeParrain} onChange={(e) => setF({ ...f, codeParrain: e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 12) })} placeholder={tr('Ex : AWA25')} autoCapitalize="characters" />

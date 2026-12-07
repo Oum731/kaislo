@@ -94,14 +94,14 @@ test('la connexion ouvre le dernier commerce utilisé, et le gérant change de c
 });
 
 test('un vendeur ne peut ni ajouter ni changer de commerce, et ne peut pas prendre le numéro d’un gérant', async () => {
-  const cree = await api('POST', '/utilisateurs', { nom: 'Vendeur', telephone: '0712345703', pin: '5678', actif: true }, epicerie.jeton);
+  const cree = await api('POST', '/utilisateurs', { nom: 'Vendeur', telephone: '0712345703', motDePasse: 'Vendeur5678x', actif: true }, epicerie.jeton);
   assert.equal(cree.ok, true, JSON.stringify(cree));
-  const conn = await api('POST', '/connexion', { telephone: '0712345703', pays: 'CI', pin: '5678' });
+  const conn = await api('POST', '/connexion', { telephone: '0712345703', pays: 'CI', motDePasse: 'Vendeur5678x' });
   assert.equal(conn.commerces.length, 0);
-  assert.equal((await api('POST', '/ajouter-commerce', { commerce: { nom: 'X', type: 'epicerie', ville: 'Abidjan', quartier: 'Cocody' }, pin: '5678', conditionsAcceptees: true }, conn.jeton)).statut, 403);
+  assert.equal((await api('POST', '/ajouter-commerce', { commerce: { nom: 'X', type: 'epicerie', ville: 'Abidjan', quartier: 'Cocody' }, motDePasse: 'Vendeur5678x', conditionsAcceptees: true }, conn.jeton)).statut, 403);
   assert.equal((await api('POST', '/changer-commerce', { commerceId: resto.commerce.id }, conn.jeton)).statut, 403);
   // Le numéro du gérant est déjà pris dans les deux commerces : refusé pour un vendeur
-  assert.equal((await api('POST', '/utilisateurs', { nom: 'Autre', telephone: '0712345702', pin: '9999', actif: true }, resto.jeton)).statut, 409);
+  assert.equal((await api('POST', '/utilisateurs', { nom: 'Autre', telephone: '0712345702', motDePasse: 'Vendeur9999x', actif: true }, resto.jeton)).statut, 409);
   // Une autre personne ne peut pas s'inscrire avec le numéro d'un gérant
   const ins = await api('POST', '/inscription', { commerce: { nom: 'Intrus', type: 'epicerie', pays: 'CI', ville: 'Abidjan', quartier: 'Cocody', telephone: '0712345799' }, gerant: { nom: 'Intrus', telephone: '0712345702', pin: '1111' }, conditionsAcceptees: true });
   assert.equal(ins.statut, 409);
@@ -228,9 +228,9 @@ test('avis : un gérant donne son avis, rien n’est public avant validation, le
   await api('POST', '/admin/avis', { id: liste.avis[0].id, action: 'refuser' }, admin);
   assert.equal((await api('GET', '/avis')).nombre, 0);
   // Un vendeur ne peut pas donner l'avis du commerce
-  const v = await api('POST', '/utilisateurs', { nom: 'Vendeur', telephone: '0712345799', pin: '5555', role: 'vendeur' }, epicerie.jeton);
+  const v = await api('POST', '/utilisateurs', { nom: 'Vendeur', telephone: '0712345799', motDePasse: 'Vendeur5555x', role: 'vendeur' }, epicerie.jeton);
   if (v.ok) {
-    const cx = await api('POST', '/connexion', { telephone: '0712345799', pin: '5555' });
+    const cx = await api('POST', '/connexion', { telephone: '0712345799', motDePasse: 'Vendeur5555x' });
     if (cx.jeton) assert.equal((await api('POST', '/avis', { note: 5, texte, autorisation: true }, cx.jeton)).statut, 403);
   }
 });

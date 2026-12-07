@@ -175,7 +175,7 @@ export const trancheSession = (set, get) => ({
    */
   async changerMonSecret(actuel, nouveau, confirmation) {
     const { d, utilisateur } = get();
-    const gerant = utilisateur?.role === 'gerant';
+    const gerant = utilisateur?.role === 'gerant' || estServeur(d); // en ligne, tout le monde a un mot de passe
     if (!actuel) return gerant ? tr('Entrez votre mot de passe actuel') : tr('Entrez votre code PIN actuel');
     const faible = gerant ? erreurMotDePasse(nouveau) : (/^\d{4}$/.test(nouveau) ? null : 'Le code PIN doit contenir 4 chiffres');
     if (faible) return tr(faible);

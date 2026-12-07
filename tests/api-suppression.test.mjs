@@ -38,9 +38,9 @@ before(async () => {
     gerant: { nom: 'Awa', telephone: '0712348002', pin: '1234' }, conditionsAcceptees: true,
   });
   assert.equal(awa.statut, 201, JSON.stringify(awa));
-  const v = await api('POST', '/utilisateurs', { nom: 'Vendeur', telephone: '0712348003', pin: '4321', posteId: 'principal' }, awa.jeton);
+  const v = await api('POST', '/utilisateurs', { nom: 'Vendeur', telephone: '0712348003', motDePasse: 'Vendeur4321x', posteId: 'principal' }, awa.jeton);
   assert.equal(v.statut, 200, JSON.stringify(v));
-  vendeur = await api('POST', '/connexion', { telephone: '0712348003', pays: 'CI', pin: '4321', appareil: 'Test' });
+  vendeur = await api('POST', '/connexion', { telephone: '0712348003', pays: 'CI', motDePasse: 'Vendeur4321x', appareil: 'Test' });
   const r = await api('POST', '/donnees', { elements: [el('clients', 'k1', { id: 'k1', nom: 'Koffi' }), el('produits', 'p1', { id: 'p1', nom: 'Riz', prix: 500, categorieId: 'c', actif: true, groupes: [] })] }, awa.jeton);
   assert.deepEqual(r.refuses, [], JSON.stringify(r));
   const install = await api('POST', '/admin/installer', { cle: 'cle-de-test-0123456789', nom: 'Équipe', email: 'equipe@kaislo.test', motDePasse: 'MotDePasse2026' });
@@ -52,7 +52,7 @@ after(() => { serveur?.kill(); fs.rmSync(dossier, { recursive: true, force: true
 
 test('PIN incorrect ou vendeur : refusé ; le gérant demande, la date d’effacement est dans 30 jours et visible dans l’application', async () => {
   assert.equal((await api('POST', '/compte/supprimer', { pin: '0000' }, awa.jeton)).statut, 401);
-  assert.equal((await api('POST', '/compte/supprimer', { pin: '4321' }, vendeur.jeton)).statut, 403);
+  assert.equal((await api('POST', '/compte/supprimer', { pin: 'Vendeur4321x' }, vendeur.jeton)).statut, 403);
   assert.equal((await api('POST', '/compte/supprimer', {})).statut, 401);
   const r = await api('POST', '/compte/supprimer', { pin: '1234' }, awa.jeton);
   assert.equal(r.statut, 200, JSON.stringify(r));

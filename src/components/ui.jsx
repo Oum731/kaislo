@@ -381,9 +381,11 @@ export function ChampTypePrecis({ valeur, surChanger }) {
 
 // « Autre pays » : nom du pays écrit par le commerçant (l'équipe Kaislo décide ensuite de l'ajouter à la liste)
 export function ChampPaysPrecis({ valeur, surChanger }) {
+  const { pays: propose } = useCatalogueAjoute(''); // pays déjà saisis par d'autres commerçants : proposés en suggestion
   return (
     <label className="champ"><span>{tr('Nom de votre pays')}</span>
-      <input value={valeur || ''} onChange={(e) => surChanger(e.target.value)} placeholder={tr('Ex : Pérou')} maxLength={60} autoComplete="country-name" />
+      <input value={valeur || ''} onChange={(e) => surChanger(e.target.value)} placeholder={tr('Ex : Pérou')} maxLength={60} autoComplete="country-name" list="pays-ajoutes" />
+      {propose.length > 0 && <datalist id="pays-ajoutes">{propose.map((p) => <option key={p} value={p} />)}</datalist>}
     </label>
   );
 }

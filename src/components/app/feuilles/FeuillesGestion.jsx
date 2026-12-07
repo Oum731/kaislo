@@ -318,7 +318,7 @@ export function FeuilleCategorie({ categorie }) {
 // ---------- Mon profil : changer son mot de passe (gérant) ou son code PIN (vendeur) ----------
 export function FeuilleSecret() {
   const s = useKaislo();
-  const gerant = s.utilisateur?.role === 'gerant';
+  const gerant = s.utilisateur?.role === 'gerant' || estServeur(s.d); // en ligne, le vendeur a lui aussi un mot de passe (le code PIN reste pour la démo)
   const [f, setF] = useState({ actuel: '', nouveau: '', confirmation: '' });
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState('');
@@ -361,7 +361,7 @@ export function FeuilleSecret() {
   );
 }
 
-// ---------- Vendeur (PIN + droits) ----------
+// ---------- Vendeur (mot de passe en ligne, PIN en démonstration + droits) ----------
 export function FeuilleUtilisateur({ utilisateur }) {
   const s = useKaislo();
   const [b, setB] = useState(utilisateur ? { ...utilisateur } : { id: null, nom: '', role: 'vendeur', telephone: '', pin: '', actif: true, peutGererProduits: false, peutFaireRemises: false });
@@ -378,13 +378,13 @@ export function FeuilleUtilisateur({ utilisateur }) {
       <div className="pile">
         <label className="champ"><span>{tr('Nom et prénom')}</span><input value={b.nom} onChange={(e) => setB({ ...b, nom: e.target.value })} placeholder={tr('Ex : Kaislo')} /></label>
         <ChampTelephone libelle={tr('Numéro de téléphone (pour se connecter)')} pays={s.d.commerce.pays} verifier={!s.estDemoActuel()} valeur={b.telephone || ''} surChanger={(v) => setB({ ...b, telephone: v })} />
-        {b.role === 'gerant' ? (
+        {b.role === 'gerant' || enLigne ? (
           <ChampMotDePasse libelle={tr('Mot de passe')} valeur={b.pin || ''} autoComplete="new-password" surChanger={(v) => setB({ ...b, pin: v })} criteres />
         ) : (
           <label className="champ"><span>{tr('Code PIN (4 chiffres)')}</span><input className="pin-saisie" inputMode="numeric" maxLength={4} value={b.pin || ''} onChange={(e) => setB({ ...b, pin: e.target.value })} placeholder="••••" /></label>
         )}
-        {enLigne && b.id && <p className="tres-petit muet">{tr('Laissez vide pour garder le code actuel. Les codes sont gardés chiffrés sur le serveur : personne ne peut les lire.')}</p>}
-        <p className="tres-petit muet">{b.role === 'gerant' ? tr('Vous vous connectez avec ce numéro et ce mot de passe, sur n’importe quel appareil.') : tr('Il se connectera avec ce numéro et ce code PIN, sur n’importe quel appareil du commerce.')}</p>
+        {enLigne && b.id && <p className="tres-petit muet">{tr('Laissez vide pour garder le mot de passe actuel. Les codes sont gardés chiffrés sur le serveur : personne ne peut les lire.')}</p>}
+        <p className="tres-petit muet">{b.role === 'gerant' ? tr('Vous vous connectez avec ce numéro et ce mot de passe, sur n’importe quel appareil.') : enLigne ? tr('Il se connectera avec ce numéro et ce mot de passe, sur n’importe quel appareil du commerce. Ne lui donnez pas le vôtre.') : tr('Il se connectera avec ce numéro et ce code PIN, sur n’importe quel appareil du commerce.')}</p>
         {b.role !== 'gerant' && (
           <>
             <label className="champ"><span>{tr('Poste (imprimante où sortent ses tickets)')}</span>
@@ -755,7 +755,7 @@ export function FeuilleCompte() {
           )}
           <button className="liste-item" onClick={() => s.ouvrir('secret')}>
             <span className="mini-emoji teinte-safran"><Icone nom="bouclier" /></span>
-            <b className="grandit">{s.estGerant() ? tr('Changer mon mot de passe') : tr('Changer mon code PIN')}</b>
+            <b className="grandit">{s.estGerant() || estServeur(s.d) ? tr('Changer mon mot de passe') : tr('Changer mon code PIN')}</b>
             <span className="petit muet">{tr('Sécurité')}</span>
             <Icone nom="droite" className="muet" />
           </button>

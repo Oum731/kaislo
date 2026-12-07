@@ -62,7 +62,7 @@ test('une ville hors liste est ajoutée pour son pays après 3 commerces ; une v
   assert.equal(liste.suggestions.some((s) => s.libelle === 'Rabat'), false);
 });
 
-test('« Autre pays » demande le nom du pays ; il est compté et montré à l’équipe, jamais ajouté tout seul', async () => {
+test('« Autre pays » demande le nom du pays ; après 3 commerces il devient un choix proposé sous « Autre pays »', async () => {
   assert.equal((await inscrire({ type: 'epicerie', pays: 'XX', ville: 'Lima', quartier: 'Miraflores', telephone: '+51 912 345 678' })).statut, 400);
   const commerces = ['+51 947 281 603', '+51 958 392 714', '+51 969 403 825'];
   const gerants = ['+51 971 514 936', '+51 982 625 047', '+51 993 736 158'];
@@ -73,9 +73,13 @@ test('« Autre pays » demande le nom du pays ; il est compté et montré à l�
   const liste = await api('GET', '/admin/suggestions', null, admin);
   const pays = liste.suggestions.find((s) => s.genre === 'pays');
   assert.ok(pays, JSON.stringify(liste.suggestions));
-  assert.equal(pays.statut, 'attente', 'un pays ne devient jamais un choix sans décision de l’équipe');
+  assert.equal(pays.statut, 'valide');
   assert.equal(pays.libelle, 'Pérou');
-  assert.equal((await api('POST', '/admin/suggestions', { id: pays.id, action: 'valider' }, admin)).statut, 400);
+  assert.deepEqual((await api('GET', '/catalogue-ajoute')).pays, ['Pérou']);
+  // l’équipe peut le retirer, puis le remettre
+  assert.equal((await api('POST', '/admin/suggestions', { id: pays.id, action: 'refuser' }, admin)).ok, true);
+  assert.deepEqual((await api('GET', '/catalogue-ajoute')).pays, []);
+  assert.equal((await api('POST', '/admin/suggestions', { id: pays.id, action: 'valider' }, admin)).ok, true);
 });
 
 test('l’équipe peut refuser une saisie, corriger un libellé, et le catalogue public suit', async () => {

@@ -73,6 +73,11 @@ test('commission : 8 % pour un client de l’accueil, 2,5 % pour un client direc
   assert.equal(r.directApresPlafond, 3);
   assert.equal(r.total, 19);
   assert.deepEqual(r.lignes.map((l) => [l.origine, l.taux, l.commission]), [['accueil', 8, 16], ['direct', 2.5, 5], ['direct', 2.5, 5]]);
+  // Solde à régler : nombre de commandes du mois (accueil / direct) et montant dû (avec le plafond)
+  const solde = (await api('GET', '/commissions', null, jeton)).solde;
+  assert.equal(solde.du, 19);
+  assert.deepEqual([solde.moisCourant.nbCommandes, solde.moisCourant.nbAccueil, solde.moisCourant.nbDirect, solde.moisCourant.total], [3, 1, 2, 19]);
+  assert.deepEqual(solde.anterieursNonRegles, []);
   // Un mois sans commande : rien
   assert.equal((await api('GET', '/commissions?mois=2020-01', null, jeton)).releve.total, 0);
 });
@@ -98,8 +103,10 @@ test('règlement : l’équipe voit le total dû de chaque commerce, le marque r
   assert.equal((await api('POST', '/admin/commissions-commandes', { commerceId: id, mois, action: 'regler' }, admin)).ok, true);
   assert.notEqual((await api('GET', '/admin/commissions-commandes?mois=' + mois, null, admin)).commerces[0].regleLe, null);
   assert.notEqual((await api('GET', '/commissions?mois=' + mois, null, jeton)).releve.regleLe, null);
+  assert.equal((await api('GET', '/commissions', null, jeton)).solde.du, 0, 'le mois réglé n’est plus dû');
   assert.equal((await api('POST', '/admin/commissions-commandes', { commerceId: id, mois, action: 'annuler-reglement' }, admin)).ok, true);
   assert.equal((await api('GET', '/admin/commissions-commandes?mois=' + mois, null, admin)).commerces[0].regleLe, null);
+  assert.equal((await api('GET', '/commissions', null, jeton)).solde.du, 16, 'redû après annulation du règlement');
 });
 
 test('sans le réglage, un commerce reste à l’abonnement et ne paie aucune commission ; l’équipe peut changer le modèle', async () => {

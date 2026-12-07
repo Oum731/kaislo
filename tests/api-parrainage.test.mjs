@@ -123,9 +123,9 @@ test('prix des jours restants : identique côté serveur et côté application',
 
 test('un vendeur ne voit pas le parrainage, et un code de commercial ne peut pas ressembler à un code de commerce', async () => {
   const sans = await inscrire('Autre', '0712345805');
-  const v = await api('POST', '/utilisateurs', { nom: 'Vendeur', telephone: '0712345899', pin: '5555', role: 'vendeur' }, sans.jeton);
+  const v = await api('POST', '/utilisateurs', { nom: 'Vendeur', telephone: '0712345899', motDePasse: 'Vendeur5555x', role: 'vendeur' }, sans.jeton);
   if (v.ok) {
-    const cx = await api('POST', '/connexion', { telephone: '0712345899', pin: '5555' });
+    const cx = await api('POST', '/connexion', { telephone: '0712345899', motDePasse: 'Vendeur5555x' });
     if (cx.jeton) assert.equal((await api('GET', '/parrainage', null, cx.jeton)).statut, 403);
   }
   const r = await api('POST', '/admin/commercial', { nom: 'Commercial', telephone: '0712345890', pays: 'CI', code: 'P123456', taux: 10, actif: true, motDePasse: 'Commercial123' }, admin);

@@ -92,13 +92,38 @@ function releveCommissions(string $commerceId, string $mois): array
         'total' => $accueil + $directApres, 'regleLe' => $regle['regle_le'] ?? null];
 }
 
+/**
+ * Ce que le restaurant doit à Kaislo : le mois en cours (nombre de commandes, trouvées par Kaislo ou directes, et montant) et les mois terminés
+ * pas encore réglés. Un mois est réglé quand l'équipe Kaislo l'a marqué « réglé » (commissions_reglees).
+ */
+function soldeCommissions(string $commerceId): array
+{
+    $courant = gmdate('Y-m');
+    $mois = array_column(requete("SELECT DISTINCT SUBSTR(commission_plateforme_le, 1, 7) AS m FROM commandes_en_ligne WHERE commerce_id = ? AND commission_plateforme_le IS NOT NULL ORDER BY m", [$commerceId])->fetchAll(), 'm');
+    if (!in_array($courant, $mois, true)) $mois[] = $courant;
+    $du = 0.0; $anterieurs = []; $moisCourant = null;
+    foreach ($mois as $m) {
+        $r = releveCommissions($commerceId, $m);
+        $comptees = array_values(array_filter($r['lignes'], fn ($l) => !$l['remboursee']));
+        if ($m === $courant) {
+            $moisCourant = ['mois' => $m, 'nbCommandes' => count($comptees), 'nbAccueil' => count(array_filter($comptees, fn ($l) => $l['origine'] === 'accueil')),
+                'nbDirect' => count(array_filter($comptees, fn ($l) => $l['origine'] === 'direct')), 'total' => $r['total'], 'regleLe' => $r['regleLe']];
+        }
+        if (!$r['regleLe'] && $r['total'] > 0) {
+            $du += $r['total'];
+            if ($m < $courant) $anterieurs[] = ['mois' => $m, 'nbCommandes' => count($comptees), 'total' => $r['total']];
+        }
+    }
+    return ['devise' => $moisCourant ? releveCommissions($commerceId, $courant)['devise'] : '', 'du' => $du, 'moisCourant' => $moisCourant, 'anterieursNonRegles' => $anterieurs];
+}
+
 // GET /api/commissions
 function routeCommissions(): never
 {
     $u = utilisateurConnecte();
     $c = requete('SELECT * FROM commerces WHERE id = ?', [$u['commerce_id']])->fetch();
     $mois = moisValide((string) ($_GET['mois'] ?? ''));
-    repondre(['ok' => true, 'modele' => modeleTarif($c), 'taux' => ['accueil' => tauxCommission('accueil'), 'direct' => tauxCommission('direct')], 'releve' => releveCommissions($u['commerce_id'], $mois)]);
+    repondre(['ok' => true, 'modele' => modeleTarif($c), 'taux' => ['accueil' => tauxCommission('accueil'), 'direct' => tauxCommission('direct')], 'releve' => releveCommissions($u['commerce_id'], $mois), 'solde' => soldeCommissions($u['commerce_id'])]);
 }
 
 // GET /api/admin/commissions
