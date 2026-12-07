@@ -8,7 +8,7 @@
 // ET écrire l'ALTER TABLE correspondant dans migrer() (bases déjà installées).
 // ------------------------------------------------------------
 
-const VERSION_BASE = 48;
+const VERSION_BASE = 49;
 
 // Types « neutres », traduits pour MySQL ou SQLite
 //   ID : identifiant texte · TEXTE : texte court · LONG : texte long (JSON) · ENTIER · MONTANT · DATE (texte ISO)
@@ -300,6 +300,7 @@ const STRUCTURE = [
             'pro_cle' => 'VARCHAR(40)', // clé du lien privé des grossistes (…/?pro=clé) ; vide = pas de lien de gros
             'publique' => 'ENTIER', // 1 = affichée sur l'accueil de kaislo.com (boutiques proches du client)
             'dispatch' => 'VARCHAR(8)', // règle d'envoi des commandes aux livreurs du restaurant : 'tous' (défaut) ou 'manuel' (voir lib/livreurs-compte.php)
+            'reseau_prix' => 'MONTANT', 'reseau_delai' => 'ENTIER', // passage automatique au réseau de livreurs Kaislo : prix de la course proposé et délai (minutes) sans livreur du restaurant
             'paiement_en_ligne' => 'ENTIER', 'reversement' => 'TEXTE', // lot L4 : la boutique accepte le paiement en ligne, et où le prestataire lui reverse l'argent
             'frais_livraison' => 'MONTANT', 'minimum_commande' => 'MONTANT', 'livraison_off' => 'ENTIER', 'retrait_off' => 'ENTIER', // commande dans Kaislo (lot L1)
             'lat' => 'DOUBLE', 'lng' => 'DOUBLE', // position de la boutique (sert seulement à classer par distance ; jamais montrée telle quelle)
@@ -318,6 +319,7 @@ const STRUCTURE = [
             'client_id' => 'ID', // compte client qui a passé la commande (connecté ou rattachée par sa clé de suivi)
             'origine' => 'VARCHAR(10)', 'commission_plateforme' => 'MONTANT', 'commission_taux' => 'MONTANT', 'commission_plateforme_le' => 'DATE', // commission Kaislo sur la commande (modèle « commission »)
             'offre_le' => 'DATE', 'offre_prix' => 'MONTANT', 'gain_livreur' => 'MONTANT', 'commission_livraison' => 'MONTANT', 'commission_reglee_le' => 'DATE', // lot L5 : course proposée aux livreurs Kaislo (prix), gain net du livreur et commission Kaislo à la livraison
+            'alerte_le' => 'DATE', 'dest_lat' => 'DOUBLE', 'dest_lng' => 'DOUBLE', 'dest_essai' => 'ENTIER', // alerte aux livreurs (départ du délai avant le réseau Kaislo), point de livraison localisé pour le suivi (minutes restantes)
             'remise' => 'MONTANT', 'coupon_code' => 'VARCHAR(20)', // code promo appliqué (remise déjà déduite du total)
             'mode' => 'VARCHAR(10)', 'frais' => 'MONTANT', 'suivi_cle' => 'VARCHAR(24)', // commande dans Kaislo (lot L1) : retrait ou livraison, frais de livraison, clé de suivi du client
         ],
@@ -490,6 +492,17 @@ function migrer(PDO $pdo, string $driver): void
     // Bases en version 1 à 17 : confirmation « outil de gestion » pour la restauration
     if ($version >= 1 && $version < 18) {
         $essayer('ALTER TABLE commerces ADD COLUMN avis_restauration_le VARCHAR(30) NULL');
+    }
+
+    // Bases en version 1 à 48 : passage automatique au réseau Kaislo et localisation du point de livraison
+    if ($version >= 1 && $version < 49) {
+        $montant = $driver !== 'sqlite' ? 'DECIMAL(14,2)' : 'REAL';
+        $essayer("ALTER TABLE boutiques ADD COLUMN reseau_prix $montant NULL");
+        $essayer('ALTER TABLE boutiques ADD COLUMN reseau_delai INTEGER NULL');
+        $essayer('ALTER TABLE commandes_en_ligne ADD COLUMN alerte_le VARCHAR(30) NULL');
+        $essayer('ALTER TABLE commandes_en_ligne ADD COLUMN dest_lat DOUBLE NULL');
+        $essayer('ALTER TABLE commandes_en_ligne ADD COLUMN dest_lng DOUBLE NULL');
+        $essayer('ALTER TABLE commandes_en_ligne ADD COLUMN dest_essai INTEGER NULL');
     }
 
     // Bases en version 1 à 47 : comptes livreurs du restaurant et règle d'envoi (la table jetons_livreurs est créée plus bas)

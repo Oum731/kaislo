@@ -112,6 +112,7 @@ function routeLivreurLire(): never
 {
     exigerOptionLivraison('independants');
     $l = livreurParAcces((string) ($_GET['k'] ?? ''));
+    escaladerVersReseau();
     header('Cache-Control: private, no-store');
     $enCours = courseEnCoursLivreur($l['id']);
     repondre(['ok' => true, 'livreur' => ['nom' => $l['nom'], 'disponible' => (bool) $l['disponible'], 'vehicule' => $l['vehicule']], 'gains' => gainsLivreur($l['id']), 'note' => noteLivreur($l['id']), 'courseEnCours' => $enCours,

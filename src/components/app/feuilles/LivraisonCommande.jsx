@@ -9,6 +9,7 @@ import { appelApi } from '@/lib/api';
 import { ChampTelephone } from '@/components/ui';
 import { cleNumero } from '@/lib/donnees/telephone';
 import { tr } from '@/lib/i18n';
+import CarteSuivi from '@/components/site/CarteSuivi';
 import { formatPrix } from '@/lib/utils/format';
 import { optionLivraison } from '@/lib/livraison';
 
@@ -67,7 +68,12 @@ export function BlocLivraison({ commande: c, jeton, pays, surChange, surErreur }
     <div className="carte pile">
       <b>{tr('Livraison')}</b>
       {c.livreur ? <p className="petit">{tr('Livreur : {0}', [c.livreur.nom])}{c.statut === 'en_route' ? ' · ' + tr('en route') : ''}</p> : <p className="petit muet">{tr('Aucun livreur pour cette commande.')}</p>}
-      {c.position && <a className="btn secondaire" href={`https://www.openstreetmap.org/?mlat=${c.position.lat}&mlon=${c.position.lng}#map=16/${c.position.lat}/${c.position.lng}`} target="_blank" rel="noreferrer">{tr('Voir le livreur sur la carte')}</a>}
+      {c.position && (
+        <>
+          {c.position.etaMin && <p className="petit"><b>{tr('Arrivée chez le client dans environ {0} min', [c.position.etaMin])}</b></p>}
+          <CarteSuivi position={c.position} hauteur={200} />
+        </>
+      )}
       {envoi && <a className="btn secondaire" style={{ height: 'auto', minHeight: 44, whiteSpace: 'normal', textAlign: 'center' }} href={envoi} target="_blank" rel="noreferrer">{tr('Envoyer la course à {0} sur WhatsApp', [c.livreur.nom])}</a>}
       {independants && c.livreur?.id && c.independant && <p className="tres-petit muet">{tr('Livreur Kaislo : payez-le le prix de la course convenu, comme annoncé.')}{c.livreur.telephone ? ' ' + c.livreur.telephone : ''}</p>}
       {independants && !c.livreur && (c.offre ? (

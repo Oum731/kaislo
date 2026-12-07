@@ -71,6 +71,7 @@ function versOffreLivreur(array $c): array
 function routeCompteLivreurMoi(): never
 {
     $l = livreurConnecte();
+    escaladerVersReseau();
     $commerce = requete('SELECT nom, quartier, ville, devise FROM commerces WHERE id = ?', [$l['commerce_id']])->fetch() ?: [];
     $offres = [];
     if ($l['en_service']) {
@@ -132,11 +133,30 @@ function routeLivreursReglage(): never
     exigerLivraison();
     $u = utilisateurConnecte();
     if ($u['role'] !== 'gerant') throw new ErreurApi('Réservé au gérant', 403);
-    $d = (string) (entree()['dispatch'] ?? '');
-    if (!in_array($d, DISPATCH_VALIDES, true)) throw new ErreurApi('Règle d’envoi inconnue');
+    $e = entree();
     if (!requete('SELECT 1 FROM boutiques WHERE commerce_id = ?', [$u['commerce_id']])->fetch()) throw new ErreurApi('Activez d’abord votre boutique en ligne', 400);
-    requete('UPDATE boutiques SET dispatch = ?, modifie_le = ? WHERE commerce_id = ?', [$d, maintenant(), $u['commerce_id']]);
-    repondre(['ok' => true, 'dispatch' => $d]);
+    if (array_key_exists('dispatch', $e)) {
+        $d = (string) $e['dispatch'];
+        if (!in_array($d, DISPATCH_VALIDES, true)) throw new ErreurApi('Règle d’envoi inconnue');
+        requete('UPDATE boutiques SET dispatch = ?, modifie_le = ? WHERE commerce_id = ?', [$d, maintenant(), $u['commerce_id']]);
+    }
+    // Passage automatique au réseau Kaislo : prix proposé et délai sans livreur du restaurant (prix vide ou 0 = désactivé)
+    if (array_key_exists('reseauPrix', $e)) {
+        $prix = is_numeric($e['reseauPrix'] ?? null) ? (float) $e['reseauPrix'] : 0.0;
+        $delai = is_numeric($e['reseauDelai'] ?? null) ? (int) $e['reseauDelai'] : 5;
+        if ($prix < 0 || $prix > 1000000) throw new ErreurApi('Prix de course invalide');
+        if ($prix > 0 && ($delai < 1 || $delai > 60)) throw new ErreurApi('Le délai doit être de 1 à 60 minutes');
+        $devise = (string) (requete('SELECT devise FROM commerces WHERE id = ?', [$u['commerce_id']])->fetch()['devise'] ?? '');
+        requete('UPDATE boutiques SET reseau_prix = ?, reseau_delai = ?, modifie_le = ? WHERE commerce_id = ?', [$prix > 0 ? arrondirMontant($prix, $devise) : null, $prix > 0 ? $delai : null, maintenant(), $u['commerce_id']]);
+    }
+    repondre(['ok' => true] + reglagesLivreurs($u['commerce_id']));
+}
+
+/** Règles du restaurant : envoi aux livreurs et passage automatique au réseau Kaislo. */
+function reglagesLivreurs(string $commerceId): array
+{
+    $b = requete('SELECT reseau_prix, reseau_delai FROM boutiques WHERE commerce_id = ?', [$commerceId])->fetch() ?: [];
+    return ['dispatch' => dispatchCommerce($commerceId), 'reseauPrix' => (float) ($b['reseau_prix'] ?? 0), 'reseauDelai' => (int) ($b['reseau_delai'] ?? 0), 'reseauPossible' => optionLivraison('independants')];
 }
 
 // ---------- Alertes ----------
@@ -152,6 +172,7 @@ function alerterLivreursCommande(array $c, string $statut): void
 {
     if (!livraisonActive() || ($c['mode'] ?: 'livraison') !== 'livraison' || !in_array($statut, ['confirmee', 'prete'], true)) return;
     try {
+        if (empty($c['livreur_id'])) requete('UPDATE commandes_en_ligne SET alerte_le = ? WHERE id = ? AND alerte_le IS NULL', [maintenant(), $c['id']]); // départ du délai avant le réseau Kaislo
         $nom = requete('SELECT nom FROM commerces WHERE id = ?', [$c['commerce_id']])->fetch()['nom'] ?? 'Kaislo';
         $lieu = mb_substr((string) $c['adresse'], 0, 70);
         $assigne = !empty($c['livreur_id']) ? requete('SELECT * FROM livreurs WHERE id = ?', [$c['livreur_id']])->fetch() : null;
@@ -172,4 +193,30 @@ function alerterLivreurAssigne(array $livreur, array $c): void
         $nom = requete('SELECT nom FROM commerces WHERE id = ?', [$c['commerce_id']])->fetch()['nom'] ?? 'Kaislo';
         envoyerPushNatif(appareilsNatifs('livreur', $livreur['id']), $c['commerce_id'], 'course', $nom, 'Course pour vous : commande n° ' . $c['numero'] . ' · ' . mb_substr((string) $c['adresse'], 0, 70), '/livreur/', 'courses');
     } catch (Throwable) { /* idem */ }
+}
+
+// ---------- Passage automatique au réseau Kaislo ----------
+
+/**
+ * Une commande alertée depuis plus de « reseau_delai » minutes, toujours sans livreur, est proposée aux livreurs indépendants de Kaislo
+ * au prix choisi par le restaurant. Pas de tâche planifiée : la vérification a lieu quand l'application du gérant, un livreur ou le client
+ * actualise son écran (requête légère). Renvoie le nombre de commandes passées au réseau.
+ */
+function escaladerVersReseau(): int
+{
+    if (!livraisonActive() || !optionLivraison('independants')) return 0;
+    $lignes = requete("SELECT o.*, b.reseau_prix, b.reseau_delai FROM commandes_en_ligne o JOIN boutiques b ON b.commerce_id = o.commerce_id
+        WHERE o.statut IN ('confirmee', 'prete') AND (o.livreur_id IS NULL OR o.livreur_id = '') AND o.offre_le IS NULL AND o.alerte_le IS NOT NULL
+        AND b.reseau_prix > 0 AND b.reseau_delai > 0 AND (o.mode IS NULL OR o.mode = '' OR o.mode = 'livraison') LIMIT 50")->fetchAll();
+    $n = 0;
+    foreach ($lignes as $o) {
+        if (strtotime((string) $o['alerte_le']) + (int) $o['reseau_delai'] * 60 > time()) continue;
+        $q = requete("UPDATE commandes_en_ligne SET offre_le = ?, offre_prix = ?, modifie_le = ? WHERE id = ? AND offre_le IS NULL AND (livreur_id IS NULL OR livreur_id = '') AND statut IN ('confirmee', 'prete')",
+            [maintenant(), (float) $o['reseau_prix'], maintenant(), $o['id']]);
+        if ($q->rowCount() !== 1) continue;
+        $n++;
+        journaliser($o['commerce_id'], null, 'course-reseau-auto', ['numero' => (int) $o['numero']]);
+        try { envoyerPush($o['commerce_id'], 'commande', 'Réseau Kaislo', 'Aucun de vos livreurs n’a pris la commande n° ' . $o['numero'] . ' : elle est proposée aux livreurs Kaislo.', '/app/'); } catch (Throwable) { /* le gérant le verra dans la commande */ }
+    }
+    return $n;
 }

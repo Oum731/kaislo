@@ -114,7 +114,8 @@ function routeLivreursLire(): never
     exigerLivraison();
     $u = utilisateurConnecte();
     if ($u['role'] !== 'gerant') throw new ErreurApi('Réservé au gérant', 403);
-    repondre(['ok' => true, 'dispatch' => dispatchCommerce($u['commerce_id']), 'livreurs' => array_map('versLivreur', requete('SELECT * FROM livreurs WHERE commerce_id = ? ORDER BY nom', [$u['commerce_id']])->fetchAll())]);
+    escaladerVersReseau();
+    repondre(['ok' => true] + reglagesLivreurs($u['commerce_id']) + ['livreurs' => array_map('versLivreur', requete('SELECT * FROM livreurs WHERE commerce_id = ? ORDER BY nom', [$u['commerce_id']])->fetchAll())]);
 }
 
 // POST /api/livreurs { id?, nom, telephone, actif? } : crée ou modifie un livreur (actif = false : il n'apparaît plus dans les choix)
@@ -257,6 +258,51 @@ function positionCourse(string $commandeId): ?array
     if ($age > 7200) { effacerPositionCourse($commandeId); return null; }
     if ($age > POSITION_VALIDE_SECONDES) return null;
     return ['lat' => (float) $p['lat'], 'lng' => (float) $p['lng'], 'ageSec' => max(0, $age)];
+}
+
+/** Géocode une adresse avec OpenStreetMap (Nominatim) : ['lat','lng'] ou null. Désactivé par « Geocodage=non » dans le .env. */
+function geocoderAdresse(string $adresse, string $ville, string $pays): ?array
+{
+    if (strtolower((string) lireFichierEnvCle('Geocodage')) === 'non' || trim($adresse) === '') return null;
+    $url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=' . rawurlencode(strtolower($pays)) . '&q=' . rawurlencode($adresse . ', ' . $ville);
+    $ctx = stream_context_create(['http' => ['timeout' => 4, 'header' => "User-Agent: Kaislo/1.0 (suivi de livraison)\r\nAccept-Language: fr\r\n"]]);
+    $r = json_decode((string) @file_get_contents($url, false, $ctx), true);
+    if (!is_array($r) || empty($r[0]['lat']) || empty($r[0]['lon'])) return null;
+    return ['lat' => round((float) $r[0]['lat'], 5), 'lng' => round((float) $r[0]['lon'], 5)];
+}
+
+/** Point de livraison de la commande (adresse du client localisée une seule fois ; un seul essai). */
+function destinationCommande(array $c): ?array
+{
+    if ($c['dest_lat'] !== null && $c['dest_lng'] !== null) return ['lat' => (float) $c['dest_lat'], 'lng' => (float) $c['dest_lng']];
+    if (!empty($c['dest_essai'])) return null;
+    requete('UPDATE commandes_en_ligne SET dest_essai = 1 WHERE id = ?', [$c['id']]);
+    $m = requete('SELECT c.ville, c.pays, b.lat, b.lng FROM commerces c LEFT JOIN boutiques b ON b.commerce_id = c.id WHERE c.id = ?', [$c['commerce_id']])->fetch();
+    if (!$m) return null;
+    $p = geocoderAdresse((string) $c['adresse'], (string) $m['ville'], (string) $m['pays']);
+    // Un résultat à plus de 60 km de la boutique est une homonyme d'une autre ville : on l'écarte
+    if (!$p || ($m['lat'] !== null && $m['lng'] !== null && distanceKm((float) $m['lat'], (float) $m['lng'], $p['lat'], $p['lng']) > 60)) return null;
+    requete('UPDATE commandes_en_ligne SET dest_lat = ?, dest_lng = ? WHERE id = ?', [$p['lat'], $p['lng'], $c['id']]);
+    return $p;
+}
+
+/** Ce que voient le client et le restaurant : position du livreur, point de livraison et minutes restantes (ligne droite × 1,35 à la vitesse d'une moto en ville). */
+function suiviPosition(array $c): ?array
+{
+    if ($c['statut'] !== 'en_route' || !optionLivraison('carte')) return null;
+    $p = positionCourse($c['id']);
+    if (!$p) return null;
+    $dest = destinationCommande($c);
+    $p['destination'] = $dest;
+    $p['distanceKm'] = null;
+    $p['etaMin'] = null;
+    if ($dest) {
+        $km = distanceKm((float) $p['lat'], (float) $p['lng'], $dest['lat'], $dest['lng']) * 1.35;
+        $vitesse = max(5.0, (float) (lireFichierEnvCle('VitesseLivraisonKmh') ?? 22));
+        $p['distanceKm'] = round($km, 1);
+        $p['etaMin'] = $km < 0.1 ? 1 : max(1, (int) ceil($km / $vitesse * 60));
+    }
+    return $p;
 }
 
 function effacerPositionCourse(string $commandeId): void
