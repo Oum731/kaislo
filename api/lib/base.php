@@ -8,7 +8,7 @@
 // ET écrire l'ALTER TABLE correspondant dans migrer() (bases déjà installées).
 // ------------------------------------------------------------
 
-const VERSION_BASE = 49;
+const VERSION_BASE = 50;
 
 // Types « neutres », traduits pour MySQL ou SQLite
 //   ID : identifiant texte · TEXTE : texte court · LONG : texte long (JSON) · ENTIER · MONTANT · DATE (texte ISO)
@@ -319,7 +319,8 @@ const STRUCTURE = [
             'client_id' => 'ID', // compte client qui a passé la commande (connecté ou rattachée par sa clé de suivi)
             'origine' => 'VARCHAR(10)', 'commission_plateforme' => 'MONTANT', 'commission_taux' => 'MONTANT', 'commission_plateforme_le' => 'DATE', // commission Kaislo sur la commande (modèle « commission »)
             'offre_le' => 'DATE', 'offre_prix' => 'MONTANT', 'gain_livreur' => 'MONTANT', 'commission_livraison' => 'MONTANT', 'commission_reglee_le' => 'DATE', // lot L5 : course proposée aux livreurs Kaislo (prix), gain net du livreur et commission Kaislo à la livraison
-            'alerte_le' => 'DATE', 'dest_lat' => 'DOUBLE', 'dest_lng' => 'DOUBLE', 'dest_essai' => 'ENTIER', // alerte aux livreurs (départ du délai avant le réseau Kaislo), point de livraison localisé pour le suivi (minutes restantes)
+            'alerte_le' => 'DATE', 'dest_lat' => 'DOUBLE', 'dest_lng' => 'DOUBLE', 'dest_essai' => 'ENTIER', 'offre_n' => 'ENTIER', // offre_n : nombre de fois où la course a été proposée au réseau Kaislo (3 au plus)
+            // alerte aux livreurs (départ du délai avant le réseau Kaislo), point de livraison localisé pour le suivi (minutes restantes)
             'remise' => 'MONTANT', 'coupon_code' => 'VARCHAR(20)', // code promo appliqué (remise déjà déduite du total)
             'mode' => 'VARCHAR(10)', 'frais' => 'MONTANT', 'suivi_cle' => 'VARCHAR(24)', // commande dans Kaislo (lot L1) : retrait ou livraison, frais de livraison, clé de suivi du client
         ],
@@ -492,6 +493,11 @@ function migrer(PDO $pdo, string $driver): void
     // Bases en version 1 à 17 : confirmation « outil de gestion » pour la restauration
     if ($version >= 1 && $version < 18) {
         $essayer('ALTER TABLE commerces ADD COLUMN avis_restauration_le VARCHAR(30) NULL');
+    }
+
+    // Bases en version 1 à 49 : nombre de propositions au réseau Kaislo
+    if ($version >= 1 && $version < 50) {
+        $essayer('ALTER TABLE commandes_en_ligne ADD COLUMN offre_n INTEGER NULL');
     }
 
     // Bases en version 1 à 48 : passage automatique au réseau Kaislo et localisation du point de livraison
