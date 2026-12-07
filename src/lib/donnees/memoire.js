@@ -11,7 +11,7 @@
 //
 // Si IndexedDB n'est pas disponible (navigation privée sur de vieux navigateurs…), on revient à localStorage.
 // ------------------------------------------------------------
-const PREFIXE = 'kaislo:';
+const PREFIXE = 'kaislo:'; // ATTENTION : tout ce qui commence par « kaislo: » dans localStorage est repris dans IndexedDB puis EFFACÉ de localStorage. Les jetons de session des espaces (admin, commercial, livreur) s'appellent donc « kaislo-jeton-… » (avec un tiret).
 const BASE = 'kaislo-donnees';
 const TABLE = 'kv';
 

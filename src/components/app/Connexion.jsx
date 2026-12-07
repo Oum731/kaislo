@@ -103,7 +103,7 @@ function Accueil() {
   );
 }
 
-// Équipe Kaislo : e-mail + mot de passe, puis direction l'espace équipe (la session admin reste dans l'onglet)
+// Équipe Kaislo : e-mail + mot de passe, puis direction l'espace équipe (la session reste sur l'appareil)
 function ConnexionEquipe({ retour }) {
   const [f, setF] = useState({ email: '', motDePasse: '' });
   const [erreur, setErreur] = useState('');
@@ -113,7 +113,7 @@ function ConnexionEquipe({ retour }) {
     setOccupe(true);
     try {
       const r = await appelApi('POST', '/admin/connexion', f);
-      try { sessionStorage.setItem('kaislo:admin-jeton', r.jeton); } catch { /* stockage bloqué */ }
+      try { localStorage.setItem('kaislo-jeton-admin', r.jeton); } catch { /* stockage bloqué */ }
       memoriserEspace('admin');
       window.location.replace(chemin('/admin/'));
     } catch (err) {

@@ -139,14 +139,14 @@ export const trancheSession = (set, get) => ({
       const rep = await appelApi('POST', '/connexion', { telephone: numero.e164, pays, ...(mode === 'mdp' ? { motDePasse: String(pin) } : { pin: String(pin) }), appareil: nomAppareil() });
       // Un livreur du restaurant passe par la même porte : espace livreur
       if (rep.role === 'livreur') {
-        try { localStorage.setItem('kaislo:livreur-jeton', rep.jeton); } catch { /* stockage bloqué */ }
+        try { localStorage.setItem('kaislo-jeton-livreur', rep.jeton); } catch { /* stockage bloqué */ }
         memoriserEspace('livreur');
         window.location.replace(chemin('/livreur/'));
         return null;
       }
       // Un commercial Kaislo passe par la même porte : le serveur le reconnaît à son mot de passe et on l'envoie dans son espace
       if (rep.role === 'commercial') {
-        try { localStorage.setItem('kaislo:commercial-jeton', rep.jeton); } catch { /* stockage bloqué */ }
+        try { localStorage.setItem('kaislo-jeton-commercial', rep.jeton); } catch { /* stockage bloqué */ }
         memoriserEspace('commercial');
         window.location.replace(chemin('/commercial/'));
         return null;

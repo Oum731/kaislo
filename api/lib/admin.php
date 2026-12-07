@@ -10,7 +10,7 @@
 //   support : consultation et messagerie
 // ------------------------------------------------------------
 
-const DUREE_SESSION_ADMIN = 8 * 3600; // une session de l'espace Kaislo dure 8 heures sans activité
+const DUREE_SESSION_ADMIN = 30 * 86400; // une session de l'espace Kaislo dure 30 jours sans activité (glissante : chaque utilisation la prolonge) ; « Sortir » la coupe tout de suite
 const MOT_DE_PASSE_MIN = 10;
 
 // ---------- Session ----------

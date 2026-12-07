@@ -16,7 +16,7 @@ import { activerPushNatif } from '@/lib/push-natif';
 import Marque from '@/components/Marque';
 import Chargement from '@/components/Chargement';
 
-const CLE = 'kaislo:livreur-jeton';
+const CLE = 'kaislo-jeton-livreur';
 const lireJeton = () => { try { return localStorage.getItem(CLE); } catch { return null; } };
 const garderJeton = (j) => { try { j ? localStorage.setItem(CLE, j) : localStorage.removeItem(CLE); } catch { /* stockage bloqué */ } };
 const itineraire = (adresse) => 'geo:0,0?q=' + encodeURIComponent(adresse);

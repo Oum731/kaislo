@@ -30,11 +30,18 @@ const JOUR = 86400000;
 const DEVISES = ['FCFA', 'MAD', 'EUR', 'USD', 'CAD', 'GNF'];
 const CLASSE_STATUT = { essai: 'safran', actif: '', expire: 'rouge', suspendu: 'sombre' };
 const MOYENS = ['Espèces', 'Wave', 'Orange Money', 'MTN MoMo', 'Moov Money', 'Carte bancaire', 'Virement'];
-const CLE_SESSION = 'kaislo:admin-jeton';
+const CLE_SESSION = 'kaislo-jeton-admin';
 
-// Jeton de la session gardé pour l'onglet seulement (fermé = déconnecté)
-const lireJeton = () => { try { return sessionStorage.getItem(CLE_SESSION); } catch { return null; } };
-const garderJeton = (j) => { try { j ? sessionStorage.setItem(CLE_SESSION, j) : sessionStorage.removeItem(CLE_SESSION); } catch { /* rien */ } };
+// Jeton de la session gardé sur l'appareil (comme les autres espaces) : on reste connecté à la réouverture de l'application, jusqu'à « Sortir »
+// ou 30 jours sans utilisation. (L'ancienne version le gardait pour l'onglet seulement : on reprend aussi celui-là, une fois.)
+const lireJeton = () => {
+  try {
+    const ancien = sessionStorage.getItem(CLE_SESSION);
+    if (ancien) { localStorage.setItem(CLE_SESSION, ancien); sessionStorage.removeItem(CLE_SESSION); }
+    return localStorage.getItem(CLE_SESSION);
+  } catch { return null; }
+};
+const garderJeton = (j) => { try { sessionStorage.removeItem(CLE_SESSION); j ? localStorage.setItem(CLE_SESSION, j) : localStorage.removeItem(CLE_SESSION); } catch { /* rien */ } };
 
 export default function Admin() {
   const [etat, setEtat] = useState({ pret: false, admin: null, installe: true, jeton: null });

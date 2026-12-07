@@ -10,7 +10,7 @@ import { chemin } from '@/config';
 import Chargement from '@/components/Chargement';
 import BulleChat from '@/components/BulleChat';
 import { tr } from '@/lib/i18n';
-import { memoriserEspace } from '@/lib/espace';
+import { memoriserEspace, espaceAvecSession, siteVoulu, ADRESSES_ESPACES } from '@/lib/espace';
 import { activerPushNatif } from '@/lib/push-natif';
 import VerrouApp from './VerrouApp';
 
@@ -65,6 +65,13 @@ export default function Application() {
   // Application Android native : notifications natives (nouvelles commandes, messages) pour cette personne
   const jetonConnecte = useKaislo((s) => (connecte && !estUneDemo ? s.jetonServeur() : null));
   useEffect(() => { if (jetonConnecte) activerPushNatif(jetonConnecte); }, [jetonConnecte]);
+
+  // Session ouverte dans un autre espace (équipe Kaislo, commercial, livreur) : on y va directement, sans repasser par l'écran de connexion
+  useEffect(() => {
+    if (!pret || connecte || siteVoulu()) return;
+    const e = espaceAvecSession();
+    if (e) window.location.replace(chemin(ADRESSES_ESPACES[e]));
+  }, [pret, connecte]);
 
   // Écran de lancement : visible dès l'ouverture, avant même le chargement du JavaScript
   if (!pret) return <Chargement texte={tr('Ouverture de votre commerce…')} />;
