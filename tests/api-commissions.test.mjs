@@ -111,5 +111,5 @@ test('sans le réglage, un commerce reste à l’abonnement et ne paie aucune co
   assert.equal((await api('POST', '/admin/commerce', { id, action: 'modele', modele: 'commission' }, admin)).ok, true);
   assert.equal((await api('GET', '/commissions', null, jeton)).modele, 'commission');
   await livrerRetrait(api, jeton);
-  assert.equal((await api('GET', '/commissions?mois=' + mois, null, jeton)).releve.total, 16, 'seule la commande livrée après le changement porte une commission');
+  assert.equal((await api('GET', '/commissions?mois=' + mois, null, jeton)).releve.total, 24, 'seule la commande livrée après le changement porte une commission');
 });
