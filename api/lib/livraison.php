@@ -105,7 +105,7 @@ function lienCourse(string $cle): string
 
 function versLivreur(array $l): array
 {
-    return ['id' => $l['id'], 'nom' => $l['nom'], 'telephone' => $l['telephone'], 'actif' => (bool) $l['actif']];
+    return ['id' => $l['id'], 'nom' => $l['nom'], 'telephone' => $l['telephone'], 'actif' => (bool) $l['actif'], 'acces' => !empty($l['mdp_hash']), 'enService' => (bool) ($l['en_service'] ?? 0)];
 }
 
 // GET /api/livreurs
@@ -114,7 +114,7 @@ function routeLivreursLire(): never
     exigerLivraison();
     $u = utilisateurConnecte();
     if ($u['role'] !== 'gerant') throw new ErreurApi('Réservé au gérant', 403);
-    repondre(['ok' => true, 'livreurs' => array_map('versLivreur', requete('SELECT * FROM livreurs WHERE commerce_id = ? ORDER BY nom', [$u['commerce_id']])->fetchAll())]);
+    repondre(['ok' => true, 'dispatch' => dispatchCommerce($u['commerce_id']), 'livreurs' => array_map('versLivreur', requete('SELECT * FROM livreurs WHERE commerce_id = ? ORDER BY nom', [$u['commerce_id']])->fetchAll())]);
 }
 
 // POST /api/livreurs { id?, nom, telephone, actif? } : crée ou modifie un livreur (actif = false : il n'apparaît plus dans les choix)
@@ -129,13 +129,25 @@ function routeLivreursEcrire(): never
     $tel = telephoneValide(texte($e, 'telephone', 'le numéro du livreur', true, 40), $c['pays'], 'numéro du livreur');
     $actif = array_key_exists('actif', $e) ? (!empty($e['actif']) ? 1 : 0) : 1;
     $id = (string) ($e['id'] ?? '');
+    // Accès à l'application : mot de passe donné par le restaurant (mêmes règles que celui d'un gérant) ; « retirerAcces » le supprime
+    $mdp = (string) ($e['motDePasse'] ?? '');
+    if ($mdp !== '' && ($erreurMdp = erreurMotDePasseGerant($mdp))) throw new ErreurApi($erreurMdp);
+    if (requete('SELECT 1 FROM livreurs WHERE commerce_id = ? AND cle_telephone = ? AND id <> ?', [$u['commerce_id'], $tel['cle'], $id])->fetch()) throw new ErreurApi('Ce numéro est déjà celui d’un de vos livreurs', 409);
     if ($id !== '') {
         if (!requete('SELECT 1 FROM livreurs WHERE id = ? AND commerce_id = ?', [$id, $u['commerce_id']])->fetch()) throw new ErreurApi('Livreur introuvable', 404);
-        requete('UPDATE livreurs SET nom = ?, telephone = ?, actif = ? WHERE id = ?', [$nom, $tel['affichage'], $actif, $id]);
+        requete('UPDATE livreurs SET nom = ?, telephone = ?, cle_telephone = ?, actif = ? WHERE id = ?', [$nom, $tel['affichage'], $tel['cle'], $actif, $id]);
+        if ($mdp !== '') requete('UPDATE livreurs SET mdp_hash = ? WHERE id = ?', [password_hash($mdp, PASSWORD_DEFAULT), $id]);
+        if (!empty($e['retirerAcces']) || !$actif) { // accès retiré ou livreur désactivé : plus aucune session, plus d'alerte
+            if (!empty($e['retirerAcces'])) requete('UPDATE livreurs SET mdp_hash = NULL, en_service = 0 WHERE id = ?', [$id]);
+            requete('UPDATE livreurs SET en_service = 0 WHERE id = ?', [$id]);
+            requete('DELETE FROM jetons_livreurs WHERE livreur_id = ?', [$id]);
+            requete('DELETE FROM appareils_natifs WHERE type = ? AND proprietaire_id = ?', ['livreur', $id]);
+        }
     } else {
         if ((int) requete('SELECT COUNT(*) AS n FROM livreurs WHERE commerce_id = ?', [$u['commerce_id']])->fetch()['n'] >= 30) throw new ErreurApi('Trente livreurs au plus : désactivez ceux qui ne livrent plus');
         $id = nouvelId('lv');
-        requete('INSERT INTO livreurs (id, commerce_id, nom, telephone, actif, cree_le) VALUES (?, ?, ?, ?, ?, ?)', [$id, $u['commerce_id'], $nom, $tel['affichage'], $actif, maintenant()]);
+        requete('INSERT INTO livreurs (id, commerce_id, nom, telephone, cle_telephone, mdp_hash, en_service, actif, cree_le) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)',
+            [$id, $u['commerce_id'], $nom, $tel['affichage'], $tel['cle'], $mdp !== '' ? password_hash($mdp, PASSWORD_DEFAULT) : null, $actif, maintenant()]);
     }
     journaliser($u['commerce_id'], $u['id'], 'livreur-enregistre', ['livreur' => $id, 'actif' => (bool) $actif]);
     repondre(['ok' => true, 'livreur' => versLivreur(requete('SELECT * FROM livreurs WHERE id = ?', [$id])->fetch())]);
@@ -159,6 +171,7 @@ function routeCommandeAssigner(): never
     requete('UPDATE commandes_en_ligne SET livreur_id = ?, livreur_nom = ?, course_cle = ?, code_livraison = ?, offre_le = NULL, modifie_le = ? WHERE id = ?', [$l['id'], $l['nom'], $cle, $code, maintenant(), $c['id']]);
     journaliser($u['commerce_id'], $u['id'], 'commande-assignee', ['numero' => (int) $c['numero'], 'livreur' => $l['id']]);
     $c = requete('SELECT * FROM commandes_en_ligne WHERE id = ?', [$c['id']])->fetch();
+    if (!empty($l['mdp_hash'])) alerterLivreurAssigne($l, $c); // livreur avec compte : alerté sur son téléphone
     repondre(['ok' => true, 'commande' => versCommandeLigne($c), 'livreur' => versLivreur($l)]);
 }
 

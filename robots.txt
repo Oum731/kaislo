@@ -6,6 +6,7 @@ Disallow: /admin/
 Disallow: /commercial/
 Disallow: /livraison/
 Disallow: /espace-livreur/
+Disallow: /livreur/
 Disallow: /api/
 Disallow: /purge-cache.txt
 
