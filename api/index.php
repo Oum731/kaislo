@@ -59,6 +59,7 @@ require __DIR__ . '/lib/android.php';
 require __DIR__ . '/lib/catalogue.php';
 require __DIR__ . '/lib/verification-telephone.php';
 require __DIR__ . '/lib/push-natif.php';
+require __DIR__ . '/lib/livreurs-compte.php';
 require __DIR__ . '/lib/commerciaux.php';
 require __DIR__ . '/lib/commerces.php';
 require __DIR__ . '/lib/boutique.php';
@@ -185,6 +186,12 @@ try {
         'GET /notifications' => routeNotificationsEtat(),
         'POST /push/abonner' => routePushAbonner(),
         'POST /push/natif/enregistrer' => routePushNatifEnregistrer(),
+        'POST /livreurs/reglage' => routeLivreursReglage(),
+        'GET /livreur/moi' => routeCompteLivreurMoi(),
+        'POST /livreur/service' => routeCompteLivreurService(),
+        'POST /livreur/accepter' => routeCompteLivreurAccepter(),
+        'POST /livreur/push-natif' => routeCompteLivreurPushNatif(),
+        'POST /livreur/deconnexion' => routeCompteLivreurDeconnexion(),
         'POST /push/natif/retirer' => routePushNatifRetirer(),
         'POST /public/client/push-natif' => routeClientPushNatif(),
         'POST /push/desabonner' => routePushDesabonner(),
@@ -424,6 +431,7 @@ function routeConnexion(): never
     if (!$valides) {
         // Un commercial Kaislo passe par la même porte : même numéro, son mot de passe (l'essai raté n'est compté qu'une fois, ci-dessous)
         if ($commercial = connexionCommercialParLaPorteUnique($cle, $pin)) repondre($commercial);
+        if ($livreur = connexionLivreurParLaPorteUnique($cle, $pin)) repondre($livreur); // livreur du restaurant
         $bloque = noterEchec($cleTel);
         $bloque = noterEchec($cleIp, 30) || $bloque;
         if ($bloque) throw new ErreurApi('Code incorrect. Trop d’essais : réessayez dans ' . MINUTES_BLOCAGE . ' minutes.', 429);

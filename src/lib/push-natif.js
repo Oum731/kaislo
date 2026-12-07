@@ -29,6 +29,7 @@ export async function activerPushNatif(jetonConnexion, route = '/push/natif/enre
     if (perm.receive === 'prompt' || perm.receive === 'prompt-with-rationale') perm = await PushNotifications.requestPermissions();
     if (perm.receive !== 'granted') return false;
     await PushNotifications.createChannel({ id: 'commandes', name: 'Commandes et messages', description: 'Nouvelles commandes et messages des clients', importance: 5, visibility: 1, vibration: true, lights: true }).catch(() => {});
+    await PushNotifications.createChannel({ id: 'courses', name: 'Courses à livrer', description: 'Nouvelles courses et commandes prêtes à récupérer', importance: 5, visibility: 1, vibration: true, lights: true }).catch(() => {});
     await PushNotifications.createChannel({ id: 'suivi', name: 'Suivi de vos commandes', description: 'Votre commande est acceptée, en route, livrée', importance: 4, visibility: 1, vibration: true }).catch(() => {});
     enAttente.add({ route, jetonConnexion });
     if (!ecouteursPoses) {

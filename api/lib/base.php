@@ -8,7 +8,7 @@
 // ET écrire l'ALTER TABLE correspondant dans migrer() (bases déjà installées).
 // ------------------------------------------------------------
 
-const VERSION_BASE = 47;
+const VERSION_BASE = 48;
 
 // Types « neutres », traduits pour MySQL ou SQLite
 //   ID : identifiant texte · TEXTE : texte court · LONG : texte long (JSON) · ENTIER · MONTANT · DATE (texte ISO)
@@ -299,6 +299,7 @@ const STRUCTURE = [
             'chat_off' => 'ENTIER', // 1 = le commerçant a désactivé la discussion en direct de sa boutique
             'pro_cle' => 'VARCHAR(40)', // clé du lien privé des grossistes (…/?pro=clé) ; vide = pas de lien de gros
             'publique' => 'ENTIER', // 1 = affichée sur l'accueil de kaislo.com (boutiques proches du client)
+            'dispatch' => 'VARCHAR(8)', // règle d'envoi des commandes aux livreurs du restaurant : 'tous' (défaut) ou 'manuel' (voir lib/livreurs-compte.php)
             'paiement_en_ligne' => 'ENTIER', 'reversement' => 'TEXTE', // lot L4 : la boutique accepte le paiement en ligne, et où le prestataire lui reverse l'argent
             'frais_livraison' => 'MONTANT', 'minimum_commande' => 'MONTANT', 'livraison_off' => 'ENTIER', 'retrait_off' => 'ENTIER', // commande dans Kaislo (lot L1)
             'lat' => 'DOUBLE', 'lng' => 'DOUBLE', // position de la boutique (sert seulement à classer par distance ; jamais montrée telle quelle)
@@ -324,8 +325,15 @@ const STRUCTURE = [
     ],
     // Livreurs d'un commerçant (lot L2) : une fiche, sans compte ; la course se suit par un lien propre à chaque commande
     'livreurs' => [
-        'colonnes' => ['id' => 'ID', 'commerce_id' => 'ID', 'nom' => 'TEXTE', 'telephone' => 'VARCHAR(40)', 'actif' => 'ENTIER', 'cree_le' => 'DATE'],
-        'cle' => ['id'], 'uniques' => [], 'index' => [['commerce_id']],
+        'colonnes' => ['id' => 'ID', 'commerce_id' => 'ID', 'nom' => 'TEXTE', 'telephone' => 'VARCHAR(40)', 'actif' => 'ENTIER', 'cree_le' => 'DATE',
+            'cle_telephone' => 'VARCHAR(24)', 'mdp_hash' => 'TEXTE', // accès à l'application (voir lib/livreurs-compte.php) : numéro + mot de passe, donnés par le restaurant
+            'en_service' => 'ENTIER', 'vu_le' => 'DATE'],
+        'cle' => ['id'], 'uniques' => [], 'index' => [['commerce_id'], ['cle_telephone']],
+    ],
+    // Sessions des livreurs du restaurant (comptes livreurs)
+    'jetons_livreurs' => [
+        'colonnes' => ['jeton_hash' => 'VARCHAR(64)', 'livreur_id' => 'ID', 'cree_le' => 'DATE', 'expire_le' => 'DATE'],
+        'cle' => ['jeton_hash'], 'uniques' => [], 'index' => [['livreur_id']],
     ],
     // Dernière position du livreur pendant une course (lot L3) : une ligne par commande, effacée dès que la course est finie
     'positions_course' => [
@@ -482,6 +490,15 @@ function migrer(PDO $pdo, string $driver): void
     // Bases en version 1 à 17 : confirmation « outil de gestion » pour la restauration
     if ($version >= 1 && $version < 18) {
         $essayer('ALTER TABLE commerces ADD COLUMN avis_restauration_le VARCHAR(30) NULL');
+    }
+
+    // Bases en version 1 à 47 : comptes livreurs du restaurant et règle d'envoi (la table jetons_livreurs est créée plus bas)
+    if ($version >= 1 && $version < 48) {
+        $essayer('ALTER TABLE livreurs ADD COLUMN cle_telephone VARCHAR(24) NULL');
+        $essayer('ALTER TABLE livreurs ADD COLUMN mdp_hash TEXT NULL');
+        $essayer('ALTER TABLE livreurs ADD COLUMN en_service INTEGER NULL');
+        $essayer('ALTER TABLE livreurs ADD COLUMN vu_le VARCHAR(30) NULL');
+        $essayer('ALTER TABLE boutiques ADD COLUMN dispatch VARCHAR(8) NULL');
     }
 
     // Bases en version 1 à 44 : type et pays saisis librement (les tables du catalogue sont créées plus bas)
