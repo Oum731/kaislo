@@ -101,6 +101,28 @@ function synchroniserCommissionsRestaurants(?string $commercialId = null): void
     }
 }
 
+/**
+ * Part estimée du mois en cours sur les restaurants à la commission d'un commercial, par devise : ce que Kaislo a déjà gagné ce mois-ci sur leurs
+ * commandes × le taux du commercial. Ce n'est pas encore dû : la ligne n'existe qu'à la fin du mois, et n'est payable qu'une fois le mois réglé.
+ */
+function partEnCoursRestaurants(string $commercialId): array
+{
+    $r = (array) (programme()['restaurant'] ?? []) + PROGRAMME_DEFAUT['restaurant'];
+    $taux = max(0.0, min(100.0, (float) $r['taux']));
+    $duree = max(1, (int) $r['dureeMois']);
+    $courant = gmdate('Y-m');
+    $t = [];
+    foreach (requete("SELECT * FROM commerces WHERE modele_tarif = 'commission' AND commercial_id = ?", [$commercialId])->fetchAll() as $c) {
+        $depart = substr((string) $c['cree_le'], 0, 7);
+        if (!preg_match('/^\d{4}-\d{2}$/', $depart)) continue;
+        $rang = (int) gmdate('n', strtotime($courant . '-15')) - (int) gmdate('n', strtotime($depart . '-15')) + 12 * ((int) gmdate('Y', strtotime($courant . '-15')) - (int) gmdate('Y', strtotime($depart . '-15'))) + 1;
+        if ($rang < 1 || $rang > $duree) continue; // au-delà des 12 mois du programme
+        $m = round(releveCommissions($c['id'], $courant)['total'] * $taux / 100, 2);
+        if ($m > 0) $t[$c['devise']] = round(($t[$c['devise']] ?? 0) + $m, 2);
+    }
+    return $t;
+}
+
 // Contrôle de validation d'un client : mois payés et semaines avec des ventes depuis le premier paiement
 function controleValidation(array $commerce): array
 {
@@ -251,7 +273,7 @@ function versCommercial(array $c): array
         'contratEnvoyeLe' => $c['contrat_envoye_le'] ?: null, 'contratAccepteLe' => $c['contrat_accepte_le'] ?: null,
         'taux' => (float) $c['taux'], 'actif' => (bool) $c['actif'], 'enAttente' => empty($c['valide_le']) && !$c['actif'], 'valideLe' => $c['valide_le'] ?? null,
         'notes' => $c['notes'], 'creeLe' => $c['cree_le'], 'vuLe' => $c['vu_le'],
-        'clients' => (int) $nb['n'], 'clientsAbonnes' => (int) $nb['a'], 'clientsValides' => (int) $nb['v'], 'totaux' => totauxCommissions($c['id']),
+        'clients' => (int) $nb['n'], 'clientsAbonnes' => (int) $nb['a'], 'clientsValides' => (int) $nb['v'], 'totaux' => totauxCommissions($c['id']) + ['encours' => partEnCoursRestaurants($c['id'])],
     ];
 }
 
