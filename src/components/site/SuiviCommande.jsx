@@ -12,6 +12,7 @@ import { activerPushSuivi, etatPush, iosNonInstalle } from '@/lib/push-client';
 import { tr, langueActive } from '@/lib/i18n';
 import { ChoixEtoiles } from '@/components/site/NoteMoyenne';
 import { ZoneMessage } from '@/components/ui';
+import CarteSuivi from '@/components/site/CarteSuivi';
 
 // Noter la boutique (et le livreur) une fois la commande livrée ou retirée : une note par commande, modifiable 48 heures
 function Etoiles({ n }) {
@@ -120,9 +121,9 @@ export default function SuiviCommande({ cle, surFermer }) {
             {c.statut === 'en_route' && (
               c.position ? (
                 <div className="carte pile">
-                  <b>{tr('Position du livreur')}</b>
-                  <iframe title={tr('Position du livreur')} className="suivi-carte" loading="lazy" referrerPolicy="no-referrer"
-                    src={`https://www.openstreetmap.org/export/embed.html?bbox=${c.position.lng - 0.006}%2C${c.position.lat - 0.004}%2C${c.position.lng + 0.006}%2C${c.position.lat + 0.004}&layer=mapnik&marker=${c.position.lat}%2C${c.position.lng}`} />
+                  <b>{c.position.etaMin ? tr('Arrivée dans environ {0} min', [c.position.etaMin]) : tr('Position du livreur')}</b>
+                  <CarteSuivi position={c.position} />
+                  {c.position.distanceKm != null && <p className="petit muet">{tr('À environ {0} km de chez vous', [c.position.distanceKm])}</p>}
                   <p className="tres-petit muet">{c.position.ageSec < 90 ? tr('Position mise à jour à l’instant') : tr('Position mise à jour il y a {0} min', [Math.round(c.position.ageSec / 60)])}</p>
                 </div>
               ) : c.livreur ? <p className="tres-petit muet">{tr('La position du livreur n’est pas disponible pour le moment.')}</p> : null
