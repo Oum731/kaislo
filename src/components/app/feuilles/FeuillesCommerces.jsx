@@ -9,7 +9,7 @@ import { reglementRestauration } from '@/lib/donnees/restauration';
 import { ConfirmationRestauration } from '../AvisRestauration';
 import { useEffect, useState } from 'react';
 import { useKaislo } from '@/store/kaislo';
-import { Feuille, Icone, ChampVille, Segment, ChampMotDePasse } from '@/components/ui';
+import { Feuille, Icone, ChampVille, ChampTypePrecis, Segment, ChampMotDePasse } from '@/components/ui';
 import { appelApi } from '@/lib/api';
 import { TYPES_COMMERCE } from '@/lib/donnees/modeles';
 import { etatAbonnement, LIBELLES_STATUT } from '@/lib/donnees/abonnement';
@@ -110,7 +110,7 @@ export function FeuilleCommerces() {
 // ---------- Ajouter un commerce ----------
 export function FeuilleAjoutCommerce() {
   const s = useKaislo();
-  const [f, setF] = useState({ nom: '', type: 'epicerie', ville: s.d.commerce.ville || '', quartier: '', pin: '', accepte: false, avisResto: false });
+  const [f, setF] = useState({ nom: '', type: 'epicerie', typePrecis: '', ville: s.d.commerce.ville || '', quartier: '', pin: '', accepte: false, avisResto: false });
   const [erreur, setErreur] = useState('');
   const demo = s.estDemoActuel();
   const devise = s.d.commerce.devise;
@@ -145,6 +145,7 @@ export function FeuilleAjoutCommerce() {
           </label>
           <ChampVille libelle={tr('Ville')} pays={s.d.commerce.pays} valeur={f.ville} surChanger={(v) => setF({ ...f, ville: v })} />
         </div>
+        {f.type === 'autre' && <ChampTypePrecis valeur={f.typePrecis} surChanger={(v) => setF((c) => ({ ...c, typePrecis: v }))} />}
         <label className="champ"><span>{tr('Quartier')}</span><input value={f.quartier} onChange={(e) => setF({ ...f, quartier: e.target.value })} placeholder={tr('Ex : {0}', [quartiersExemples(s.d.commerce.pays)])} /></label>
         <div className="prix-commerce">
           <span className="petit-titre">{tr('Abonnement de ce commerce')}</span>

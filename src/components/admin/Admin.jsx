@@ -14,7 +14,7 @@ import Chargement from '@/components/Chargement';
 import Marque from '@/components/Marque';
 import { API_ACTIVE, appelApi } from '@/lib/api';
 import { etatAbonnement, LIBELLES_STATUT, DUREE_ESSAI_JOURS } from '@/lib/donnees/abonnement';
-import { paysParId, typeCommerce, numeroWhatsApp, PAYS } from '@/lib/donnees/modeles';
+import { paysParId, typeCommerce, nomTypeCommerce, numeroWhatsApp, PAYS } from '@/lib/donnees/modeles';
 import { formatPrix, formatDate, formatHeure, symbole, NOMS_DEVISES, initiales } from '@/lib/utils/format';
 import { Icone, Feuille, Puces, ChampMontant, ZoneMessage } from '@/components/ui';
 import { prixAbonnement, prixApresJoursOfferts, prixCatalogue, prixListeFormule, prixTouteDevise, TAUX_CHANGE } from '@/lib/donnees/tarifs';
@@ -183,7 +183,7 @@ function TableauAdmin({ admin, jeton, surDeconnexion }) {
   useEffect(() => { recharger(); const m = setInterval(recharger, 60000); return () => clearInterval(m); }, [recharger]);
 
   const estAdmin = admin.role === 'admin';
-  const liens = [['tableau', 'Accueil', 'accueil'], ['commerces', 'Commerces', 'produits'], ['messages', 'Messages', 'whatsapp', nonLus || null], ['paiements', 'Paiements', 'ventes', paiementsAttente || null], ['avis', 'Avis', 'etoile', avisAttente || null], ['retours', 'Retours', 'whatsapp'], ['livreurs', 'Livreurs', 'clients'], ['commissions', 'Commissions', 'ventes'], ['clients-finaux', 'Clients', 'clients'],
+  const liens = [['tableau', 'Accueil', 'accueil'], ['commerces', 'Commerces', 'produits'], ['messages', 'Messages', 'whatsapp', nonLus || null], ['paiements', 'Paiements', 'ventes', paiementsAttente || null], ['avis', 'Avis', 'etoile', avisAttente || null], ['retours', 'Retours', 'whatsapp'], ['livreurs', 'Livreurs', 'clients'], ['commissions', 'Commissions', 'ventes'], ['catalogue', 'Catalogue', 'produits'], ['clients-finaux', 'Clients', 'clients'],
     ...(estAdmin ? [['commerciaux', 'Commerciaux', 'hausse', commerciauxAttente || null], ['tarifs', 'Tarifs', 'remise'], ['equipe', 'Équipe', 'clients']] : [])];
   const fiche = donnees?.commerces.find((c) => c.id === ouvert);
   useRetourTelephone(!!fiche, () => setOuvert(null), annoncer);
@@ -236,6 +236,7 @@ function TableauAdmin({ admin, jeton, surDeconnexion }) {
             {ecran === 'avis' && <VueAvis ctx={ctx} />}
             {ecran === 'livreurs' && <VueLivreurs ctx={ctx} />}
             {ecran === 'commissions' && <VueCommissions ctx={ctx} />}
+            {ecran === 'catalogue' && <VueCatalogue ctx={ctx} />}
             {ecran === 'clients-finaux' && <VueClientsFinaux ctx={ctx} />}
             {ecran === 'retours' && <VueRetours ctx={ctx} commerces={donnees.commerces} EnTeteAdmin={EnTeteAdmin} />}
             {ecran === 'tarifs' && <VueTarifs ctx={ctx} />}
@@ -357,7 +358,7 @@ function VueTableau({ commerces, ctx }) {
           </div>
           <div className="pile">
             <Repartition titre="Par pays" lignes={repartition((c) => paysParId(c.commerce.pays).nom)} total={commerces.length} />
-            <Repartition titre="Par activité" lignes={repartition((c) => typeCommerce(c.commerce.type).nom)} total={commerces.length} />
+            <Repartition titre="Par activité" lignes={repartition((c) => nomTypeCommerce(c.commerce))} total={commerces.length} />
           </div>
         </div>
       </div>
@@ -703,6 +704,54 @@ function VueClientsFinaux({ ctx }) {
             <button className="btn danger petit" onClick={() => supprimer(c)}>Supprimer ce compte</button>
           </div>
         ))}
+      </div>
+    </>
+  );
+}
+
+// Catalogue qui s'enrichit : types de commerce, villes et pays saisis librement par les commerçants. Validés tout seuls au seuil (types, villes) ; l'équipe peut valider, corriger ou refuser.
+function VueCatalogue({ ctx }) {
+  const [donnees, setDonnees] = useState(null);
+  const [message, setMessage] = useState(null);
+  const [edition, setEdition] = useState({});
+  const charger = useCallback(async () => setDonnees(await ctx.api('GET', '/admin/suggestions')), [ctx]);
+  useEffect(() => { charger().catch((e) => setMessage(e.message)); }, [charger]);
+  const agir = async (s, action) => {
+    try { await ctx.api('POST', '/admin/suggestions', { id: s.id, action, libelle: edition[s.id] ?? s.libelle }); setEdition({}); await charger(); setMessage(null); } catch (e) { setMessage(e.message); }
+  };
+  const GENRES = { type: 'Types de commerce', ville: 'Villes', pays: 'Pays' };
+  const STATUTS = { attente: ['En attente', 'safran'], valide: ['Dans la liste', ''], refuse: ['Refusé', 'gris'] };
+  return (
+    <>
+      <EnTeteAdmin surTitre="Saisies libres des commerçants" titre="Catalogue" />
+      <div className="contenu pile" style={{ maxWidth: 760 }}>
+        <p className="petit muet">Quand un commerçant choisit « Autre commerce », une ville absente de la liste ou « Autre pays », il écrit lui-même. Une même saisie par {donnees?.seuil ?? 3} commerces différents entre toute seule dans la liste (types et villes). Les pays ne s’ajoutent jamais seuls : il faut leur devise, leurs numéros et leurs moyens de paiement (fichier api/lib/pays.json).</p>
+        {message && <p className="alerte">{message}</p>}
+        {!donnees ? <p className="muet petit">Chargement…</p> : !donnees.suggestions.length ? <p className="muet petit">Aucune saisie pour le moment.</p> : ['type', 'ville', 'pays'].map((g) => {
+          const l = donnees.suggestions.filter((s) => s.genre === g);
+          return l.length ? (
+            <div key={g} className="pile">
+              <h3>{GENRES[g]}</h3>
+              {l.map((s) => (
+                <div key={s.id} className="carte pile">
+                  <div className="ligne espace" style={{ flexWrap: 'wrap', gap: 8 }}>
+                    <b>{s.libelle}{s.pays ? ' (' + s.pays + ')' : ''}</b>
+                    <span className={`badge ${STATUTS[s.statut][1]}`}>{STATUTS[s.statut][0]} · {s.nb} commerce{s.nb > 1 ? 's' : ''}</span>
+                  </div>
+                  {ctx.estAdmin && (
+                    <div className="ligne" style={{ flexWrap: 'wrap', gap: 8 }}>
+                      <input className="saisie" style={{ flex: 1, minWidth: 160 }} value={edition[s.id] ?? s.libelle} onChange={(e) => setEdition({ ...edition, [s.id]: e.target.value })} aria-label="Libellé" />
+                      {g !== 'pays' && s.statut !== 'valide' && <button className="btn petit" onClick={() => agir(s, 'valider')}>Ajouter à la liste</button>}
+                      {g !== 'pays' && s.statut === 'valide' && edition[s.id] !== undefined && edition[s.id] !== s.libelle && <button className="btn petit" onClick={() => agir(s, 'valider')}>Corriger</button>}
+                      {s.statut !== 'refuse' && <button className="btn secondaire petit" onClick={() => agir(s, 'refuser')}>Refuser</button>}
+                      {s.statut === 'refuse' && <button className="btn secondaire petit" onClick={() => agir(s, 'attente')}>Remettre en attente</button>}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : null;
+        })}
       </div>
     </>
   );
@@ -1170,7 +1219,7 @@ function FicheCommerce({ c, ctx, fermer }) {
   const lienWhatsApp = telContact ? 'https://wa.me/' + numeroWhatsApp(telContact, c.commerce.pays) : null;
 
   return (
-    <Feuille titre={c.commerce.nom} sousTitre={'Code ' + c.commerce.code + ' · ' + typeCommerce(c.commerce.type).nom} surFermer={fermer} pleine large
+    <Feuille titre={c.commerce.nom} sousTitre={'Code ' + c.commerce.code + ' · ' + nomTypeCommerce(c.commerce)} surFermer={fermer} pleine large
       avant={<span className="mini-emoji teinte-vert">{initiales(c.commerce.nom)}</span>}>
       {message && <p className={message.ok ? 'info-verte' : 'alerte'} style={{ marginBottom: 14 }}>{message.texte}</p>}
       <div className="grille-ecran deux">

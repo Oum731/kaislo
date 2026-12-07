@@ -215,7 +215,7 @@ function versUtilisateur(array $u): array
 function versCommerce(array $c): array
 {
     return [
-        'id' => $c['id'], 'code' => $c['code'], 'nom' => $c['nom'], 'type' => $c['type'], 'pays' => $c['pays'],
+        'id' => $c['id'], 'code' => $c['code'], 'nom' => $c['nom'], 'type' => $c['type'], 'typePrecis' => $c['type_precis'] ?? null, 'pays' => $c['pays'], 'paysPrecis' => $c['pays_precis'] ?? null,
         'devise' => $c['devise'], 'ville' => $c['ville'], 'quartier' => $c['quartier'] ?? '', 'telephone' => $c['telephone'],
         'creeLe' => $c['cree_le'], 'conditionsAccepteesLe' => $c['conditions_acceptees_le'],
         'abonnement' => [

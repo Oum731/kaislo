@@ -428,8 +428,9 @@ export const trancheSession = (set, get) => ({
   },
 
   /** Crée un nouveau commerce pour le gérant (même numéro, même code PIN) et l'ouvre. Renvoie un message d'erreur, ou null. */
-  async ajouterCommerce({ nom, type, ville, quartier = '', pin, avisResto = false }) {
+  async ajouterCommerce({ nom, type, typePrecis = '', ville, quartier = '', pin, avisResto = false }) {
     if (!nom.trim()) return tr('Entrez le nom du commerce');
+    if (type === 'autre' && typePrecis.trim().length < 3) return tr('Indiquez votre type de commerce');
     if (!ville.trim()) return tr('Entrez la ville');
     if (!quartier.trim()) return tr('Entrez le quartier');
     if (estDemo(get().d?.commerce.id)) {
@@ -445,7 +446,7 @@ export const trancheSession = (set, get) => ({
     set({ connexionEnCours: true });
     try {
       const rep = await appelApi('POST', '/ajouter-commerce', {
-        commerce: { nom: nom.trim(), type, ville: ville.trim(), quartier: quartier.trim() }, pin: String(pin), conditionsAcceptees: true, avisRestauration: avisResto === true, appareil: nomAppareil(),
+        commerce: { nom: nom.trim(), type, typePrecis: typePrecis.trim(), ville: ville.trim(), quartier: quartier.trim() }, pin: String(pin), conditionsAcceptees: true, avisRestauration: avisResto === true, appareil: nomAppareil(),
       }, get().jetonServeur());
       if (estServeur(get().d)) await get().synchroniser().catch(() => {});
       get().fermer();
@@ -491,7 +492,7 @@ export const trancheSession = (set, get) => ({
     set({ connexionEnCours: true });
     try {
       const rep = await appelApi('POST', '/inscription', {
-        commerce: { nom: infos.nom, type: infos.type, pays: infos.pays, ville: infos.ville, quartier: infos.quartier, telephone: infos.telephone },
+        commerce: { nom: infos.nom, type: infos.type, typePrecis: infos.typePrecis || '', paysPrecis: infos.paysPrecis || '', pays: infos.pays, ville: infos.ville, quartier: infos.quartier, telephone: infos.telephone },
         gerant: { nom: infos.gerantNom, telephone: infos.gerantTelephone, motDePasse: infos.gerantPin },
         conditionsAcceptees: !!infos.conditionsAccepteesLe,
         avisRestauration: infos.avisRestauration === true, // pays aux règles particulières pour les restaurants (voir restauration.js)

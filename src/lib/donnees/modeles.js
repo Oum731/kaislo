@@ -37,6 +37,11 @@ export function typeCommerce(id) {
   return TYPES_COMMERCE.find((t) => t.id === id) || TYPES_COMMERCE.find((t) => t.id === 'autre');
 }
 
+/** Nom du type d'un commerce : celui que le commerçant a écrit s'il a choisi « Autre commerce », sinon celui de la liste. */
+export function nomTypeCommerce(commerce) {
+  return commerce?.type === 'autre' && commerce.typePrecis ? commerce.typePrecis : typeCommerce(commerce?.type).nom;
+}
+
 // Pays proposés : la devise, les modes de paiement et l'indicatif
 // téléphonique (pour WhatsApp) en découlent. "ville" sert aux démos.
 // Liste des pays : voir liste-pays.js (un seul fichier à modifier pour ajouter un pays)

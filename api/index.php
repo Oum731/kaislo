@@ -56,6 +56,7 @@ require __DIR__ . '/lib/parrainage.php';
 require __DIR__ . '/lib/tarifs.php';
 require __DIR__ . '/lib/pays.php';
 require __DIR__ . '/lib/android.php';
+require __DIR__ . '/lib/catalogue.php';
 require __DIR__ . '/lib/commerciaux.php';
 require __DIR__ . '/lib/commerces.php';
 require __DIR__ . '/lib/boutique.php';
@@ -151,6 +152,7 @@ try {
         'POST /public/livreur/etat' => routeLivreurEtat(),
         'POST /public/livreur/accepter' => routeLivreurAccepter(),
         'GET /android' => routeAndroid(),
+        'GET /catalogue-ajoute' => routeCatalogueAjoute(),
         'GET /public/boutique' => routeBoutiquePublique(),
         'GET /page-boutique' => routePageBoutique(),
         'GET /plan-boutiques' => routePlanBoutiques(),
@@ -205,6 +207,8 @@ try {
         'GET /admin/etat' => routeAdminEtat(),
         'POST /admin/installer' => routeAdminInstaller(),
         'POST /admin/connexion' => routeAdminConnexion(),
+        'GET /admin/suggestions' => routeAdminSuggestions(),
+        'POST /admin/suggestions' => routeAdminSuggestionsAgir(),
         'POST /admin/deconnexion' => routeAdminDeconnexion(),
         'GET /admin/moi' => routeAdminMoi(),
         'GET /admin/commerces' => routeAdminCommerces(),
@@ -309,6 +313,7 @@ function routeInscription(): never
     if (!in_array($type, TYPES_COMMERCE_OFFERTS, true)) throw new ErreurApi('Type de commerce inconnu');
     $pays = strtoupper((string) ($commerce['pays'] ?? ''));
     if (!isset(PAYS[$pays])) throw new ErreurApi('Pays non pris en charge');
+    [$typePrecis, $paysPrecis] = saisiesLibresDuFormulaire($commerce, $type, $pays); // « Autre commerce » / « Autre pays » : saisie libre
     $ville = texte($commerce, 'ville', 'la ville', true, 120, 'lieu');
     controlerVillePays($ville, $pays); // pas « Abidjan » pour le Maroc
     $quartier = texte($commerce, 'quartier', 'le quartier', true, 120, 'lieu');
@@ -377,6 +382,8 @@ function routeInscription(): never
         $pdo->rollBack();
         throw $err;
     }
+    if ($typePrecis || $paysPrecis) requete('UPDATE commerces SET type_precis = ?, pays_precis = ? WHERE id = ?', [$typePrecis, $paysPrecis, $idCommerce]);
+    enregistrerSaisiesLibres($idCommerce, $type, $typePrecis, $pays, $paysPrecis, $ville);
     $ligneCommerce = requete('SELECT * FROM commerces WHERE id = ?', [$idCommerce])->fetch();
     alerterEquipe('inscription', 'Nouveau commerce : ' . $nom, "$type · $ville ($pays)",
         'Kaislo — nouveau commerce : ' . $nom,

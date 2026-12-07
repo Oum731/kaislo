@@ -8,7 +8,7 @@
 // ET écrire l'ALTER TABLE correspondant dans migrer() (bases déjà installées).
 // ------------------------------------------------------------
 
-const VERSION_BASE = 44;
+const VERSION_BASE = 45;
 
 // Types « neutres », traduits pour MySQL ou SQLite
 //   ID : identifiant texte · TEXTE : texte court · LONG : texte long (JSON) · ENTIER · MONTANT · DATE (texte ISO)
@@ -23,6 +23,8 @@ const STRUCTURE = [
             'cle_telephone' => 'VARCHAR(20)', // numéro du commerce (chiffres du format international) : unique
             'notes' => 'LONG', // notes internes de l'équipe Kaislo
             'modele_tarif' => 'VARCHAR(12)', // 'abonnement' (par défaut) ou 'commission' : voir lib/commissions.php
+            'type_precis' => 'VARCHAR(80)', // type écrit par le commerçant quand il a choisi « Autre commerce » (voir lib/catalogue.php)
+            'pays_precis' => 'VARCHAR(80)', // nom du pays écrit par le commerçant quand il a choisi « Autre pays »
             'commercial_id' => 'ID', // commercial Kaislo qui a apporté le commerce (code parrain)
             'fondateur' => 'ENTIER', // 1 = tarif fondateur (remise à vie, 20 premiers clients)
             'commission_validee_le' => 'DATE', // 6 mois payés et utilisés : commissions du commercial débloquées
@@ -237,6 +239,19 @@ const STRUCTURE = [
     'jetons_commerciaux' => [
         'colonnes' => ['jeton_hash' => 'VARCHAR(64)', 'commercial_id' => 'ID', 'cree_le' => 'DATE', 'expire_le' => 'DATE'],
         'cle' => ['jeton_hash'], 'uniques' => [], 'index' => [['commercial_id']],
+    ],
+    // Catalogue qui s'enrichit : types, villes et pays saisis librement (voir lib/catalogue.php). pays = '' pour les types et les pays.
+    'suggestions_catalogue' => [
+        'colonnes' => [
+            'id' => 'ID', 'genre' => 'VARCHAR(8)', 'pays' => 'VARCHAR(4)', 'cle' => 'VARCHAR(80)', 'libelle' => 'VARCHAR(80)',
+            'nb' => 'ENTIER', 'statut' => 'VARCHAR(8)', 'cree_le' => 'DATE', 'modifie_le' => 'DATE',
+        ],
+        'cle' => ['id'], 'uniques' => [['genre', 'pays', 'cle']], 'index' => [['genre', 'statut']],
+    ],
+    // Commerces différents qui ont saisi la même chose (le seuil de validation compte ces lignes)
+    'suggestions_commerces' => [
+        'colonnes' => ['suggestion_id' => 'ID', 'commerce_id' => 'ID'],
+        'cle' => ['suggestion_id', 'commerce_id'], 'uniques' => [], 'index' => [],
     ],
     // Commissions : une ligne par mois payé par le client (12 premiers mois)
     // statut : attente (avant validation) · a_payer · payee · annulee
@@ -454,6 +469,12 @@ function migrer(PDO $pdo, string $driver): void
     // Bases en version 1 à 17 : confirmation « outil de gestion » pour la restauration
     if ($version >= 1 && $version < 18) {
         $essayer('ALTER TABLE commerces ADD COLUMN avis_restauration_le VARCHAR(30) NULL');
+    }
+
+    // Bases en version 1 à 44 : type et pays saisis librement (les tables du catalogue sont créées plus bas)
+    if ($version >= 1 && $version < 45) {
+        $essayer('ALTER TABLE commerces ADD COLUMN type_precis VARCHAR(80) NULL');
+        $essayer('ALTER TABLE commerces ADD COLUMN pays_precis VARCHAR(80) NULL');
     }
 
     // Bases en version 1 à 43 : codes promo (table « coupons » créée plus haut) et remise sur les commandes

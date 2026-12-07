@@ -129,7 +129,7 @@ function InfosCommerce() {
         )}
         <div className="grandit">
           <h2 className="tronque">{b.nom || tr('Votre commerce')}</h2>
-          <p className="petit muet">{tt(typeCommerce(d.commerce.type).nom)}{b.ville ? ' · ' + b.ville : ''}</p>
+          <p className="petit muet">{d.commerce.typePrecis && d.commerce.type === 'autre' ? d.commerce.typePrecis : tt(typeCommerce(d.commerce.type).nom)}{b.ville ? ' · ' + b.ville : ''}</p>
           {(b.telephone || b.adresse) && <p className="tres-petit muet tronque">{[b.adresse, b.telephone].filter(Boolean).join(' · ')}</p>}
         </div>
       </div>
@@ -205,7 +205,7 @@ function InfosCommerce() {
         <p className="tres-petit muet">{tr('Référence de votre commerce chez Kaislo (support, abonnement). Pour se connecter, chacun utilise son numéro de téléphone et son code PIN.')}</p>
         <AbonnementCommerce />
         <div className="grille-2">
-          <label className="champ"><span>{tr('Type')}</span><input disabled value={tt(typeCommerce(d.commerce.type).nom)} /></label>
+          <label className="champ"><span>{tr('Type')}</span><input disabled value={d.commerce.typePrecis && d.commerce.type === 'autre' ? d.commerce.typePrecis : tt(typeCommerce(d.commerce.type).nom)} /></label>
           <label className="champ"><span>{tr('Devise')}</span><input disabled value={tr(NOMS_DEVISES[d.commerce.devise] || d.commerce.devise)} /></label>
         </div>
         <p className="tres-petit muet">{tr('Paiements acceptés : {0} et crédit client.', [d.commerce.modesPaiement.map(tt).join(', ')])}</p>
