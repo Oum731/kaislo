@@ -58,6 +58,7 @@ require __DIR__ . '/lib/pays.php';
 require __DIR__ . '/lib/android.php';
 require __DIR__ . '/lib/catalogue.php';
 require __DIR__ . '/lib/verification-telephone.php';
+require __DIR__ . '/lib/push-natif.php';
 require __DIR__ . '/lib/commerciaux.php';
 require __DIR__ . '/lib/commerces.php';
 require __DIR__ . '/lib/boutique.php';
@@ -183,6 +184,9 @@ try {
         'GET /public/paiement-essai' => routePaiementEssai(),
         'GET /notifications' => routeNotificationsEtat(),
         'POST /push/abonner' => routePushAbonner(),
+        'POST /push/natif/enregistrer' => routePushNatifEnregistrer(),
+        'POST /push/natif/retirer' => routePushNatifRetirer(),
+        'POST /public/client/push-natif' => routeClientPushNatif(),
         'POST /push/desabonner' => routePushDesabonner(),
         'POST /push/message' => routePushMessage(),
         'POST /notifications/tester' => routeNotificationsTester(),
