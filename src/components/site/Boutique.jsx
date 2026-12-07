@@ -10,7 +10,8 @@ import Marque from '@/components/Marque';
 import ChatBoutique from '@/components/site/ChatBoutique';
 import { ChampTelephone, ZoneMessage, Icone } from '@/components/ui';
 import { NoteMoyenne } from '@/components/site/NoteMoyenne';
-import { useCompteClient, basculerFavori, memoriserAdresse, ouvrirCompte, lireCompte, rattacherCommandes } from '@/lib/compte-client';
+import { useCompteClient, basculerFavori, memoriserAdresse, ouvrirCompte, lireCompte, rattacherCommandes, demanderVerification } from '@/lib/compte-client';
+import { ChampCodeWhatsApp, OubliCode } from '@/components/site/VerificationNumero';
 import { livraisonActive } from '@/lib/livraison';
 import { tr } from '@/lib/i18n';
 import { suivreCommande, lireCommandesSuivies } from '@/lib/commandes-client';
@@ -57,6 +58,8 @@ export default function Boutique({ slugFixe = '', origine = 'accueil' }) {
   const [etapeCompte, setEtapeCompte] = useState(null); // 'inscription' | 'connexion' : étape « compte » avant d'envoyer la commande
   const [codeCompte, setCodeCompte] = useState('');
   const [erreurCompte, setErreurCompte] = useState('');
+  const [verif, setVerif] = useState(null); // { numero } : code de vérification envoyé par WhatsApp (quand le serveur l'exige), à saisir
+  const [codeVerif, setCodeVerif] = useState('');
   const [codePromo, setCodePromo] = useState(''); // code saisi par le client
   const [promo, setPromo] = useState(null); // { code, remise } une fois vérifié par le serveur
   const [payer, setPayer] = useState('livraison'); // comment payer : à la réception, ou en ligne (lot L4, si la boutique l'accepte)
@@ -225,8 +228,15 @@ export default function Boutique({ slugFixe = '', origine = 'accueil' }) {
     if (!n.ok) { setEtapeCompte(null); return setMessage(n.erreur); }
     if (!/^\d{6}$/.test(codeCompte)) return setErreurCompte(tr('Le code contient 6 chiffres.'));
     setOccupe(true);
+    // Création : le numéro est d'abord prouvé par un code reçu sur WhatsApp (seulement si le serveur l'exige)
+    if (etapeCompte === 'inscription' && !verif) {
+      try {
+        const v = await demanderVerification({ telephone: n.e164, pays: boutique.pays });
+        if (v.verification) { setVerif({ numero: v.numero }); setCodeVerif(''); setOccupe(false); return; }
+      } catch (err) { setOccupe(false); return setErreurCompte(err.horsLigne ? tr('Pas de connexion internet : réessayez dans un instant.') : err.message); }
+    }
     try {
-      await ouvrirCompte(etapeCompte, etapeCompte === 'inscription' ? { telephone: n.e164, pays: boutique.pays, nom: form.nom.trim(), code: codeCompte } : { telephone: n.e164, pays: boutique.pays, code: codeCompte });
+      await ouvrirCompte(etapeCompte, etapeCompte === 'inscription' ? { telephone: n.e164, pays: boutique.pays, nom: form.nom.trim(), code: codeCompte, ...(verif ? { codeVerif } : {}) } : { telephone: n.e164, pays: boutique.pays, code: codeCompte });
       rattacherCommandes(lireCommandesSuivies().map((c) => c.cle)).catch(() => {}); // ses commandes déjà passées depuis cet appareil rejoignent le compte
     } catch (err) {
       setOccupe(false);
@@ -358,7 +368,13 @@ export default function Boutique({ slugFixe = '', origine = 'accueil' }) {
 
       {panierOuvert && (
         <div className="vitrine-voile" onClick={() => setPanierOuvert(false)}>
-          {etapeCompte ? (
+          {etapeCompte === 'oubli' ? (
+          <div className="vitrine-feuille" role="dialog" onClick={(e) => e.stopPropagation()}>
+            <h2>{tr('Code oublié ?')}</h2>
+            <OubliCode telephone={normaliserTelephone(form.telephone, boutique.pays).e164 || form.telephone} pays={boutique.pays}
+              surFini={() => { const n = normaliserTelephone(form.telephone, boutique.pays); setEtapeCompte(null); envoyer(lireCompte()?.jeton || null, n); }} surRetour={() => setEtapeCompte('connexion')} />
+          </div>
+          ) : etapeCompte ? (
           <form className="vitrine-feuille" onSubmit={creerCompteEtCommander} onClick={(e) => e.stopPropagation()}>
             <h2>{etapeCompte === 'inscription' ? tr('Dernière étape : créez votre compte') : tr('Connectez-vous pour finir')}</h2>
             <p className="petit muet">{tr('Votre commande est prête, rien n’est perdu : elle est envoyée dès que votre compte est créé. Un compte est nécessaire pour suivre votre commande et régler un éventuel problème.')}</p>
@@ -366,9 +382,12 @@ export default function Boutique({ slugFixe = '', origine = 'accueil' }) {
             <label className="champ"><span>{etapeCompte === 'inscription' ? tr('Choisissez un code à 6 chiffres') : tr('Votre code à 6 chiffres')}</span>
               <input className="champ-saisie" inputMode="numeric" autoComplete={etapeCompte === 'inscription' ? 'new-password' : 'current-password'} maxLength={6} value={codeCompte} onChange={(e) => setCodeCompte(e.target.value.replace(/\D/g, '').slice(0, 6))} autoFocus />
             </label>
+            {etapeCompte === 'inscription' && verif && <ChampCodeWhatsApp numero={verif.numero} valeur={codeVerif} surChanger={setCodeVerif} occupe={occupe}
+              renvoyer={async () => { setErreurCompte(''); try { const n = normaliserTelephone(form.telephone, boutique.pays); await demanderVerification({ telephone: n.e164, pays: boutique.pays }); } catch (err) { setErreurCompte(err.message); } }} />}
             {erreurCompte && <p className="alerte">{erreurCompte}</p>}
-            <button className="btn grand bloc" type="submit" disabled={occupe}>{occupe ? tr('Confirmation…') : etapeCompte === 'inscription' ? tr('Créer mon compte et envoyer la commande') : tr('Me connecter et envoyer la commande')}</button>
-            <button type="button" className="lien" disabled={occupe} onClick={() => { setErreurCompte(''); setCodeCompte(''); setEtapeCompte(etapeCompte === 'inscription' ? 'connexion' : 'inscription'); }}>{etapeCompte === 'inscription' ? tr('J’ai déjà un compte : me connecter') : tr('Pas encore de compte : en créer un')}</button>
+            <button className="btn grand bloc" type="submit" disabled={occupe || (etapeCompte === 'inscription' && !!verif && codeVerif.length < 6)}>{occupe ? tr('Confirmation…') : etapeCompte === 'inscription' ? tr('Créer mon compte et envoyer la commande') : tr('Me connecter et envoyer la commande')}</button>
+            {etapeCompte === 'connexion' && <button type="button" className="lien" disabled={occupe} onClick={() => { setErreurCompte(''); setEtapeCompte('oubli'); }}>{tr('Code oublié ?')}</button>}
+            <button type="button" className="lien" disabled={occupe} onClick={() => { setErreurCompte(''); setCodeCompte(''); setVerif(null); setEtapeCompte(etapeCompte === 'inscription' ? 'connexion' : 'inscription'); }}>{etapeCompte === 'inscription' ? tr('J’ai déjà un compte : me connecter') : tr('Pas encore de compte : en créer un')}</button>
             <button type="button" className="btn fantome bloc" disabled={occupe} onClick={() => setEtapeCompte(null)}>{tr('Retour au panier')}</button>
           </form>
           ) : (

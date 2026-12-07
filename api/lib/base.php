@@ -8,7 +8,7 @@
 // ET écrire l'ALTER TABLE correspondant dans migrer() (bases déjà installées).
 // ------------------------------------------------------------
 
-const VERSION_BASE = 45;
+const VERSION_BASE = 46;
 
 // Types « neutres », traduits pour MySQL ou SQLite
 //   ID : identifiant texte · TEXTE : texte court · LONG : texte long (JSON) · ENTIER · MONTANT · DATE (texte ISO)
@@ -252,6 +252,11 @@ const STRUCTURE = [
     'suggestions_commerces' => [
         'colonnes' => ['suggestion_id' => 'ID', 'commerce_id' => 'ID'],
         'cle' => ['suggestion_id', 'commerce_id'], 'uniques' => [], 'index' => [],
+    ],
+    // Codes de vérification de numéro envoyés par WhatsApp (voir lib/verification-telephone.php) : un seul code actif par numéro
+    'verifications_telephone' => [
+        'colonnes' => ['cle' => 'VARCHAR(24)', 'code_hash' => 'TEXTE', 'expire_le' => 'DATE', 'essais' => 'ENTIER', 'envoye_le' => 'DATE'],
+        'cle' => ['cle'], 'uniques' => [], 'index' => [],
     ],
     // Commissions : une ligne par mois payé par le client (12 premiers mois)
     // statut : attente (avant validation) · a_payer · payee · annulee

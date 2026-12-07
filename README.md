@@ -638,6 +638,11 @@ Retrait ou livraison, frais et minimum réglés par la boutique, total calculé 
 
 **Compte client obligatoire** : pour commander dans Kaislo, le client a un compte (numéro + code à 6 chiffres), créé au moment de valider avec le panier conservé ; sans compte, `POST /api/public/commande` répond 401. Désactivation : `CompteClientObligatoire=non` dans le `.env` (les commandes par lien de gros et les démos ne sont pas concernées). Vérification du numéro par code (WhatsApp/SMS) : pas encore en place.
 
+**Vérification du numéro par WhatsApp** (base v46) : à la création d'un compte client, un code à 6 chiffres part sur le WhatsApp du client (valable 10 minutes, 5 essais, 3 envois par numéro). Même mécanisme pour « Code oublié ». Mise en place :
+1. WhatsApp Business (Meta) : les lignes `WhatsAppToken` et `WhatsAppNumeroId` du `.env` (déjà utilisées par les notifications aux commerçants) suffisent à l'activer ; `VerificationNumero=non` pour la couper. Sans ces lignes, aucune vérification n'est demandée.
+2. Dans Meta Business → WhatsApp Manager → Modèles de message : créer un modèle de catégorie **Authentification**, langue **français**, nommé `kaislo_code` (ou un autre nom, alors `WhatsAppModeleCode=…` dans le `.env`), avec le bouton « Copier le code ». Le message n'est envoyé qu'une fois le modèle **approuvé** par Meta ; chaque envoi est facturé par Meta (catégorie authentification).
+3. Test : `NotificationsMode=test` n'envoie rien et note le message dans la table `notifications`.
+
 ### Livraison par le commerçant, lot L2 (base v37, derrière `LivraisonActive`)
 Livreurs (fiches), course à lien propre, code de remise donné par le client, statut « en route » : voir `docs/chantier-livraison.md`.
 
