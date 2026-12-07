@@ -19,6 +19,7 @@
 // ------------------------------------------------------------
 
 const DUREE_SESSION_LIVREUR = 90 * 86400; // glissante : chaque utilisation la prolonge
+const PROPOSITIONS_RESEAU_MAX = 3; // une course est proposée au réseau Kaislo trois fois au plus (30 minutes chacune)
 const DISPATCH_VALIDES = ['tous', 'manuel'];
 
 function dispatchCommerce(string $commerceId): string
@@ -206,18 +207,27 @@ function alerterLivreurAssigne(array $livreur, array $c): void
 function escaladerVersReseau(): int
 {
     if (!livraisonActive() || !optionLivraison('independants')) return 0;
+    $expiree = maintenant(-OFFRE_DUREE_SECONDES);
+    // Jamais proposée (délai écoulé) ou proposée sans preneur depuis 30 minutes (reproposée, trois propositions au plus par course)
     $lignes = requete("SELECT o.*, b.reseau_prix, b.reseau_delai FROM commandes_en_ligne o JOIN boutiques b ON b.commerce_id = o.commerce_id
-        WHERE o.statut IN ('confirmee', 'prete') AND (o.livreur_id IS NULL OR o.livreur_id = '') AND o.offre_le IS NULL AND o.alerte_le IS NOT NULL
-        AND b.reseau_prix > 0 AND b.reseau_delai > 0 AND (o.mode IS NULL OR o.mode = '' OR o.mode = 'livraison') LIMIT 50")->fetchAll();
+        WHERE o.statut IN ('confirmee', 'prete') AND (o.livreur_id IS NULL OR o.livreur_id = '') AND o.alerte_le IS NOT NULL
+        AND (o.offre_le IS NULL OR o.offre_le < ?) AND COALESCE(o.offre_n, 0) < " . PROPOSITIONS_RESEAU_MAX . "
+        AND b.reseau_prix > 0 AND b.reseau_delai > 0 AND (o.mode IS NULL OR o.mode = '' OR o.mode = 'livraison') LIMIT 50", [$expiree])->fetchAll();
     $n = 0;
     foreach ($lignes as $o) {
-        if (strtotime((string) $o['alerte_le']) + (int) $o['reseau_delai'] * 60 > time()) continue;
-        $q = requete("UPDATE commandes_en_ligne SET offre_le = ?, offre_prix = ?, modifie_le = ? WHERE id = ? AND offre_le IS NULL AND (livreur_id IS NULL OR livreur_id = '') AND statut IN ('confirmee', 'prete')",
-            [maintenant(), (float) $o['reseau_prix'], maintenant(), $o['id']]);
+        $relance = $o['offre_le'] !== null;
+        if (!$relance && strtotime((string) $o['alerte_le']) + (int) $o['reseau_delai'] * 60 > time()) continue;
+        $q = requete("UPDATE commandes_en_ligne SET offre_le = ?, offre_prix = ?, offre_n = COALESCE(offre_n, 0) + 1, modifie_le = ?
+            WHERE id = ? AND (offre_le IS NULL OR offre_le < ?) AND COALESCE(offre_n, 0) < " . PROPOSITIONS_RESEAU_MAX . " AND (livreur_id IS NULL OR livreur_id = '') AND statut IN ('confirmee', 'prete')",
+            [maintenant(), (float) $o['reseau_prix'], maintenant(), $o['id'], $expiree]);
         if ($q->rowCount() !== 1) continue;
         $n++;
-        journaliser($o['commerce_id'], null, 'course-reseau-auto', ['numero' => (int) $o['numero']]);
-        try { envoyerPush($o['commerce_id'], 'commande', 'Réseau Kaislo', 'Aucun de vos livreurs n’a pris la commande n° ' . $o['numero'] . ' : elle est proposée aux livreurs Kaislo.', '/app/'); } catch (Throwable) { /* le gérant le verra dans la commande */ }
+        journaliser($o['commerce_id'], null, 'course-reseau-auto', ['numero' => (int) $o['numero'], 'fois' => (int) ($o['offre_n'] ?? 0) + 1]);
+        $dernier = (int) ($o['offre_n'] ?? 0) + 1 >= PROPOSITIONS_RESEAU_MAX;
+        $texte = $relance
+            ? 'Aucun livreur Kaislo n’a pris la commande n° ' . $o['numero'] . ' : elle est reproposée' . ($dernier ? ' (dernière fois : pensez à appeler un livreur).' : '.')
+            : 'Aucun de vos livreurs n’a pris la commande n° ' . $o['numero'] . ' : elle est proposée aux livreurs Kaislo.';
+        try { envoyerPush($o['commerce_id'], 'commande', 'Réseau Kaislo', $texte, '/app/'); } catch (Throwable) { /* le gérant le verra dans la commande */ }
     }
     return $n;
 }
