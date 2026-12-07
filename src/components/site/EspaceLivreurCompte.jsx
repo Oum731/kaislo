@@ -46,7 +46,8 @@ export default function EspaceLivreurCompte() {
     charger(jeton);
     activerPushNatif(jeton, '/livreur/push-natif'); // alertes natives « nouvelle course » (application Android)
     const t = setInterval(() => { if (document.visibilityState === 'visible') charger(); }, 8000);
-    return () => clearInterval(t);
+    window.addEventListener('kaislo:rafraichir', charger);
+    return () => { clearInterval(t); window.removeEventListener('kaislo:rafraichir', charger); };
   }, [charger]);
 
   const agir = async (promesse) => {

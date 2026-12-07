@@ -187,6 +187,14 @@ function jetonRecu(): ?string
 }
 
 // Utilisateur connecté (sinon erreur 401). Prolonge la validité du jeton à chaque utilisation.
+/** Session glissante : chaque utilisation repousse l'expiration (écrite seulement quand il reste moins de la moitié du temps, pour ne pas écrire à chaque requête). */
+function prolongerJeton(string $table, string $empreinte, string $expireActuelle, int $secondes): void
+{
+    if (!in_array($table, ['jetons_commerciaux', 'jetons_livreurs', 'jetons_client'], true)) return;
+    if (strtotime($expireActuelle) - time() > $secondes / 2) return;
+    requete("UPDATE $table SET expire_le = ? WHERE jeton_hash = ?", [maintenant($secondes), $empreinte]);
+}
+
 function utilisateurConnecte(): array
 {
     $jeton = jetonRecu();

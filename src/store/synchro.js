@@ -10,7 +10,7 @@ import { avecStocks } from '@/lib/donnees/stock.js';
 import { enregistrerCommerce } from '@/lib/donnees/stockage.js';
 import { estServeur, noterPhotos, chargerFile, tailleFile, preparerEnvoi, retirerDeLaFile, appliquerElements, fusionServeur } from '@/lib/donnees/synchro.js';
 
-const INTERVALLE_MS = 30000;
+const INTERVALLE_MS = 10000; // le gérant voit les commandes et les changements des autres appareils en moins de dix secondes
 const INTERVALLE_POSTE_MS = 5000; // appareil poste relié à l'imprimante : les tickets des vendeurs sortent vite
 let derniereSynchro = 0;
 const DELAI_APRES_MODIF_MS = 1500;
@@ -41,6 +41,7 @@ export const trancheSynchro = (set, get) => ({
       if (Date.now() - derniereSynchro >= (poste ? INTERVALLE_POSTE_MS : INTERVALLE_MS)) get().synchroniser();
     }, INTERVALLE_POSTE_MS);
     window.addEventListener('online', get().synchroniser);
+    window.addEventListener('kaislo:rafraichir', get().synchroniser);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') get().synchroniser(); });
     set({ synchro: { ...get().synchro, enAttente: tailleFile(get().d.commerce.id) } });
     // Une fois par commerce et par appareil : renvoyer les photos gardées ici (le serveur a pu être remis à zéro et les avoir perdues)
@@ -56,7 +57,7 @@ export const trancheSynchro = (set, get) => ({
   arreterSynchro() {
     clearInterval(minuterie);
     minuterie = null;
-    if (typeof window !== 'undefined') window.removeEventListener('online', get().synchroniser);
+    if (typeof window !== 'undefined') { window.removeEventListener('online', get().synchroniser); window.removeEventListener('kaislo:rafraichir', get().synchroniser); }
   },
 
   // Après une modification : synchronisation groupée un instant plus tard

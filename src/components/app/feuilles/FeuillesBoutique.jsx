@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { useKaislo } from '@/store/kaislo';
 import { Feuille, Icone, ChampTelephone, ImageStockee, ZoneMessage, ChampMotDePasse } from '@/components/ui';
 import { appelApi } from '@/lib/api';
+import { useEnDirect } from '@/lib/rafraichir';
 import { grosDisponible } from '@/lib/donnees/gros';
 import { tr } from '@/lib/i18n';
 import { TYPES_RESTAURATION } from '@/lib/donnees/restauration';
@@ -31,6 +32,7 @@ function CodesPromo() {
   const jeton = s.jetonServeur();
   const charger = () => appelApi('GET', '/coupons', null, jeton).then((r) => setListe(r.coupons)).catch(() => setListe([]));
   useEffect(() => { charger(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEnDirect(() => { if (!demo) charger(); }, 8000); // nouvelles commandes, livreur trouvé, position : sans recharger
   const creer = async () => {
     try {
       await appelApi('POST', '/coupons', { code: f.code, type: f.type, valeur: Number(String(f.valeur).replace(',', '.')) || 0, minimum: Number(String(f.minimum).replace(',', '.')) || 0, expire: f.expire, max: f.max === '' ? null : Number(f.max) }, jeton);

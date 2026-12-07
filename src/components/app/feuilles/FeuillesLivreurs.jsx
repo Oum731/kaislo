@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react';
 import { useKaislo } from '@/store/kaislo';
 import { appelApi } from '@/lib/api';
+import { useEnDirect } from '@/lib/rafraichir';
 import { Feuille, Icone, Segment, ChampTelephone, ChampMotDePasse } from '@/components/ui';
 import { erreurMotDePasse } from '@/lib/mot-de-passe';
 import { tr } from '@/lib/i18n';
@@ -21,7 +22,9 @@ export function FeuilleMesLivreurs() {
   const [erreur, setErreur] = useState('');
   const [occupe, setOccupe] = useState(false);
   const charger = () => appelApi('GET', '/livreurs', null, jeton).then((r) => { setLivreurs(r.livreurs); setDispatch(r.dispatch || 'tous'); setReseau((a) => (a.modifie ? { ...a, possible: !!r.reseauPossible } : { possible: !!r.reseauPossible, prix: r.reseauPrix ? String(r.reseauPrix) : '', delai: String(r.reseauDelai || 5) })); }).catch((e) => setErreur(e.horsLigne ? tr('Pas de connexion internet : réessayez quand le réseau est revenu.') : e.message));
-  useEffect(() => { charger(); const t = setInterval(charger, 15000); return () => clearInterval(t); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { charger(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEnDirect(charger, 8000);
+  useEffect(() => undefined, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const agir = async (promesse) => {
     setErreur(''); setOccupe(true);
