@@ -2672,6 +2672,8 @@ export const EN = {
   "Code de livraison": "Delivery code",
   "Livraison terminée": "Delivery completed",
   "Position du livreur": "Courier’s position",
+  "Livraison en cours": "Delivery in progress",
+  "Kaislo partage votre position avec le client jusqu’à la livraison.": "Kaislo shares your location with the customer until delivery.",
   "Mise à jour obligatoire": "Update required",
   "Une nouvelle version de l’application Kaislo est disponible. Installez-la pour continuer : vos données ne sont pas perdues.": "A new version of the Kaislo app is available. Install it to continue: your data is safe.",
   "Version installée {0} · nouvelle version {1}": "Installed version {0} · new version {1}",

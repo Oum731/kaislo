@@ -8,6 +8,7 @@
 // Connexion : pays + numéro de téléphone + mot de passe (choisi à l'inscription ; les anciens comptes gardent leur code à 6 chiffres).
 // ------------------------------------------------------------
 import { quartiersExemples } from '@/lib/donnees/liste-pays';
+import { trouverPays } from '@/lib/pays-visiteur';
 import { useCallback, useEffect, useState } from 'react';
 import Chargement from '@/components/Chargement';
 import Marque from '@/components/Marque';
@@ -83,9 +84,19 @@ function ConnexionCommercial({ surConnexion }) {
   );
 }
 
+// Pays du commercial : détecté tout seul (appareil, puis adresse IP), tant qu'il n'a rien saisi ; il peut le changer dans la liste
+function usePaysDetecte(setF) {
+  useEffect(() => {
+    let actif = true;
+    trouverPays((p) => { if (actif && p && p !== 'XX') setF((x) => (x.telephone === '' ? { ...x, pays: p } : x)); });
+    return () => { actif = false; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 // Inscription d'un commercial : demande « en attente », l'équipe Kaislo la valide ; le code parrain est créé automatiquement
 function FormulaireInscription() {
   const [f, setF] = useState({ pays: 'CI', nom: '', telephone: '', ville: '', quartier: '', email: '', pin: '', pin2: '', accepte: false });
+  usePaysDetecte(setF);
   const [erreur, setErreur] = useState('');
   const [enCours, setEnCours] = useState(false);
   const [envoye, setEnvoye] = useState(null);
@@ -146,6 +157,7 @@ function FormulaireInscription() {
 
 function FormulaireConnexion({ surConnexion }) {
   const [f, setF] = useState({ pays: 'CI', telephone: '', pin: '' });
+  usePaysDetecte(setF);
   const [erreur, setErreur] = useState('');
   const [enCours, setEnCours] = useState(false);
   const valider = async (e) => {
