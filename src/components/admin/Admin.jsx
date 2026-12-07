@@ -725,7 +725,7 @@ function VueCatalogue({ ctx }) {
     <>
       <EnTeteAdmin surTitre="Saisies libres des commerçants" titre="Catalogue" />
       <div className="contenu pile" style={{ maxWidth: 760 }}>
-        <p className="petit muet">Quand un commerçant choisit « Autre commerce », une ville absente de la liste ou « Autre pays », il écrit lui-même. Une même saisie par {donnees?.seuil ?? 3} commerces différents entre toute seule dans la liste (types et villes). Les pays ne s’ajoutent jamais seuls : il faut leur devise, leurs numéros et leurs moyens de paiement (fichier api/lib/pays.json).</p>
+        <p className="petit muet">Quand un commerçant choisit « Autre commerce », une ville absente de la liste ou « Autre pays », il écrit lui-même. Une même saisie par {donnees?.seuil ?? 3} commerces différents entre toute seule dans la liste (types, villes et pays). Un pays validé est proposé sous « Autre pays » ; il garde les règles de « Autre pays » (tarifs en dollars) tant qu’il n’est pas ajouté avec sa devise, ses numéros et ses moyens de paiement (fichier api/lib/pays.json).</p>
         {message && <p className="alerte">{message}</p>}
         {!donnees ? <p className="muet petit">Chargement…</p> : !donnees.suggestions.length ? <p className="muet petit">Aucune saisie pour le moment.</p> : ['type', 'ville', 'pays'].map((g) => {
           const l = donnees.suggestions.filter((s) => s.genre === g);
@@ -741,8 +741,8 @@ function VueCatalogue({ ctx }) {
                   {ctx.estAdmin && (
                     <div className="ligne" style={{ flexWrap: 'wrap', gap: 8 }}>
                       <input className="saisie" style={{ flex: 1, minWidth: 160 }} value={edition[s.id] ?? s.libelle} onChange={(e) => setEdition({ ...edition, [s.id]: e.target.value })} aria-label="Libellé" />
-                      {g !== 'pays' && s.statut !== 'valide' && <button className="btn petit" onClick={() => agir(s, 'valider')}>Ajouter à la liste</button>}
-                      {g !== 'pays' && s.statut === 'valide' && edition[s.id] !== undefined && edition[s.id] !== s.libelle && <button className="btn petit" onClick={() => agir(s, 'valider')}>Corriger</button>}
+                      {s.statut !== 'valide' && <button className="btn petit" onClick={() => agir(s, 'valider')}>Ajouter à la liste</button>}
+                      {s.statut === 'valide' && edition[s.id] !== undefined && edition[s.id] !== s.libelle && <button className="btn petit" onClick={() => agir(s, 'valider')}>Corriger</button>}
                       {s.statut !== 'refuse' && <button className="btn secondaire petit" onClick={() => agir(s, 'refuser')}>Refuser</button>}
                       {s.statut === 'refuse' && <button className="btn secondaire petit" onClick={() => agir(s, 'attente')}>Remettre en attente</button>}
                     </div>

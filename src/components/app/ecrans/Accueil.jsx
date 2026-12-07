@@ -14,6 +14,7 @@ import { Icone, Segment } from '@/components/ui';
 import { EnTete } from '../EnTete';
 import InvitationAvis from '../InvitationAvis';
 import ResumeDuJour from '../ResumeDuJour';
+import CarteDueKaislo from '../CarteDueKaislo';
 import { BandeauFacture } from '../feuilles/FeuilleFactures';
 import { etatAbonnement } from '@/lib/donnees/abonnement';
 import { estServeur } from '@/lib/donnees/synchro';
@@ -84,6 +85,7 @@ export default function Accueil() {
               {peutArticles && <button onClick={() => s.ouvrir('produit')}><Icone nom="produits" />{tr('Article')}</button>}
             </div>
 
+            {gerant && <CarteDueKaislo />}
             {gerant && <ResumeDuJour />}
 
             {gerant && (

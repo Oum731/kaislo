@@ -46,10 +46,10 @@ before(async () => {
   });
   assert.equal(ins.ok, true, JSON.stringify(ins));
   gerant = ins.jeton;
-  const cree = await api('POST', '/utilisateurs', { nom: 'Awa', telephone: '0712345613', pin: '5678', actif: true }, gerant);
+  const cree = await api('POST', '/utilisateurs', { nom: 'Awa', telephone: '0712345613', motDePasse: 'Vendeur5678x', actif: true }, gerant);
   assert.equal(cree.ok, true, JSON.stringify(cree));
   idVendeur = cree.id;
-  const conn = await api('POST', '/connexion', { telephone: '0712345613', pays: 'CI', pin: '5678' });
+  const conn = await api('POST', '/connexion', { telephone: '0712345613', pays: 'CI', motDePasse: 'Vendeur5678x' });
   assert.equal(conn.ok, true, JSON.stringify(conn));
   vendeur = conn.jeton;
 });

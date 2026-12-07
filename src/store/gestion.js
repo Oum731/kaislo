@@ -285,9 +285,8 @@ export const trancheGestion = (set, get) => ({
       const numero = normaliserTelephone(telephone, d.commerce.pays);
       if (!numero.ok) return numero.erreur;
       // Modification d'un vendeur : PIN vide = inchangé
-      if (b.role === 'gerant') { const faible = pin ? erreurMotDePasse(pin) : null; if (faible) return tr(faible); }
-      else if ((!b.id || pin) && !/^\d{4}$/.test(pin)) return tr('Le code PIN doit contenir 4 chiffres');
-      return get().equipeServeur({ id: b.id || undefined, nom, telephone: numero.affichage, ...(b.role === 'gerant' ? { motDePasse: pin || undefined } : { pin: pin || undefined }), actif: b.actif !== false, peutGererProduits: !!b.peutGererProduits, peutFaireRemises: !!b.peutFaireRemises, posteId }, tr('Vendeur enregistré'));
+      if (!b.id || pin) { const faible = erreurMotDePasse(pin); if (faible) return tr(faible); } // vide = inchangé (modification)
+      return get().equipeServeur({ id: b.id || undefined, nom, telephone: numero.affichage, motDePasse: pin || undefined, actif: b.actif !== false, peutGererProduits: !!b.peutGererProduits, peutFaireRemises: !!b.peutFaireRemises, posteId }, tr('Vendeur enregistré'));
     }
     // Le numéro de téléphone sert d'identifiant de connexion : unique dans tout Kaislo
     if (!cleTelephone(telephone)) return tr('Indiquez le numéro de téléphone : il sert à se connecter');

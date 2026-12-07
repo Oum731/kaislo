@@ -63,9 +63,9 @@ test('le gérant active : abonnement actif tout de suite pour 5 jours, marqué p
 
 test('un vendeur ne peut pas activer', async () => {
   assert.equal((await api('POST', '/abonnement/activer', {})).statut, 401);
-  const v = await api('POST', '/utilisateurs', { nom: 'Vendeur', telephone: '0712347003', pin: '4321', posteId: 'principal' }, awa.jeton);
+  const v = await api('POST', '/utilisateurs', { nom: 'Vendeur', telephone: '0712347003', motDePasse: 'Vendeur4321x', posteId: 'principal' }, awa.jeton);
   assert.equal(v.statut, 200, JSON.stringify(v));
-  const co = await api('POST', '/connexion', { telephone: '0712347003', pays: 'CI', pin: '4321', appareil: 'Test' });
+  const co = await api('POST', '/connexion', { telephone: '0712347003', pays: 'CI', motDePasse: 'Vendeur4321x', appareil: 'Test' });
   assert.equal((await api('POST', '/abonnement/activer', {}, co.jeton)).statut, 403);
 });
 
@@ -92,7 +92,7 @@ test('délai passé sans paiement : plus de nouveau vendeur, plus de validation 
   // Boutique fermée tout de suite
   assert.equal((await api('GET', '/public/boutique?b=chez-awa-act')).statut, 404);
   // Nouveau vendeur refusé, modification d'un vendeur existant permise
-  const nv = await api('POST', '/utilisateurs', { nom: 'Autre', telephone: '0712347005', pin: '5678', posteId: 'principal' }, awa.jeton);
+  const nv = await api('POST', '/utilisateurs', { nom: 'Autre', telephone: '0712347005', motDePasse: 'Vendeur5678x', posteId: 'principal' }, awa.jeton);
   assert.equal(nv.statut, 403, JSON.stringify(nv));
   // La caisse (synchronisation) reste ouverte pendant le délai de grâce
   const sync = await api('POST', '/donnees', { elements: [el('categories', 'c2', { id: 'c2', nom: 'Autres' })] }, awa.jeton);
@@ -112,7 +112,7 @@ test('seconde activation refusée tant qu’aucun paiement n’a eu lieu ; un pa
   const jours = (new Date(fiche.commerce.abonnement.periodeFin) - Date.now()) / 86400000;
   assert.ok(jours > 29 && jours < 31.1, String(jours));
   // Nouveau vendeur de nouveau possible
-  assert.equal((await api('POST', '/utilisateurs', { nom: 'Autre', telephone: '0712347005', pin: '5678', posteId: 'principal' }, awa.jeton)).statut, 200);
+  assert.equal((await api('POST', '/utilisateurs', { nom: 'Autre', telephone: '0712347005', motDePasse: 'Vendeur5678x', posteId: 'principal' }, awa.jeton)).statut, 200);
   // Déjà payé et actif : rien à activer
   assert.equal((await api('POST', '/abonnement/activer', {}, awa.jeton)).statut, 409);
 });

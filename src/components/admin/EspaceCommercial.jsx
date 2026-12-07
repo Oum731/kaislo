@@ -217,6 +217,21 @@ function Tableau({ infos, sortir, actualiser }) {
           </div>
         </div>
 
+        {(() => { // ce que Kaislo doit au commercial : à recevoir maintenant + en attente de validation (par devise)
+          const dus = {};
+          for (const t of [c.totaux.a_payer, c.totaux.attente]) for (const [dev, m] of Object.entries(t || {})) dus[dev] = (dus[dev] || 0) + m;
+          return (
+            <div className="carte pile" style={{ marginTop: 14 }}>
+              <div className="ligne espace" style={{ flexWrap: 'wrap', gap: 8 }}>
+                <h3>Kaislo vous doit</h3>
+                <b className="vert-texte" style={{ fontSize: '1.3rem' }}>{totalDevises(dus)}</b>
+              </div>
+              <p className="petit">dont <b>{totalDevises(c.totaux.a_payer)}</b> payable au prochain versement, et <b>{totalDevises(c.totaux.attente)}</b> en attente (validation du client, ou règlement du mois par le restaurant). Déjà reçu : {totalDevises(c.totaux.payee)}.</p>
+              <p className="tres-petit muet">Restaurants à la commission : votre part est calculée chaque mois terminé sur ce que Kaislo a gagné sur leurs commandes, et devient payable quand le restaurant a réglé son mois.</p>
+            </div>
+          );
+        })()}
+
         <div className="kpis" style={{ marginTop: 14 }}>
           <div className="carte kpi"><p className="petit muet">Clients</p><p className="kpi-valeur">{clients.length}</p><p className="sous">{enEssai} en essai · {abonnes} abonné(s)</p></div>
           <div className="carte kpi"><p className="petit muet">Validés</p><p className="kpi-valeur vert-texte">{c.clientsValides}</p><p className="sous">{programme.moisValidation} mois payés et utilisés</p></div>
