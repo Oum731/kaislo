@@ -6,6 +6,7 @@
 // La page ne montre que cette commande : jamais les ventes, le stock ni les autres commandes du commerce.
 // ------------------------------------------------------------
 import { useEffect, useState } from 'react';
+import { enAppNative } from '@/lib/espace';
 import { appelApi } from '@/lib/api';
 import { formatPrix } from '@/lib/utils/format';
 import { tr, choisirLangue, chargerLangue, langueDuSite, langueDuNavigateur } from '@/lib/i18n';
@@ -33,12 +34,27 @@ export default function Course() {
   // Lot L3 : tant que la course est en route, la position du téléphone est envoyée toutes les dix secondes (pour la carte du client), puis arrêtée
   const [partage, setPartage] = useState('');
   useEffect(() => {
-    if (!course?.carte || course.statut !== 'en_route' || !navigator.geolocation) return undefined;
+    if (!course?.carte || course.statut !== 'en_route') return undefined;
     let arret = false;
-    const envoyer = (p) => appelApi('POST', '/public/course/position', { cle, lat: p.coords.latitude, lng: p.coords.longitude, precision: Math.round(p.coords.accuracy || 0) })
+    let arreter = () => {};
+    const envoyer = (lat, lng, precision) => appelApi('POST', '/public/course/position', { cle, lat, lng, precision: Math.round(precision || 0) })
       .then(() => !arret && setPartage('oui')).catch(() => {});
-    const id = navigator.geolocation.watchPosition(envoyer, () => !arret && setPartage('refuse'), { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
-    return () => { arret = true; navigator.geolocation.clearWatch(id); };
+    const navigateur = () => {
+      if (!navigator.geolocation) return;
+      const id = navigator.geolocation.watchPosition((p) => envoyer(p.coords.latitude, p.coords.longitude, p.coords.accuracy), () => !arret && setPartage('refuse'), { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
+      arreter = () => navigator.geolocation.clearWatch(id);
+    };
+    // Application Android : la position continue même écran éteint ou application en arrière-plan (service de premier plan, notification visible).
+    // Si cette version de l'application n'a pas le module (ancienne APK), on retombe sur la position du navigateur.
+    if (enAppNative()) {
+      import('@capacitor/core').then(async ({ registerPlugin }) => {
+        const BG = registerPlugin('BackgroundGeolocation');
+        const id = await BG.addWatcher({ backgroundTitle: tr('Livraison en cours'), backgroundMessage: tr('Kaislo partage votre position avec le client jusqu’à la livraison.'), requestPermissions: true, stale: false, distanceFilter: 15 },
+          (l, e) => { if (e) { if (!arret) setPartage('refuse'); return; } if (l) envoyer(l.latitude, l.longitude, l.accuracy); });
+        if (arret) BG.removeWatcher({ id }); else arreter = () => BG.removeWatcher({ id });
+      }).catch(() => { if (!arret) navigateur(); });
+    } else navigateur();
+    return () => { arret = true; arreter(); };
   }, [course?.carte, course?.statut, cle]);
 
   const agir = async (action) => {

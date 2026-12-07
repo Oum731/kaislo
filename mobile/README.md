@@ -2,6 +2,7 @@
 
 Vraie application Android (APK) : une coque **Capacitor** qui affiche `https://kaislo.com/app/` et ajoute ce qu'un site ne sait pas faire :
 
+- **Position du livreur en arrière-plan** (plugin `@capacitor-community/background-geolocation`, service de premier plan avec notification « Livraison en cours ») : la position continue écran éteint pendant une course ; code dans `src/components/site/Course.jsx` (retombe sur la position du navigateur si l'APK n'a pas le module) ;
 - **Bluetooth natif** pour l'imprimante de tickets (plugin `@capacitor-community/bluetooth-le`, code dans `src/lib/impression/bluetooth-natif.js`) ;
 - icône, écran de démarrage, plein écran, comme une application installée ;
 - **mises à jour automatiques** : le contenu vient toujours de kaislo.com, donc chaque déploiement du site arrive tout de suite, sans réinstaller l'APK.
@@ -29,7 +30,7 @@ cd mobile && npm ci && npx cap sync android && npx cap open android
 ## Réglages
 
 - `capacitor.config.json` : adresse affichée (`server.url`), domaines autorisés, textes de la fenêtre Bluetooth.
-- `android/app/src/main/AndroidManifest.xml` : permissions Bluetooth.
+- `android/app/src/main/AndroidManifest.xml` : permissions Bluetooth et position (la position de premier plan et d'arrière-plan sert à la course du livreur).
 - Publier sur Google Play plus tard : même projet, `./gradlew bundleRelease`, puis ajouter l'empreinte de la clé Google dans `public/.well-known/assetlinks.json` n'est plus nécessaire (ce n'est plus une TWA).
 
 ## À tester sur un vrai téléphone

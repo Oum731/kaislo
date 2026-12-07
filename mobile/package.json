@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "description": "Application Android native de Kaislo (coque Capacitor avec Bluetooth natif). Voir README.md.",
   "dependencies": {
+    "@capacitor-community/background-geolocation": "^1.3.2",
     "@capacitor-community/bluetooth-le": "^7.1.1",
     "@capacitor/android": "^7.4.0",
     "@capacitor/app": "^7.1.2",
