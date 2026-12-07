@@ -264,13 +264,14 @@ function versCommandeLigne(array $c): array
         'evaluation' => evaluationDeCommande($c['id']),
         'offre' => !empty($c['offre_le']) && empty($c['livreur_id']) ? ['prix' => (float) $c['offre_prix'], 'expireLe' => date('c', strtotime((string) $c['offre_le']) + OFFRE_DUREE_SECONDES)] : null,
         'lienCourse' => !empty($c['course_cle']) ? lienCourse((string) $c['course_cle']) : null,
-        'position' => $c['statut'] === 'en_route' && optionLivraison('carte') ? positionCourse($c['id']) : null,
+        'position' => suiviPosition($c),
     ];
 }
 
 function routeCommandesEnLigneLire(): never
 {
     $u = utilisateurConnecte();
+    escaladerVersReseau();
     $liste = requete('SELECT * FROM commandes_en_ligne WHERE commerce_id = ? ORDER BY cree_le DESC LIMIT ' . COMMANDES_AFFICHEES, [$u['commerce_id']])->fetchAll();
     $nouvelles = (int) requete("SELECT COUNT(*) AS n FROM commandes_en_ligne WHERE commerce_id = ? AND statut = 'nouvelle'", [$u['commerce_id']])->fetch()['n'];
     repondre(['ok' => true, 'commandes' => array_map('versCommandeLigne', $liste), 'nouvelles' => $nouvelles]);
@@ -650,6 +651,7 @@ function routeCommandeSuivi(): never
     $cle = (string) ($_GET['cle'] ?? '');
     $cleIp = 'suivi-commande:' . adresseIp();
     verifierBlocage($cleIp);
+    escaladerVersReseau();
     $l = preg_match('/^[a-f0-9]{20}$/', $cle) ? requete('SELECT * FROM commandes_en_ligne WHERE suivi_cle = ?', [$cle])->fetch() : false;
     if (!$l) { noterEchec($cleIp, 60); throw new ErreurApi('Commande introuvable', 404); }
     $c = requete('SELECT nom FROM commerces WHERE id = ?', [$l['commerce_id']])->fetch();
@@ -662,7 +664,7 @@ function routeCommandeSuivi(): never
         // Livreur et code de remise : le client donne ce code au livreur à la livraison
         'livreur' => !empty($l['livreur_nom']) ? mb_substr(nomPropre(explode(' ', (string) $l['livreur_nom'])[0]), 0, 30) : null,
         'code' => $l['statut'] === 'en_route' && !empty($l['code_livraison']) ? (string) $l['code_livraison'] : null,
-        'position' => $l['statut'] === 'en_route' && optionLivraison('carte') ? positionCourse($l['id']) : null,
+        'position' => suiviPosition($l),
         'paiement' => ($l['paiement'] ?? '') === 'en_ligne' ? ['mode' => 'en_ligne', 'statut' => $l['paiement_statut']] : ['mode' => 'livraison', 'statut' => null],
         'aLivreur' => !empty($l['livreur_id']),
         'evaluation' => evaluationDeCommande($l['id']),
