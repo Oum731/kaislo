@@ -23,6 +23,7 @@ import { FeuilleAvis } from './FeuilleAvis';
 import { FeuilleParrainage } from './FeuilleParrainage';
 import { FeuilleVirement } from './FeuilleVirement';
 import { FeuilleBoutique, FeuilleCommandesEnLigne } from './FeuillesBoutique';
+import { FeuilleMesLivreurs } from './FeuillesLivreurs';
 
 const FEUILLES = {
   rapport: FeuilleRapport,
@@ -73,6 +74,7 @@ const FEUILLES = {
   virement: FeuilleVirement,
   boutique: FeuilleBoutique,
   commandesEnLigne: FeuilleCommandesEnLigne,
+  mesLivreurs: FeuilleMesLivreurs,
 };
 
 export default function Feuilles() {

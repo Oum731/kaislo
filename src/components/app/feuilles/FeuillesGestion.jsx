@@ -26,6 +26,7 @@ import { cleTelephone } from '@/lib/donnees/modeles';
 import { estServeur } from '@/lib/donnees/synchro';
 import { appelApi } from '@/lib/api';
 import { tr, tt } from '@/lib/i18n';
+import { livraisonActive } from '@/lib/livraison';
 import { TYPES_RESTAURATION } from '@/lib/donnees/restauration';
 
 // ---------- Produit ----------
@@ -681,6 +682,8 @@ export function FeuilleAjustement({ produit }) {
 
 // ---------- Mon compte ----------
 export function FeuilleCompte() {
+  const [livraisonOuverte, setLivraisonOuverte] = useState(false); // commande et livraison dans Kaislo : « Mes livreurs » n'apparaît que quand c'est ouvert
+  useEffect(() => { livraisonActive().then(setLivraisonOuverte); }, []);
   const s = useKaislo();
   const enLigne = estServeur(s.d);
   const [biometrie, setBiometrie] = useState(false); // l'appareil a-t-il une empreinte / Face ID ?
@@ -772,6 +775,14 @@ export function FeuilleCompte() {
             {nouvellesCommandes > 0 ? <span className="badge safran">{nouvellesCommandes}</span> : <span className="petit muet">{tr('Reçues par WhatsApp')}</span>}
             <Icone nom="droite" className="muet" />
           </button>
+          {livraisonOuverte && !s.estDemoActuel() && (
+            <button className="liste-item" onClick={() => s.ouvrir('mesLivreurs')}>
+              <span className="mini-emoji teinte-vert"><Icone nom="clients" /></span>
+              <b className="grandit">{tr('Mes livreurs')}</b>
+              <span className="petit muet">{tr('Accès et alertes')}</span>
+              <Icone nom="droite" className="muet" />
+            </button>
+          )}
           <button className="liste-item" onClick={() => s.ouvrir('parrainage')}>
             <span className="mini-emoji teinte-vert"><Icone nom="clients" /></span>
             <b className="grandit">{tr('Parrainer un commerçant')}</b>

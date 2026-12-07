@@ -6,7 +6,7 @@
 import { BASE_PATH, chemin } from '@/config';
 
 const CLE = 'kaislo-espace';
-export const ADRESSES_ESPACES = { app: '/app/', admin: '/admin/', commercial: '/commercial/' };
+export const ADRESSES_ESPACES = { app: '/app/', admin: '/admin/', commercial: '/commercial/', livreur: '/livreur/' };
 
 export function memoriserEspace(espace) {
   try { if (ADRESSES_ESPACES[espace]) localStorage.setItem(CLE, espace); } catch { /* stockage bloqué */ }

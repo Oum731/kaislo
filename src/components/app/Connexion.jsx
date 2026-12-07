@@ -187,12 +187,12 @@ function ConnexionTelephone() {
           </div>
         )}
         <h1>{tr('Connexion')}</h1>
-        <p>{demo || mode === 'pin' ? tr('Entrez votre numéro de téléphone et votre code PIN.') : tr('Entrez votre numéro de téléphone et votre mot de passe.')}</p>
+        <p>{demo || mode === 'pin' ? tr('Entrez votre numéro de téléphone et votre code PIN.') : tr('Gérant, commercial ou livreur : entrez votre numéro de téléphone et votre mot de passe.')}</p>
       </div>
 
       <form className="pile" onSubmit={(e) => { e.preventDefault(); valider(); }}>
         {!demo && (
-          <Segment options={[['mdp', tr('Gérant · Commercial')], ['pin', tr('Vendeur')]]} valeur={mode}
+          <Segment options={[['mdp', tr('Mot de passe')], ['pin', tr('Vendeur · code PIN')]]} valeur={mode}
             surChanger={(m) => { setMode(m); setPin(''); setErreur(''); s.sauverPrefs({ modeConnexion: m }); }} />
         )}
         {!demo && (

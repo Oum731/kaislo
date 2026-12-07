@@ -356,7 +356,7 @@ function routeCommandesEnLigneStatut(): never
     if ($statut === 'livree') fixerCommissionCommande($c); // modèle « commission » : la commission de Kaislo est fixée à la livraison ou au retrait
     if ($statut === 'annulee' && $c['paiement_statut'] === 'paye') requete("UPDATE commandes_en_ligne SET paiement_statut = 'a_rembourser' WHERE id = ?", [$c['id']]); // payée en ligne puis annulée : à rembourser
     if (in_array($statut, ['livree', 'annulee', 'confirmee', 'prete'], true)) effacerPositionCourse($c['id']);
-    if ($statut !== $c['statut']) notifierClientCommande($c, $statut); // le client qui suit sa commande est prévenu (lot L1)
+    if ($statut !== $c['statut']) { notifierClientCommande($c, $statut); alerterLivreursCommande($c, $statut); } // le client qui suit sa commande est prévenu (lot L1) ; les livreurs aussi
     $c['statut'] = $statut;
     repondre(['ok' => true, 'commande' => versCommandeLigne($c)]);
 }
