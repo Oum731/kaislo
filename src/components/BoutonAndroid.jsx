@@ -11,13 +11,19 @@ import { tr } from '@/lib/i18n';
 const estAndroid = () => typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
 const estInstallee = () => typeof window !== 'undefined' && (!!window.Capacitor?.isNativePlatform?.() || window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true || document.referrer.startsWith('android-app://'));
 
-export function useVersionAndroid() {
-  const [v, setV] = useState(null);
+// { android, charge, v } : `android` = téléphone Android hors application ; `charge` = la réponse du serveur est arrivée ; `v` = la version publiée (ou null)
+export function useEtatAndroid() {
+  const [etat, setEtat] = useState({ android: false, charge: false, v: null });
   useEffect(() => {
-    if (!estAndroid() || estInstallee()) return;
-    appelApi('GET', '/android').then((r) => { if (r.disponible && r.url) setV(r); }).catch(() => {});
+    if (!estAndroid() || estInstallee()) { setEtat({ android: false, charge: true, v: null }); return; }
+    setEtat({ android: true, charge: false, v: null });
+    appelApi('GET', '/android').then((r) => setEtat({ android: true, charge: true, v: r.disponible && r.url ? r : null })).catch(() => setEtat({ android: true, charge: true, v: null }));
   }, []);
-  return v;
+  return etat;
+}
+
+export function useVersionAndroid() {
+  return useEtatAndroid().v;
 }
 
 // compact : un simple lien sous les boutons de la page d'accueil ; sinon une carte avec les explications
