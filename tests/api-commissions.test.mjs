@@ -36,7 +36,7 @@ async function demarrer(extra) {
 
 
 after(() => { serveurs.forEach((s) => s.kill()); fs.rmSync(dossier, { recursive: true, force: true }); });
-const ACTIF = 'LivraisonActive=oui\nModeleRestaurant=commission\nCommissionKaislo=8\nCommissionDirecte=2.5\nCommissionPlafond=MAD:3\n';
+const ACTIF = 'LivraisonActive=oui\nCompteClientObligatoire=non\nModeleRestaurant=commission\nCommissionKaislo=8\nCommissionDirecte=2.5\nCommissionPlafond=MAD:3\n';
 const mois = new Date().toISOString().slice(0, 7);
 
 async function livrerRetrait(api, jeton, plus = {}) {
@@ -103,7 +103,7 @@ test('règlement : l’équipe voit le total dû de chaque commerce, le marque r
 });
 
 test('sans le réglage, un commerce reste à l’abonnement et ne paie aucune commission ; l’équipe peut changer le modèle', async () => {
-  const { api, jeton, admin } = await demarrer('LivraisonActive=oui\n');
+  const { api, jeton, admin } = await demarrer('LivraisonActive=oui\nCompteClientObligatoire=non\n');
   await livrerRetrait(api, jeton);
   assert.equal((await api('GET', '/commissions?mois=' + mois, null, jeton)).modele, 'abonnement');
   assert.equal((await api('GET', '/commissions?mois=' + mois, null, jeton)).releve.total, 0);

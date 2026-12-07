@@ -43,7 +43,7 @@ test('livraison coupée : livreurs, attribution et courses introuvables', async 
 });
 
 test('de la commande à la remise : attribution, récupération, code du client', async () => {
-  const { api, jeton } = await demarrer('LivraisonActive=oui\n');
+  const { api, jeton } = await demarrer('LivraisonActive=oui\nCompteClientObligatoire=non\n');
   // Livreurs : nom en majuscules corrigé, numéro vrai exigé
   assert.equal((await api('POST', '/livreurs', { nom: 'Karim', telephone: '0600000000' }, jeton)).statut, 400);
   const k = await api('POST', '/livreurs', { nom: 'KARIM benali', telephone: '0672581493' }, jeton);
@@ -96,7 +96,7 @@ test('de la commande à la remise : attribution, récupération, code du client'
 });
 
 test('retrait : pas de livreur ; le code est limité à quelques essais', async () => {
-  const { api, jeton } = await demarrer('LivraisonActive=oui\n');
+  const { api, jeton } = await demarrer('LivraisonActive=oui\nCompteClientObligatoire=non\n');
   const l = (await api('POST', '/livreurs', { nom: 'Karim', telephone: '0672581493' }, jeton)).livreur;
   const r = (await commander(api, { mode: 'retrait', client: { nom: 'Sara', telephone: '0661482735' } })).commande;
   const idR = await idDe(api, jeton, r.numero);

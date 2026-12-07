@@ -33,7 +33,7 @@ test('la livraison est coupée par défaut', async () => {
 });
 
 test('LivraisonActive=oui ouvre l’interrupteur ; une autre valeur le laisse coupé', async () => {
-  const oui = await demarrer('LivraisonActive=oui\n');
+  const oui = await demarrer('LivraisonActive=oui\nCompteClientObligatoire=non\n');
   assert.equal((await (await fetch(oui + '/livraison/etat')).json()).actif, true);
   const non = await demarrer('LivraisonActive=peut-etre\n');
   assert.equal((await (await fetch(non + '/livraison/etat')).json()).actif, false);

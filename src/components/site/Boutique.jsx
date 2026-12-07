@@ -57,7 +57,6 @@ export default function Boutique({ slugFixe = '', origine = 'accueil' }) {
   const [etapeCompte, setEtapeCompte] = useState(null); // 'inscription' | 'connexion' : étape « compte » avant d'envoyer la commande
   const [codeCompte, setCodeCompte] = useState('');
   const [erreurCompte, setErreurCompte] = useState('');
-  const [sansCompte, setSansCompte] = useState(false); // le client a choisi de continuer sans compte
   const [codePromo, setCodePromo] = useState(''); // code saisi par le client
   const [promo, setPromo] = useState(null); // { code, remise } une fois vérifié par le serveur
   const [payer, setPayer] = useState('livraison'); // comment payer : à la réception, ou en ligne (lot L4, si la boutique l'accepte)
@@ -177,7 +176,7 @@ export default function Boutique({ slugFixe = '', origine = 'accueil' }) {
     const n = normaliserTelephone(form.telephone, boutique.pays);
     if (!n.ok && !demo) return setMessage(n.erreur);
     // Commande dans Kaislo sans compte : on propose d'en créer un maintenant (la commande est gardée, elle part aussitôt après)
-    if (!demo && cmd && !compte && !sansCompte) { setErreurCompte(''); setCodeCompte(''); return setEtapeCompte('inscription'); }
+    if (!demo && cmd && !compte) { setErreurCompte(''); setCodeCompte(''); return setEtapeCompte('inscription'); }
     await envoyer(compte?.jeton || null, n);
   };
 
@@ -212,8 +211,8 @@ export default function Boutique({ slugFixe = '', origine = 'accueil' }) {
       else window.location.href = lien;
       if (r.commande.paiementUrl) { window.location.href = r.commande.paiementUrl; return; } // paiement en ligne : la page du prestataire
     } catch (err) {
-      setMessage(err.horsLigne ? tr('Pas de connexion internet : réessayez dans un instant.') : err.message);
-      setEtapeCompte(null); // retour à la commande pour corriger (le panier est intact)
+      if (err.statut === 401) { setErreurCompte(err.message); setEtapeCompte('connexion'); } // session expirée ou pas de compte : on le redemande, le panier est intact
+      else { setMessage(err.horsLigne ? tr('Pas de connexion internet : réessayez dans un instant.') : err.message); setEtapeCompte(null); } // retour à la commande pour corriger
     }
     setOccupe(false);
   };
@@ -362,14 +361,14 @@ export default function Boutique({ slugFixe = '', origine = 'accueil' }) {
           {etapeCompte ? (
           <form className="vitrine-feuille" onSubmit={creerCompteEtCommander} onClick={(e) => e.stopPropagation()}>
             <h2>{etapeCompte === 'inscription' ? tr('Dernière étape : créez votre compte') : tr('Connectez-vous pour finir')}</h2>
-            <p className="petit muet">{tr('Votre commande est prête, rien n’est perdu : elle est envoyée dès que votre compte est créé. Vous suivrez vos commandes et retrouverez vos adresses.')}</p>
+            <p className="petit muet">{tr('Votre commande est prête, rien n’est perdu : elle est envoyée dès que votre compte est créé. Un compte est nécessaire pour suivre votre commande et régler un éventuel problème.')}</p>
             <p><b>{form.nom || form.telephone}</b> · {normaliserTelephone(form.telephone, boutique.pays).affichage || form.telephone}</p>
             <label className="champ"><span>{etapeCompte === 'inscription' ? tr('Choisissez un code à 6 chiffres') : tr('Votre code à 6 chiffres')}</span>
               <input className="champ-saisie" inputMode="numeric" autoComplete={etapeCompte === 'inscription' ? 'new-password' : 'current-password'} maxLength={6} value={codeCompte} onChange={(e) => setCodeCompte(e.target.value.replace(/\D/g, '').slice(0, 6))} autoFocus />
             </label>
             {erreurCompte && <p className="alerte">{erreurCompte}</p>}
             <button className="btn grand bloc" type="submit" disabled={occupe}>{occupe ? tr('Confirmation…') : etapeCompte === 'inscription' ? tr('Créer mon compte et envoyer la commande') : tr('Me connecter et envoyer la commande')}</button>
-            <button type="button" className="btn fantome bloc" disabled={occupe} onClick={() => { setSansCompte(true); setEtapeCompte(null); envoyer(null); }}>{tr('Continuer sans compte')}</button>
+            <button type="button" className="lien" disabled={occupe} onClick={() => { setErreurCompte(''); setCodeCompte(''); setEtapeCompte(etapeCompte === 'inscription' ? 'connexion' : 'inscription'); }}>{etapeCompte === 'inscription' ? tr('J’ai déjà un compte : me connecter') : tr('Pas encore de compte : en créer un')}</button>
             <button type="button" className="btn fantome bloc" disabled={occupe} onClick={() => setEtapeCompte(null)}>{tr('Retour au panier')}</button>
           </form>
           ) : (

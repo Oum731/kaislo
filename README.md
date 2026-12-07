@@ -636,6 +636,8 @@ Retrait ou livraison, frais et minimum réglés par la boutique, total calculé 
 - **Numéros** : en plus du pays et de la longueur, refus des numéros visiblement faux (deux chiffres différents au plus, cinq fois le même chiffre de suite, suite de sept chiffres croissants ou décroissants, petit groupe répété) et, pour le Maroc, le Sénégal et la Côte d'Ivoire, des débuts de numéro qui n'existent pas (`debuts` dans `api/lib/pays.json`). Les autres pays ne contrôlent pas encore le début du numéro. Numéros de clients et de fournisseurs de l'application contrôlés aussi.
 - **Villes** : liste déroulante des villes du pays (`villes` dans `pays.json`) et option « Autre ville… » avec saisie libre, partout où la ville se saisit.
 
+**Compte client obligatoire** : pour commander dans Kaislo, le client a un compte (numéro + code à 6 chiffres), créé au moment de valider avec le panier conservé ; sans compte, `POST /api/public/commande` répond 401. Désactivation : `CompteClientObligatoire=non` dans le `.env` (les commandes par lien de gros et les démos ne sont pas concernées). Vérification du numéro par code (WhatsApp/SMS) : pas encore en place.
+
 ### Livraison par le commerçant, lot L2 (base v37, derrière `LivraisonActive`)
 Livreurs (fiches), course à lien propre, code de remise donné par le client, statut « en route » : voir `docs/chantier-livraison.md`.
 

@@ -64,7 +64,7 @@ async function commerce(nom, type, ville, tel, articles, { slug, publique = true
 
 before(async () => {
   fs.writeFileSync(path.join(dossier, 'index.html'), COQUE);
-  fs.writeFileSync(fichierEnv, `DbDriver=sqlite\nDbFichier=${fichierBase}\nCleAdmin=cle-de-test-0123456789\nDefi=non\nNotificationsMode=test\nDossierSite=${dossier}\nLivraisonActive=oui\n`);
+  fs.writeFileSync(fichierEnv, `DbDriver=sqlite\nDbFichier=${fichierBase}\nCleAdmin=cle-de-test-0123456789\nDefi=non\nNotificationsMode=test\nDossierSite=${dossier}\nLivraisonActive=oui\nCompteClientObligatoire=non\n`);
   serveur = spawn('php', ['-S', `127.0.0.1:${PORT}`, 'api/index.php'], { env: { ...process.env, KAISLO_ENV_FICHIER: fichierEnv }, stdio: 'ignore' });
   for (let i = 0; i < 50; i++) { try { if ((await api('GET', '/sante')).ok) break; } catch { /* démarrage */ } await attendre(100); }
   await commerce('Chez Mama Awa', 'restaurant', 'Casablanca', '0661480011', [['p1', 'Poulet braisé', 60], ['p2', 'Attiéké <b>"maison"</b>', 25], ['p3', 'Jus', 12]], { slug: 'chez-mama-awa' });

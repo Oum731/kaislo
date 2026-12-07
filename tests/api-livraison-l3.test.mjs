@@ -41,7 +41,7 @@ async function course(api, jeton) {
 }
 
 test('sans l’option « carte », la position n’est ni reçue ni montrée', async () => {
-  const { api, jeton } = await demarrer('LivraisonActive=oui\n');
+  const { api, jeton } = await demarrer('LivraisonActive=oui\nCompteClientObligatoire=non\n');
   const { cmd, cle } = await course(api, jeton);
   await api('POST', '/public/course/statut', { cle, action: 'recupere' });
   assert.equal((await api('POST', '/public/course/position', { cle, lat: 33.57, lng: -7.59 })).statut, 404);
@@ -50,7 +50,7 @@ test('sans l’option « carte », la position n’est ni reçue ni montrée', a
 });
 
 test('la position suit la course : visible seulement en route, jamais gardée après la livraison', async () => {
-  const { api, jeton } = await demarrer('LivraisonActive=oui\nLivraisonOptions=carte\n');
+  const { api, jeton } = await demarrer('LivraisonActive=oui\nCompteClientObligatoire=non\nLivraisonOptions=carte\n');
   const { cmd, id, cle } = await course(api, jeton);
   assert.equal((await api('GET', '/public/course?cle=' + cle)).course.carte, true);
   // Avant la récupération : rien n'est enregistré
