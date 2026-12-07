@@ -73,6 +73,19 @@ test('connexion par la porte unique : le livreur reçoit un jeton de livreur, pa
   assert.equal((await api('GET', '/livreur/moi')).statut, 401);
 });
 
+test('session glissante : chaque utilisation repousse l’expiration (90 jours), une session expirée reste refusée', async () => {
+  const dans = (jours) => new Date(Date.now() + jours * 86400000).toISOString().slice(0, 19) + 'Z';
+  sql(`UPDATE jetons_livreurs SET expire_le = '${dans(10)}'`);
+  assert.equal((await api('GET', '/livreur/moi', null, a)).ok, true);
+  const apres = sql('SELECT expire_le FROM jetons_livreurs')[0].expire_le;
+  assert.ok(new Date(apres) > new Date(Date.now() + 80 * 86400000), 'expiration repoussée à ~90 jours : ' + apres);
+  sql(`UPDATE jetons_livreurs SET expire_le = '${dans(-1)}' WHERE jeton_hash IN (SELECT jeton_hash FROM jetons_livreurs LIMIT 1)`);
+  const refus = [(await api('GET', '/livreur/moi', null, a)).statut, (await api('GET', '/livreur/moi', null, b)).statut];
+  assert.ok(refus.includes(401), 'une session expirée est refusée');
+  // on rouvre les deux sessions pour la suite
+  sql(`UPDATE jetons_livreurs SET expire_le = '${dans(90)}'`);
+});
+
 test('alerte « nouvelle course » aux seuls livreurs en service, première prise gagnante', async () => {
   for (const [tok, t] of [[a, T1], [b, T2]]) assert.equal((await api('POST', '/livreur/push-natif', { jeton: t, appareil: 'Pixel' }, tok)).ok, true);
   const id = await nouvelleCommande();

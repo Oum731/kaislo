@@ -34,7 +34,7 @@
 //     POST /api/commercial/deconnexion
 // ------------------------------------------------------------
 
-const DUREE_SESSION_COMMERCIAL = 30 * 86400;
+const DUREE_SESSION_COMMERCIAL = 90 * 86400; // glissante : chaque utilisation la prolonge
 
 const PROGRAMME_DEFAUT = [
     'taux' => 25,             // % de ce que paie le client
@@ -449,6 +449,7 @@ function commercialConnecte(): array
     if (!$c || $c['expire_le'] < maintenant()) throw new ErreurApi('Session expirée : reconnectez-vous', 401);
     if (!$c['actif']) throw new ErreurApi('Compte commercial désactivé', 403);
     requete('UPDATE commerciaux SET vu_le = ? WHERE id = ?', [maintenant(), $c['id']]);
+    prolongerJeton('jetons_commerciaux', hash('sha256', $jeton), (string) $c['expire_le'], DUREE_SESSION_COMMERCIAL);
     return $c;
 }
 

@@ -3,6 +3,7 @@
 // Le téléphone reçoit un jeton Firebase ; on le donne au serveur (api/lib/push-natif.php), qui envoie ensuite une vraie notification Android
 // (son, vibration, application fermée) à chaque nouvelle commande, message ou changement de statut. Sans effet dans un navigateur.
 // ------------------------------------------------------------
+import { demanderRafraichissement } from '@/lib/rafraichir';
 import { appelApi } from '@/lib/api';
 import { enAppNative } from '@/lib/espace';
 
@@ -36,6 +37,8 @@ export async function activerPushNatif(jetonConnexion, route = '/push/natif/enre
       ecouteursPoses = true;
       await PushNotifications.addListener('registration', (t) => { jetonFirebase = t.value; donnerAuServeur(); });
       await PushNotifications.addListener('registrationError', () => { /* Firebase non configuré dans cette version de l'application */ });
+      // Notification reçue application ouverte : les écrans se rechargent tout de suite
+      await PushNotifications.addListener('pushNotificationReceived', () => demanderRafraichissement());
       // Toucher la notification ouvre l'écran concerné
       await PushNotifications.addListener('pushNotificationActionPerformed', (a) => {
         const url = a?.notification?.data?.url;

@@ -12,6 +12,7 @@ import { ADRESSES_ESPACES, enAppNative, espaceMemorise, quitterLeSite } from '@/
 import { tr } from '@/lib/i18n';
 import { useCompteClient } from '@/lib/compte-client';
 import { activerPushNatif } from '@/lib/push-natif';
+import { demanderRafraichissement } from '@/lib/rafraichir';
 
 export default function InitNatif() {
   const chemin = usePathname() || '';
@@ -28,7 +29,10 @@ export default function InitNatif() {
     import('@capacitor/app').then(({ App }) => App.addListener('backButton', ({ canGoBack }) => {
       if (canGoBack) window.history.back(); else App.exitApp();
     }).then((h) => { if (annule) h.remove(); else ecouteur = h; })).catch(() => {});
-    return () => { annule = true; ecouteur?.remove(); };
+    let ecouteurEtat = null;
+    import('@capacitor/app').then(({ App }) => App.addListener('appStateChange', ({ isActive }) => { if (isActive) demanderRafraichissement(); }))
+      .then((h) => { if (annule) h.remove(); else ecouteurEtat = h; }).catch(() => {});
+    return () => { annule = true; ecouteur?.remove(); ecouteurEtat?.remove(); };
   }, []);
   const dansEspace = /^\/(app|admin|commercial)(\/|$)/.test(chemin);
   if (!natif || dansEspace) return null;

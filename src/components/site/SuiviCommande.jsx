@@ -70,9 +70,10 @@ export default function SuiviCommande({ cle, surFermer }) {
       .then((r) => { if (actif) { setC(r.commande); setClePublique(r.clePublique || null); setErreur(''); } })
       .catch((e) => { if (actif) setErreur(e.statut === 404 ? tr('Cette commande est introuvable.') : e.horsLigne ? tr('Pas de connexion internet : le statut se mettra à jour dès que le réseau revient.') : e.message); });
     charger();
-    const t = setInterval(charger, 20000);
+    const t = setInterval(() => { if (document.visibilityState === 'visible') charger(); }, 8000);
+    window.addEventListener('kaislo:rafraichir', charger);
     etatPush().then((e) => { if (actif) setPush(e); });
-    return () => { actif = false; clearInterval(t); };
+    return () => { actif = false; clearInterval(t); window.removeEventListener('kaislo:rafraichir', charger); };
   }, [cle]);
 
   const payerMaintenant = async () => {

@@ -24,6 +24,7 @@ import { liensMenu } from '../Coque';
 import { biometrieDisponible, nomBiometrie } from '@/lib/biometrie';
 import { cleTelephone } from '@/lib/donnees/modeles';
 import { estServeur } from '@/lib/donnees/synchro';
+import { useEnDirect } from '@/lib/rafraichir';
 import { appelApi } from '@/lib/api';
 import { tr, tt } from '@/lib/i18n';
 import { livraisonActive } from '@/lib/livraison';
@@ -698,6 +699,7 @@ export function FeuilleCompte() {
     if (!enLigne || !s.estGerant()) return;
     appelApi('GET', '/commandes-en-ligne', null, s.jetonServeur()).then((r) => setNouvellesCommandes(r.nouvelles || 0)).catch(() => {});
   }, [enLigne]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEnDirect(() => { if (enLigne && s.estGerant() && !s.estDemoActuel()) appelApi('GET', '/commandes-en-ligne', null, s.jetonServeur()).then((r) => setNouvellesCommandes(r.nouvelles || 0)).catch(() => {}); }, 15000);
   const empreinteActive = !!s.prefs.biometrie?.[cleTelephone(s.utilisateur.telephone)];
   const confirmerDeconnexion = () =>
     confirm(tr('Déconnecter cet appareil de « {0} » ?{1}', [s.d.commerce.nom, enLigne
