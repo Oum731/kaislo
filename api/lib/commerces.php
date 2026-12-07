@@ -158,6 +158,7 @@ function routeAjouterCommerce(): never
     $pays = strtoupper((string) ($c['pays'] ?? $actuel['pays']));
     if (!isset(PAYS[$pays])) throw new ErreurApi('Pays non pris en charge');
     $avisRestaurationLe = controlerRestauration($pays, $type, $e); // pays aux règles particulières pour les restaurants : confirmation obligatoire
+    [$typePrecis, $paysPrecis] = saisiesLibresDuFormulaire($c, $type, $pays); // « Autre commerce » : le gérant écrit son type
     $ville = texte($c, 'ville', 'la ville', true, 120, 'lieu');
     controlerVillePays($ville, $pays);
     $quartier = texte($c, 'quartier', 'le quartier', true, 120, 'lieu');
@@ -195,6 +196,8 @@ function routeAjouterCommerce(): never
     }
     $u = requete('SELECT * FROM utilisateurs WHERE id = ?', [$idUtilisateur])->fetch();
     $jeton = creerJeton($u, (string) ($e['appareil'] ?? ''));
+    if ($typePrecis || $paysPrecis) requete('UPDATE commerces SET type_precis = ?, pays_precis = ? WHERE id = ?', [$typePrecis, $paysPrecis, $idCommerce]);
+    enregistrerSaisiesLibres($idCommerce, $type, $typePrecis, $pays, $paysPrecis, $ville);
     $ligne = requete('SELECT * FROM commerces WHERE id = ?', [$idCommerce])->fetch();
     alerterEquipe('inscription', 'Nouveau commerce : ' . $nom, "$type · $ville ($pays) · commerce de plus d'un gérant existant",
         'Kaislo — nouveau commerce : ' . $nom,

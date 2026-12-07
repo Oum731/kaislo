@@ -355,4 +355,6 @@ export const AR = {
   "Un chiffre": "رقم واحد",
   "Identique au mot de passe": "مطابق لكلمة المرور",
   "Gérant · Commercial": "المسير · المندوب",
+  "Votre type de commerce": "نوع نشاطك التجاري",
+  "Nom de votre pays": "اسم بلدك",
 };

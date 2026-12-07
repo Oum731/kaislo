@@ -11,6 +11,7 @@ import { DONNEES_PAYS } from '@/lib/donnees/liste-pays';
 import { nomPropreSiUniforme } from '@/lib/donnees/saisie';
 import { messageVillePays } from '@/lib/ville-pays';
 import { criteresMotDePasse } from '@/lib/mot-de-passe';
+import { useCatalogueAjoute } from '@/lib/catalogue-client';
 
 // Dessins des icônes (style "Lucide", trait de 2 px)
 const DESSINS = {
@@ -338,7 +339,9 @@ export function ChampTelephone({ libelle, valeur, surChanger, pays, aide, autoFo
 
 // Ville : liste déroulante des villes du pays, et saisie libre quand la ville n'y est pas (majuscules corrigées à la sortie du champ)
 export function ChampVille({ libelle, valeur, surChanger, pays, placeholder }) {
-  const villes = DONNEES_PAYS.find((p) => p.id === pays)?.villes || [];
+  const ajoutees = useCatalogueAjoute(pays).villes; // villes saisies par d'autres commerçants, devenues des choix
+  const predefinies = DONNEES_PAYS.find((p) => p.id === pays)?.villes || [];
+  const villes = predefinies.length ? [...predefinies, ...ajoutees.filter((x) => !predefinies.includes(x))] : predefinies;
   const incoherence = messageVillePays(valeur, pays);
   const v = String(valeur || '');
   const [autre, setAutre] = useState(!!v && !villes.includes(v));
@@ -358,6 +361,29 @@ export function ChampVille({ libelle, valeur, surChanger, pays, placeholder }) {
       </select>
       {autre && libre}
       {incoherence && <span className="alerte petit" role="alert">{incoherence}</span>}
+    </label>
+  );
+}
+
+// « Autre commerce » : le commerçant écrit lui-même son type ; ceux déjà saisis par d'autres sont proposés d'un toucher
+export function ChampTypePrecis({ valeur, surChanger }) {
+  const { types } = useCatalogueAjoute('');
+  return (
+    <label className="champ"><span>{tr('Votre type de commerce')}</span>
+      <input value={valeur || ''} onChange={(e) => surChanger(e.target.value)} placeholder={tr('Ex : Boutique de jouets')} maxLength={60} list="types-ajoutes" autoComplete="off" />
+      <datalist id="types-ajoutes">{types.map((t) => <option key={t} value={t} />)}</datalist>
+      {types.length > 0 && !valeur && (
+        <span className="tres-petit muet">{tr('Choisis par d’autres commerçants :')} {types.slice(0, 6).map((t, i) => <span key={t}>{i ? ' · ' : ' '}<button type="button" className="lien" onClick={() => surChanger(t)}>{t}</button></span>)}</span>
+      )}
+    </label>
+  );
+}
+
+// « Autre pays » : nom du pays écrit par le commerçant (l'équipe Kaislo décide ensuite de l'ajouter à la liste)
+export function ChampPaysPrecis({ valeur, surChanger }) {
+  return (
+    <label className="champ"><span>{tr('Nom de votre pays')}</span>
+      <input value={valeur || ''} onChange={(e) => surChanger(e.target.value)} placeholder={tr('Ex : Pérou')} maxLength={60} autoComplete="country-name" />
     </label>
   );
 }

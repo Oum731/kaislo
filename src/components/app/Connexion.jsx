@@ -22,7 +22,7 @@ import { appelApi } from '@/lib/api';
 import { memoriserEspace } from '@/lib/espace';
 import { nomPropre, nomPropreSiUniforme } from '@/lib/donnees/saisie';
 import { messageVillePays } from '@/lib/ville-pays';
-import { Icone, Avatar, ImageStockee, ChampTelephone, ChampVille, SelecteurLangueDiscret, Segment, ChampMotDePasse } from '@/components/ui';
+import { Icone, Avatar, ImageStockee, ChampTelephone, ChampVille, ChampTypePrecis, ChampPaysPrecis, SelecteurLangueDiscret, Segment, ChampMotDePasse } from '@/components/ui';
 import { erreurMotDePasse } from '@/lib/mot-de-passe';
 import { normaliserTelephone } from '@/lib/donnees/telephone';
 import { nomBiometrie } from '@/lib/biometrie';
@@ -341,7 +341,7 @@ function CommerceSuspendu() {
 function Inscription() {
   const s = useKaislo();
   const [etape, setEtape] = useState(1);
-  const [f, setF] = useState({ type: '', nom: '', pays: paysDuNavigateur(), ville: '', quartier: '', telephone: '', gerantNom: '', gerantTelephone: '', gerantPin: '', gerantPin2: '', accepte: false, avisResto: false, codeParrain: s.prefs.codeParrain || '' });
+  const [f, setF] = useState({ type: '', typePrecis: '', paysPrecis: '', nom: '', pays: paysDuNavigateur(), ville: '', quartier: '', telephone: '', gerantNom: '', gerantTelephone: '', gerantPin: '', gerantPin2: '', accepte: false, avisResto: false, codeParrain: s.prefs.codeParrain || '' });
   const paysTouche = useRef(false);
   const maj = (champ) => (e) => { if (champ === 'pays') paysTouche.current = true; setF({ ...f, [champ]: e.target.value }); };
   // Pays pré-rempli : choix déjà fait, sinon adresse IP / fuseau horaire (sauf si la personne a déjà choisi elle-même)
@@ -351,6 +351,8 @@ function Inscription() {
 
   const continuer = () => {
     if (!f.nom.trim()) return s.message(tr('Indiquez le nom de votre commerce'), 'erreur');
+    if (f.type === 'autre' && f.typePrecis.trim().length < 3) return s.message(tr('Indiquez votre type de commerce'), 'erreur');
+    if (f.pays === 'XX' && f.paysPrecis.trim().length < 3) return s.message(tr('Indiquez le nom de votre pays'), 'erreur');
     if (!f.ville.trim()) return s.message(tr('Indiquez la ville'), 'erreur');
     const incoherence = messageVillePays(f.ville, f.pays);
     if (incoherence) return s.message(incoherence, 'erreur');
@@ -403,6 +405,7 @@ function Inscription() {
         <form className="pile" onSubmit={(e) => { e.preventDefault(); continuer(); }}>
           <div className="intro"><p className="petit muet">{tr('Étape 2 sur 3')}</p><h1 style={{ marginTop: 4 }}>{tr('Votre commerce')}</h1></div>
           <label className="champ"><span>{tr('Nom du commerce')}</span><input value={f.nom} onChange={maj('nom')} onBlur={() => setF((c) => ({ ...c, nom: nomPropreSiUniforme(c.nom) }))} placeholder={tr('Ex : Kaislo')} autoFocus /></label>
+          {f.type === 'autre' && <ChampTypePrecis valeur={f.typePrecis} surChanger={(v) => setF((c) => ({ ...c, typePrecis: v }))} />}
           <div className="grille-2">
             <label className="champ"><span>{tr('Pays')}</span>
               <select value={f.pays} onChange={maj('pays')}>
@@ -411,6 +414,7 @@ function Inscription() {
             </label>
             <ChampVille libelle={tr('Ville')} pays={f.pays} valeur={f.ville} surChanger={(v) => setF({ ...f, ville: v })} />
           </div>
+          {f.pays === 'XX' && <ChampPaysPrecis valeur={f.paysPrecis} surChanger={(v) => setF((c) => ({ ...c, paysPrecis: v }))} />}
           <label className="champ"><span>{tr('Quartier')}</span><input value={f.quartier} onChange={maj('quartier')} onBlur={() => setF((c) => ({ ...c, quartier: nomPropreSiUniforme(c.quartier) }))} placeholder={tr('Ex : {0}', [quartiersExemples(f.pays)])} /></label>
           <ChampTelephone libelle={tr('Téléphone du commerce')} pays={f.pays} valeur={f.telephone} surChanger={(v) => setF({ ...f, telephone: v })}
             aide={tr('Il identifie votre commerce chez Kaislo et s’imprime sur le ticket. Ce peut être votre numéro personnel.')} />
