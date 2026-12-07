@@ -5,6 +5,7 @@ name: Application Android (APK)
 # Lancement : onglet Actions → « Application Android (APK) » → Run workflow, ou automatiquement quand mobile/ change.
 # Deux secrets (Settings → Secrets and variables → Actions) : ANDROID_KEYSTORE_BASE64 (clé de signature en base64)
 # et ANDROID_KEYSTORE_PASSWORD (son mot de passe ; alias « kaislo », même mot de passe pour la clé).
+# Facultatif : GOOGLE_SERVICES_BASE64 (fichier google-services.json de Firebase, encodé en base64) pour les notifications natives.
 # (L'ancienne coque TWA est gardée dans android-twa/ ; elle n'est plus fabriquée ici.)
 on:
   workflow_dispatch:
@@ -52,6 +53,16 @@ jobs:
             echo "keyAlias=kaislo"
             echo "keyPassword=$MDP"
           } > mobile/android/keystore.properties
+      - name: Firebase (notifications natives)
+        env:
+          FIREBASE: ${{ secrets.GOOGLE_SERVICES_BASE64 }}
+        run: |
+          if [ -n "$FIREBASE" ]; then
+            echo "$FIREBASE" | base64 -d > mobile/android/app/google-services.json
+            echo "google-services.json présent : notifications natives incluses"
+          else
+            echo "::warning::Secret GOOGLE_SERVICES_BASE64 absent : l'APK est fabriqué sans notifications natives (voir mobile/README.md)"
+          fi
       - name: Outils Capacitor
         working-directory: mobile
         run: |

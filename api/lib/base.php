@@ -8,7 +8,7 @@
 // ET écrire l'ALTER TABLE correspondant dans migrer() (bases déjà installées).
 // ------------------------------------------------------------
 
-const VERSION_BASE = 46;
+const VERSION_BASE = 47;
 
 // Types « neutres », traduits pour MySQL ou SQLite
 //   ID : identifiant texte · TEXTE : texte court · LONG : texte long (JSON) · ENTIER · MONTANT · DATE (texte ISO)
@@ -257,6 +257,14 @@ const STRUCTURE = [
     'verifications_telephone' => [
         'colonnes' => ['cle' => 'VARCHAR(24)', 'code_hash' => 'TEXTE', 'expire_le' => 'DATE', 'essais' => 'ENTIER', 'envoye_le' => 'DATE'],
         'cle' => ['cle'], 'uniques' => [], 'index' => [],
+    ],
+    // Téléphones Android qui reçoivent les notifications natives (Firebase) : jeton propre à chaque installation (voir lib/push-natif.php)
+    'appareils_natifs' => [
+        'colonnes' => [
+            'id' => 'ID', 'jeton_hash' => 'VARCHAR(64)', 'jeton' => 'LONG', 'type' => 'VARCHAR(10)', 'proprietaire_id' => 'ID', 'commerce_id' => 'ID',
+            'appareil' => 'TEXTE', 'cree_le' => 'DATE', 'vu_le' => 'DATE', 'echecs' => 'ENTIER',
+        ],
+        'cle' => ['id'], 'uniques' => [['jeton_hash']], 'index' => [['type', 'proprietaire_id'], ['commerce_id']],
     ],
     // Commissions : une ligne par mois payé par le client (12 premiers mois)
     // statut : attente (avant validation) · a_payer · payee · annulee

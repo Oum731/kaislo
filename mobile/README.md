@@ -12,6 +12,14 @@ Elle remplace l'ancienne coque TWA (`android-twa/`, gardée de côté) : même i
 
 Workflow GitHub **Application Android (APK)** (`.github/workflows/android.yml`) : Actions → *Run workflow*. Il compile, signe avec les secrets `ANDROID_KEYSTORE_BASE64` et `ANDROID_KEYSTORE_PASSWORD`, et publie `kaislo.apk` dans une release. kaislo.com propose ensuite le téléchargement sur les téléphones Android (`GET /api/android`). Il se relance tout seul quand `mobile/` change.
 
+## Notifications natives (Firebase)
+
+L'application reçoit de vraies notifications Android (nouvelles commandes, messages, suivi de commande) via Firebase Cloud Messaging, gratuit.
+1. Console Firebase → Paramètres du projet → Général → « Vos applications » → ajouter une application **Android**, nom de package `com.kaislo.app` → télécharger `google-services.json`.
+2. Encoder ce fichier en base64 et le mettre dans le secret GitHub **`GOOGLE_SERVICES_BASE64`** (même endroit que la clé de signature), puis relancer « Application Android (APK) ». Sans ce secret, l'APK se fabrique quand même, sans notifications natives.
+3. Côté serveur : Console Firebase → Paramètres du projet → Comptes de service → « Générer une nouvelle clé privée » → fichier JSON à ranger **hors du dossier public** du serveur Hostinger, puis la ligne `FirebaseCle=/chemin/complet/du-fichier.json` dans le `.env`. Ce fichier est un secret : jamais dans le dépôt, jamais dans une discussion.
+4. Les notifications arrivent sur l'APK installé **après** cette fabrication (réinstaller par-dessus l'ancien).
+
 ## En local (Android Studio, JDK 21)
 
 ```

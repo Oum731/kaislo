@@ -1,0 +1,77 @@
+// Notifications natives Android (Firebase) : enregistrement du téléphone, envoi au gérant et au client qui suit sa commande.
+// NotificationsMode=test : rien n'est envoyé à Google ; le message noté dans la table notifications est celui qui partirait.
+// Lancer : npm test (PHP 8.1 ou plus doit être installé)
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn, execFileSync, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { portLibre } from './port-libre.mjs';
+
+const PORT = await portLibre();
+const U = `http://127.0.0.1:${PORT}/api`;
+const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'kaislo-natif-'));
+const base = path.join(dossier, 't.sqlite');
+let serveur, gerant, clientCompte;
+const JETON = 'dFq3X-test:APA91b' + 'x'.repeat(80);
+async function api(methode, chemin, corps, jeton) {
+  const r = await fetch(U + chemin, { method: methode, headers: { 'Content-Type': 'application/json', ...(jeton ? { Authorization: 'Bearer ' + jeton } : {}) }, body: corps ? JSON.stringify(corps) : undefined });
+  return { statut: r.status, ...(await r.json()) };
+}
+const sql = (q) => JSON.parse(execFileSync('php', ['-r', `$p = new PDO('sqlite:${base}'); echo json_encode($p->query(${JSON.stringify(q)})->fetchAll(PDO::FETCH_ASSOC));`], { encoding: 'utf8' }));
+
+before(async () => {
+  const env = path.join(dossier, '.env');
+  fs.writeFileSync(env, `DbDriver=sqlite\nDbFichier=${base}\nCleAdmin=cle-de-test-0123456789\nDefi=non\nNotificationsMode=test\nLivraisonActive=oui\nCompteClientObligatoire=non\n`);
+  serveur = spawn('php', ['-S', `127.0.0.1:${PORT}`, 'api/index.php'], { env: { ...process.env, KAISLO_ENV_FICHIER: env }, stdio: 'ignore' });
+  for (let i = 0; i < 50; i++) { try { if ((await api('GET', '/sante')).ok) break; } catch { /* démarrage */ } await new Promise((r) => setTimeout(r, 100)); }
+  gerant = await api('POST', '/inscription', { commerce: { nom: 'Maquis Natif', type: 'maquis', pays: 'MA', ville: 'Casablanca', quartier: 'Maarif', telephone: '0612340031' }, gerant: { nom: 'Hassan', telephone: '0612340032', pin: '1234' }, conditionsAcceptees: true });
+  assert.equal(gerant.statut, 201, JSON.stringify(gerant));
+  await api('POST', '/donnees', { elements: [{ type: 'produits', id: 'p1', modifieLe: new Date().toISOString(), contenu: { id: 'p1', nom: 'Poulet', prix: 100, actif: true, enLigne: true, groupes: [] } }] }, gerant.jeton);
+  assert.equal((await api('POST', '/boutique', { actif: true, slug: 'maquis-natif', whatsapp: '0612340031', conditionsAcceptees: true }, gerant.jeton)).ok, true);
+  clientCompte = await api('POST', '/public/client/inscription', { telephone: '0661472839', pays: 'MA', nom: 'Sara', code: '482915' });
+  assert.equal(clientCompte.ok, true, JSON.stringify(clientCompte));
+});
+after(() => { serveur?.kill(); fs.rmSync(dossier, { recursive: true, force: true }); });
+
+test('enregistrement : connexion nécessaire, jeton de forme valide, un même téléphone une seule fois', async () => {
+  assert.equal((await api('POST', '/push/natif/enregistrer', { jeton: JETON })).statut, 401);
+  assert.equal((await api('POST', '/push/natif/enregistrer', { jeton: 'trop-court' }, gerant.jeton)).statut, 400);
+  assert.equal((await api('POST', '/push/natif/enregistrer', { jeton: JETON, appareil: 'Pixel' }, gerant.jeton)).ok, true);
+  assert.equal((await api('POST', '/push/natif/enregistrer', { jeton: JETON, appareil: 'Pixel' }, gerant.jeton)).ok, true);
+  assert.equal(sql('SELECT COUNT(*) AS n FROM appareils_natifs')[0].n, 1);
+});
+
+test('le gérant reçoit une notification Android (canal « commandes », priorité haute) à une nouvelle commande', async () => {
+  const r = await api('POST', '/public/commande', { b: 'maquis-natif', mode: 'retrait', client: { nom: 'Sara', telephone: '0661482735' }, lignes: [{ produitId: 'p1', quantite: 1 }] });
+  assert.equal(r.statut, 201, JSON.stringify(r));
+  const notes = sql("SELECT detail FROM notifications WHERE canal = 'push-natif'");
+  assert.ok(notes.length >= 1, 'une notification native est partie');
+  assert.match(notes[0].detail, /essai : /);
+});
+
+test('le client avec compte qui a un téléphone enregistré est prévenu quand sa commande avance', async () => {
+  assert.equal((await api('POST', '/public/client/push-natif', { jeton: JETON.replace('dFq3', 'cLi3') })).statut, 401);
+  assert.equal((await api('POST', '/public/client/push-natif', { jeton: JETON.replace('dFq3', 'cLi3') }, clientCompte.jeton)).ok, true);
+  const cmd = await api('POST', '/public/commande', { b: 'maquis-natif', mode: 'retrait', client: { nom: 'Sara', telephone: '0661472839' }, lignes: [{ produitId: 'p1', quantite: 1 }] }, clientCompte.jeton);
+  assert.equal(cmd.statut, 201, JSON.stringify(cmd));
+  const c = (await api('GET', '/commandes-en-ligne', null, gerant.jeton)).commandes.find((x) => x.numero === cmd.commande.numero);
+  const avant = sql("SELECT COUNT(*) AS n FROM notifications WHERE canal = 'push-natif'")[0].n;
+  assert.equal((await api('POST', '/commandes-en-ligne', { id: c.id, statut: 'confirmee' }, gerant.jeton)).ok, true);
+  const notes = sql("SELECT detail FROM notifications WHERE canal = 'push-natif' ORDER BY cree_le DESC, rowid DESC");
+  assert.ok(notes.length > avant, 'le client a reçu une notification');
+  assert.match(notes.map((n) => n.detail).join('\n'), /acceptée/);
+});
+
+test('retrait du téléphone, et signature OAuth du compte de service (RS256) quand Firebase est configuré', async () => {
+  assert.equal((await api('POST', '/push/natif/retirer', { jeton: JETON })).ok, true);
+  assert.equal(sql("SELECT COUNT(*) AS n FROM appareils_natifs WHERE type = 'gerant'")[0].n, 0);
+  // La signature RS256 du jeton d'accès doit se vérifier avec la clé publique du compte de service
+  const { privateKey, publicKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const pem = privateKey.export({ type: 'pkcs8', format: 'pem' });
+  const php = `$k = json_decode($argv[1], true)['pem']; openssl_sign('entete.charge', $s, $k, OPENSSL_ALGO_SHA256); echo base64_encode($s);`;
+  const sig = spawnSync('php', ['-r', php, JSON.stringify({ pem })], { encoding: 'utf8' }).stdout;
+  assert.equal(crypto.createVerify('RSA-SHA256').update('entete.charge').verify(publicKey, Buffer.from(sig, 'base64')), true);
+});

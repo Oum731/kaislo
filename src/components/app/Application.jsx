@@ -11,6 +11,7 @@ import Chargement from '@/components/Chargement';
 import BulleChat from '@/components/BulleChat';
 import { tr } from '@/lib/i18n';
 import { memoriserEspace } from '@/lib/espace';
+import { activerPushNatif } from '@/lib/push-natif';
 import VerrouApp from './VerrouApp';
 
 // Après ce temps en arrière-plan, l'application se verrouille (empreinte / Face ID demandés au retour)
@@ -61,6 +62,9 @@ export default function Application() {
 
   // Connecté avec un vrai compte : se souvenir que son espace est l'application (arrivée directe, voir lib/espace.js)
   useEffect(() => { if (connecte && !estUneDemo) memoriserEspace('app'); }, [connecte, estUneDemo]);
+  // Application Android native : notifications natives (nouvelles commandes, messages) pour cette personne
+  const jetonConnecte = useKaislo((s) => (connecte && !estUneDemo ? s.jetonServeur() : null));
+  useEffect(() => { if (jetonConnecte) activerPushNatif(jetonConnecte); }, [jetonConnecte]);
 
   // Écran de lancement : visible dès l'ouverture, avant même le chargement du JavaScript
   if (!pret) return <Chargement texte={tr('Ouverture de votre commerce…')} />;
