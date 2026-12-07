@@ -538,6 +538,10 @@ function routeCommandePublique(): never
     $tel = telephoneValide(texte($client, 'telephone', 'votre numéro de téléphone', true, 40), $c['pays'], 'votre numéro');
     // Commande dans Kaislo (lot L1) : retrait en boutique ou livraison ; sans le chantier, tout reste une livraison à une adresse
     $l1 = livraisonActive() && !$gros;
+    // Compte client obligatoire pour commander dans Kaislo : suivi des commandes et règlement des litiges (CompteClientObligatoire=non pour le désactiver)
+    if ($l1 && strtolower((string) (lireFichierEnvCle('CompteClientObligatoire') ?? 'oui')) !== 'non' && !clientOptionnel()) {
+        throw new ErreurApi('Créez votre compte (ou connectez-vous) pour commander : vous pourrez suivre votre commande.', 401);
+    }
     // Paiement en ligne (lot L4) : seulement si la boutique l'accepte ; sinon on le dit plutôt que de prendre une commande à payer dans le vide
     $enLigne = $l1 && ($e['paiement'] ?? '') === 'en_ligne';
     if ($enLigne && !(paiementEnLigneActif() && !empty($b['paiement_en_ligne']))) throw new ErreurApi('Cette boutique n’accepte pas le paiement en ligne', 400);

@@ -34,7 +34,7 @@ async function demarrer(extra) {
 }
 
 after(() => { serveurs.forEach((s) => s.kill()); fs.rmSync(dossier, { recursive: true, force: true }); });
-const ACTIF = 'LivraisonActive=oui\nLivraisonOptions=independants\nCommissionLivreur=20\n';
+const ACTIF = 'LivraisonActive=oui\nCompteClientObligatoire=non\nLivraisonOptions=independants\nCommissionLivreur=20\n';
 const inscrire = (api, plus = {}) => api('POST', '/public/livreur/inscription', { nom: 'Youssef Amrani', telephone: '0661482735', pays: 'MA', ville: 'Casablanca', vehicule: 'moto', conditionsAcceptees: true, ...plus });
 
 async function commandeConfirmee(api, jeton) {
@@ -47,7 +47,7 @@ async function commandeConfirmee(api, jeton) {
 }
 
 test('option coupée : aucune route des livreurs indépendants', async () => {
-  const { api, jeton } = await demarrer('LivraisonActive=oui\n');
+  const { api, jeton } = await demarrer('LivraisonActive=oui\nCompteClientObligatoire=non\n');
   assert.equal((await inscrire(api)).statut, 404);
   assert.equal((await api('GET', '/public/livreur?k=' + 'a'.repeat(20))).statut, 404);
   assert.equal((await api('POST', '/commandes-en-ligne/offrir', { id: 'x', prix: 20 }, jeton)).statut, 404);

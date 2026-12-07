@@ -33,12 +33,12 @@ async function demarrer(extra) {
   return { api, jeton: g.jeton };
 }
 after(() => { serveurs.forEach((s) => s.kill()); fs.rmSync(dossier, { recursive: true, force: true }); });
-const ACTIF = `LivraisonActive=oui\nLivraisonOptions=paiement\nPaiementEnLigne=essai\nPaiementSecret=${SECRET}\nPaiementCommission=5\n`;
+const ACTIF = `LivraisonActive=oui\nCompteClientObligatoire=non\nLivraisonOptions=paiement\nPaiementEnLigne=essai\nPaiementSecret=${SECRET}\nPaiementCommission=5\n`;
 const commander = (api, plus = {}) => api('POST', '/public/commande', { b: 'epicerie-l4', client: { nom: 'Sara', telephone: '0661482735', adresse: '12 rue Ibn Sina' }, lignes: [{ produitId: 'p1', quantite: 2 }], ...plus });
 const idDe = async (api, jeton, numero) => (await api('GET', '/commandes-en-ligne', null, jeton)).commandes.find((x) => x.numero === numero).id;
 
 test('paiement en ligne désactivé : pas d’option, pas de route', async () => {
-  const { api, jeton } = await demarrer('LivraisonActive=oui\n');
+  const { api, jeton } = await demarrer('LivraisonActive=oui\nCompteClientObligatoire=non\n');
   assert.equal((await api('GET', '/livraison/etat')).paiementEnLigne, false);
   assert.equal((await api('POST', '/boutique', { actif: true, slug: 'epicerie-l4', whatsapp: '0612340001', paiementEnLigne: true, reversement: '0661482735' }, jeton)).ok, true);
   assert.equal((await api('GET', '/public/boutique?b=epicerie-l4')).boutique.commande.paiementEnLigne, false);
@@ -46,7 +46,7 @@ test('paiement en ligne désactivé : pas d’option, pas de route', async () =>
   assert.equal((await api('POST', '/paiement/notification', { ref: 'x', statut: 'paye', signature: 'y' })).statut, 404);
   assert.equal((await api('GET', '/paiements-en-ligne', null, jeton)).statut, 404);
   // « PaiementEnLigne » sans secret : toujours coupé
-  const sansSecret = await demarrer('LivraisonActive=oui\nLivraisonOptions=paiement\nPaiementEnLigne=essai\n');
+  const sansSecret = await demarrer('LivraisonActive=oui\nCompteClientObligatoire=non\nLivraisonOptions=paiement\nPaiementEnLigne=essai\n');
   assert.equal((await sansSecret.api('GET', '/livraison/etat')).paiementEnLigne, false);
 });
 

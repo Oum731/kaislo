@@ -17,7 +17,7 @@ async function demarrer(extra, avecCommercial) {
   const port = await portLibre();
   const base = path.join(dossier, `t-${port}.sqlite`);
   const env = path.join(dossier, `env-${port}`);
-  fs.writeFileSync(env, `DbDriver=sqlite\nDbFichier=${base}\nCleAdmin=cle-de-test-0123456789\nDefi=non\nNotificationsMode=test\nLivraisonActive=oui\nModeleRestaurant=commission\n${extra}`);
+  fs.writeFileSync(env, `DbDriver=sqlite\nDbFichier=${base}\nCleAdmin=cle-de-test-0123456789\nDefi=non\nNotificationsMode=test\nLivraisonActive=oui\nCompteClientObligatoire=non\nModeleRestaurant=commission\n${extra}`);
   serveurs.push(spawn('php', ['-S', `127.0.0.1:${port}`, 'api/index.php'], { env: { ...process.env, KAISLO_ENV_FICHIER: env }, stdio: 'ignore' }));
   const U = `http://127.0.0.1:${port}/api`;
   for (let i = 0; i < 50; i++) { try { if ((await fetch(U + '/sante')).ok) break; } catch { /* démarrage */ } await new Promise((r) => setTimeout(r, 100)); }

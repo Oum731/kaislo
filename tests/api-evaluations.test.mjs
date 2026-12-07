@@ -35,7 +35,7 @@ async function demarrer(extra) {
 
 
 after(() => { serveurs.forEach((s) => s.kill()); fs.rmSync(dossier, { recursive: true, force: true }); });
-const ACTIF = 'LivraisonActive=oui\nLivraisonOptions=independants\n';
+const ACTIF = 'LivraisonActive=oui\nCompteClientObligatoire=non\nLivraisonOptions=independants\n';
 
 async function commandeLivree(api, jeton, plus = {}) {
   const r = await api('POST', '/public/commande', { b: 'epicerie-l4', client: { nom: 'Sara', telephone: '0661482735', adresse: '12 rue Ibn Sina' }, lignes: [{ produitId: 'p1', quantite: 2 }], ...plus });

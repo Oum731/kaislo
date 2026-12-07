@@ -36,7 +36,7 @@ async function demarrer(extra) {
 
 
 after(() => { serveurs.forEach((s) => s.kill()); fs.rmSync(dossier, { recursive: true, force: true }); });
-const ACTIF = 'LivraisonActive=oui\n';
+const ACTIF = 'LivraisonActive=oui\nCompteClientObligatoire=non\n';
 const inscription = (api, plus = {}) => api('POST', '/public/client/inscription', { telephone: '0661482735', pays: 'MA', nom: 'sara benali', code: '482916', ...plus });
 const commander = (api, jeton) => api('POST', '/public/commande', { b: 'epicerie-l4', mode: 'retrait', client: { nom: 'Sara', telephone: '0661482735' }, lignes: [{ produitId: 'p1', quantite: 1 }] }, jeton);
 
