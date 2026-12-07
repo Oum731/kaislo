@@ -259,20 +259,20 @@ function envoyerEmailMaintenant(string $a, string $sujet, string $texte): bool
 }
 
 /** Corps de la demande à l'API WhatsApp (message « modèle » : seul type autorisé pour écrire le premier). */
-function chargeWhatsAppModele(string $numero, string $modele, string $langue, array $variables): array
+function chargeWhatsAppModele(string $numero, string $modele, string $langue, array $variables, ?string $boutonCode = null): array
 {
+    $composants = [['type' => 'body', 'parameters' => array_map(fn ($v) => ['type' => 'text', 'text' => preg_replace('/\s+/', ' ', trim((string) $v))], $variables)]];
+    // Modèle « authentification » de WhatsApp : le bouton « Copier le code » reçoit le même code
+    if ($boutonCode !== null) $composants[] = ['type' => 'button', 'sub_type' => 'url', 'index' => '0', 'parameters' => [['type' => 'text', 'text' => $boutonCode]]];
     return [
         'messaging_product' => 'whatsapp', 'to' => $numero, 'type' => 'template',
-        'template' => [
-            'name' => $modele, 'language' => ['code' => $langue],
-            'components' => [['type' => 'body', 'parameters' => array_map(fn ($v) => ['type' => 'text', 'text' => preg_replace('/\s+/', ' ', trim((string) $v))], $variables)]],
-        ],
+        'template' => ['name' => $modele, 'language' => ['code' => $langue], 'components' => $composants],
     ];
 }
 
-function envoyerWhatsAppModele(string $numero, string $modele, string $langue, array $variables): array
+function envoyerWhatsAppModele(string $numero, string $modele, string $langue, array $variables, ?string $boutonCode = null): array
 {
-    $charge = chargeWhatsAppModele($numero, $modele, $langue, $variables);
+    $charge = chargeWhatsAppModele($numero, $modele, $langue, $variables, $boutonCode);
     if (modeEssaiNotifications()) return [true, 'essai : ' . json_encode($charge, JSON_UNESCAPED_UNICODE)];
     $jeton = (string) lireFichierEnvCle('WhatsAppToken');
     $idNumero = preg_replace('/\D/', '', (string) lireFichierEnvCle('WhatsAppNumeroId'));
