@@ -7,8 +7,9 @@
 // `SuggestionsSeuil` commerces DIFFÉRENTS (3 par défaut, réglage du .env) devient un choix de la liste pour tout le monde (types et villes).
 // L'équipe Kaislo peut aussi valider, corriger le libellé ou refuser une saisie (espace Kaislo → Catalogue). Le commerce est créé dans tous les cas :
 // une saisie libre ne bloque jamais l'inscription.
-// Les PAYS ne sont jamais ajoutés tout seuls : un pays demande une devise, des règles de numéros et des moyens de paiement (api/lib/pays.json) ;
-// la saisie est comptée et montrée à l'équipe, qui décide d'ajouter le pays.
+// Les PAYS suivent la même règle, avec une limite : un pays validé devient un choix proposé sous « Autre pays » (il évite les fautes de frappe et
+// les doublons), mais il garde les règles de « Autre pays » (tarifs en dollars, numéros libres) tant que l'équipe ne l'a pas ajouté à api/lib/pays.json
+// avec sa devise, ses règles de numéros et ses moyens de paiement.
 //
 //   GET  /api/catalogue-ajoute?pays=MA   { types: [{ nom }], villes: [nom] }  (saisies devenues des choix)
 //   GET  /api/admin/suggestions          toutes les saisies, avec leur nombre de commerces
@@ -62,7 +63,7 @@ function noterSuggestion(string $genre, string $pays, string $saisie, string $co
         requete('INSERT INTO suggestions_commerces (suggestion_id, commerce_id) VALUES (?, ?)', [$s['id'], $commerceId]);
     }
     $nb = (int) requete('SELECT COUNT(*) AS n FROM suggestions_commerces WHERE suggestion_id = ?', [$s['id']])->fetch()['n'];
-    $statut = $s['statut'] === 'attente' && $nb >= seuilCatalogue() && $genre !== 'pays' ? 'valide' : $s['statut'];
+    $statut = $s['statut'] === 'attente' && $nb >= seuilCatalogue() ? 'valide' : $s['statut'];
     requete('UPDATE suggestions_catalogue SET nb = ?, statut = ?, modifie_le = ? WHERE id = ?', [$nb, $statut, maintenant(), $s['id']]);
 }
 
@@ -98,7 +99,8 @@ function routeCatalogueAjoute(): never
     $pays = strtoupper(substr((string) ($_GET['pays'] ?? ''), 0, 2));
     $types = array_map(fn ($l) => ['nom' => $l['libelle']], requete("SELECT libelle FROM suggestions_catalogue WHERE genre = 'type' AND statut = 'valide' ORDER BY nb DESC, libelle LIMIT 60")->fetchAll());
     $villes = $pays === '' ? [] : array_column(requete("SELECT libelle FROM suggestions_catalogue WHERE genre = 'ville' AND pays = ? AND statut = 'valide' ORDER BY libelle LIMIT 200", [$pays])->fetchAll(), 'libelle');
-    repondre(['ok' => true, 'types' => $types, 'villes' => $villes]);
+    $paysAjoutes = array_column(requete("SELECT libelle FROM suggestions_catalogue WHERE genre = 'pays' AND statut = 'valide' ORDER BY libelle LIMIT 100")->fetchAll(), 'libelle');
+    repondre(['ok' => true, 'types' => $types, 'villes' => $villes, 'pays' => $paysAjoutes]);
 }
 
 // GET /api/admin/suggestions
@@ -118,7 +120,6 @@ function routeAdminSuggestionsAgir(): never
     if (!$s) throw new ErreurApi('Saisie introuvable', 404);
     $statut = ['valider' => 'valide', 'refuser' => 'refuse', 'attente' => 'attente'][(string) ($e['action'] ?? '')] ?? null;
     if (!$statut) throw new ErreurApi('Action inconnue');
-    if ($statut === 'valide' && $s['genre'] === 'pays') throw new ErreurApi('Un pays s’ajoute dans api/lib/pays.json (devise, numéros, paiements) : refusez cette saisie une fois le pays ajouté.');
     $libelle = array_key_exists('libelle', $e) ? libelleCatalogue((string) $e['libelle']) : $s['libelle'];
     if ($libelle === null) throw new ErreurApi('Libellé non valide (3 à 60 lettres)');
     requete('UPDATE suggestions_catalogue SET statut = ?, libelle = ?, modifie_le = ? WHERE id = ?', [$statut, $libelle, maintenant(), $s['id']]);
