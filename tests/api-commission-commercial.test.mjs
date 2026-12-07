@@ -76,4 +76,10 @@ test('le commercial touche 20 % de la commission de Kaislo, mois terminé, « à
   assert.equal(moi.clients.find((c) => c.id === commerceId).controle.moisPayes, 0);
   // le mois en cours n'est pas encore versé : pas de seconde ligne
   assert.equal(moi.clients.find((c) => c.id === commerceId).commissions.length, 1);
+  // la part estimée du mois en cours (20 % des 24 déjà gagnés par Kaislo) est annoncée, sans être encore due
+  assert.deepEqual(Object.values(moi.commercial.totaux.encours), [], 'rien ce mois-ci tant qu’aucune commande n’est livrée');
+  await livrer(api, jeton);
+  moi = await api('GET', '/commercial/moi', null, tok);
+  assert.deepEqual(Object.values(moi.commercial.totaux.encours), [4.8]);
+  assert.equal(moi.clients.find((c) => c.id === commerceId).commissions.length, 1, 'toujours pas de ligne : le mois n’est pas terminé');
 });

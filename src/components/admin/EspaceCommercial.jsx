@@ -197,8 +197,8 @@ function Tableau({ infos, sortir, actualiser }) {
 
   return (
     <div className="site" style={{ minHeight: '100dvh', background: 'var(--fond)' }}>
-      <header className="barre-haut" style={{ padding: '14px 16px', background: 'var(--surface)', borderBottom: '1px solid var(--bordure)' }}>
-        <div className="titres"><p className="sur-titre">Commercial Kaislo</p><h1>{c.nom}</h1></div>
+      <header className="barre-haut" style={{ padding: '14px 16px', background: 'var(--surface)', borderBottom: '1px solid var(--bordure)', flexWrap: 'wrap', gap: 10 }}>
+        <div className="titres" style={{ minWidth: 0, flex: '1 1 160px' }}><p className="sur-titre">Commercial Kaislo</p><h1>{c.nom}</h1></div>
         <div className="ligne">
           <a className="btn secondaire petit" href={ADRESSE_SITE} onClick={voirLeSite}><Icone nom="lienExterne" taille="sm" /> Voir le site</a>
           <button className="btn secondaire petit" onClick={actualiser}>Actualiser</button>
@@ -219,14 +219,18 @@ function Tableau({ infos, sortir, actualiser }) {
 
         {(() => { // ce que Kaislo doit au commercial : à recevoir maintenant + en attente de validation (par devise)
           const dus = {};
+          const v = (t) => (totalDevises(t) === '—' ? '0' : totalDevises(t));
           for (const t of [c.totaux.a_payer, c.totaux.attente]) for (const [dev, m] of Object.entries(t || {})) dus[dev] = (dus[dev] || 0) + m;
           return (
             <div className="carte pile" style={{ marginTop: 14 }}>
               <div className="ligne espace" style={{ flexWrap: 'wrap', gap: 8 }}>
                 <h3>Kaislo vous doit</h3>
-                <b className="vert-texte" style={{ fontSize: '1.3rem' }}>{totalDevises(dus)}</b>
+                <b className="vert-texte" style={{ fontSize: '1.3rem' }}>{Object.keys(dus).length ? totalDevises(dus) : '0'}</b>
               </div>
-              <p className="petit">dont <b>{totalDevises(c.totaux.a_payer)}</b> payable au prochain versement, et <b>{totalDevises(c.totaux.attente)}</b> en attente (validation du client, ou règlement du mois par le restaurant). Déjà reçu : {totalDevises(c.totaux.payee)}.</p>
+              <p className="petit">dont <b>{v(c.totaux.a_payer)}</b> payable au prochain versement, et <b>{v(c.totaux.attente)}</b> en attente (validation du client, ou règlement du mois par le restaurant). Déjà reçu : {v(c.totaux.payee)}.</p>
+              {Object.keys(c.totaux.encours || {}).length > 0 && (
+                <p className="petit"><span className="badge safran">À venir</span> Ce mois-ci, vos restaurants à la commission vous rapportent déjà environ <b>{totalDevises(c.totaux.encours)}</b> : ce n’est pas encore dû, cela le devient à la fin du mois, puis payable quand le restaurant a réglé.</p>
+              )}
               <p className="tres-petit muet">Restaurants à la commission : votre part est calculée chaque mois terminé sur ce que Kaislo a gagné sur leurs commandes, et devient payable quand le restaurant a réglé son mois.</p>
             </div>
           );
