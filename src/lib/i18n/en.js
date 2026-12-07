@@ -2672,6 +2672,8 @@ export const EN = {
   "Code de livraison": "Delivery code",
   "Livraison terminée": "Delivery completed",
   "Position du livreur": "Courier’s position",
+  "Chacun aura son propre mot de passe": "Each one will have their own password",
+  "Touchez un vendeur pour changer son mot de passe et ses droits. Un vendeur désactivé ne peut plus se connecter.": "Tap a cashier to change their password and rights. A deactivated cashier can no longer sign in.",
   "Ce que vous devez à Kaislo": "What you owe Kaislo",
   "Ce mois-ci : {0} commande(s) · {1} trouvée(s) grâce à Kaislo, {2} de vos clients directs · {3}": "This month: {0} order(s) · {1} found through Kaislo, {2} from your own customers · {3}",
   "Aucune commande livrée ce mois-ci : vous ne devez rien pour le moment.": "No order delivered this month: you owe nothing for now.",

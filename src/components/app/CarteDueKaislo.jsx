@@ -4,7 +4,7 @@
 // (trouvées grâce à Kaislo ou venues de son propre lien) et les mois terminés pas encore réglés. Se met à jour tout seul.
 // Les montants viennent du serveur (GET /api/commissions) ; rien n'est calculé ici.
 // ------------------------------------------------------------
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useKaislo } from '@/store/kaislo';
 import { appelApi } from '@/lib/api';
 import { estServeur } from '@/lib/donnees/synchro';
@@ -15,7 +15,9 @@ export default function CarteDueKaislo() {
   const s = useKaislo();
   const [solde, setSolde] = useState(null);
   const actif = s.d.commerce.abonnement?.modele === 'commission' && estServeur(s.d) && !s.estDemoActuel() && s.estGerant();
-  useEnDirect(() => { if (actif) appelApi('GET', '/commissions', null, s.jetonServeur()).then((r) => setSolde(r.solde)).catch(() => {}); }, 30000);
+  const charger = () => { if (actif) appelApi('GET', '/commissions', null, s.jetonServeur()).then((r) => setSolde(r.solde)).catch(() => {}); };
+  useEffect(charger, [actif]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEnDirect(charger, 30000);
   if (!actif || !solde || !solde.moisCourant) return null;
   const m = solde.moisCourant;
   const anterieurs = solde.anterieursNonRegles;

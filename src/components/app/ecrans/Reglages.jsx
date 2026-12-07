@@ -84,7 +84,7 @@ function Equipe() {
           </div>
         ))}
       </div>
-      <p className="tres-petit muet centre" style={{ marginTop: 16 }}>{tr('Touchez un vendeur pour changer son code PIN et ses droits. Un vendeur désactivé ne peut plus se connecter.')}</p>
+      <p className="tres-petit muet centre" style={{ marginTop: 16 }}>{estServeur(s.d) ? tr('Touchez un vendeur pour changer son mot de passe et ses droits. Un vendeur désactivé ne peut plus se connecter.') : tr('Touchez un vendeur pour changer son code PIN et ses droits. Un vendeur désactivé ne peut plus se connecter.')}</p>
       <button className="bouton-flottant seulement-mobile" onClick={() => s.ouvrir('utilisateur')}><Icone nom="plus" /> {tr('Vendeur')}</button>
     </>
   );
