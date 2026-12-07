@@ -2672,6 +2672,7 @@ export const EN = {
   "Code de livraison": "Delivery code",
   "Livraison terminée": "Delivery completed",
   "Position du livreur": "Courier’s position",
+  "Ouverture de votre espace…": "Opening your space…",
   "Application Android Kaislo": "Kaislo Android app",
   "Téléchargez l’application Kaislo": "Download the Kaislo app",
   "Plein écran, notifications des commandes, impression Bluetooth. Mise à jour proposée à chaque nouvelle version.": "Full screen, order notifications, Bluetooth printing. Updates offered with every new version.",

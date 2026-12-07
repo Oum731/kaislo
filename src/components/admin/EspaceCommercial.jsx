@@ -21,7 +21,7 @@ import { BonusHebdo, CarteClient, CarteContrat, totalDevises } from './Commercia
 import BulleChat from '@/components/BulleChat';
 import { memoriserEspace, oublierEspace, enregistrerServiceWorker, ADRESSE_SITE, voirLeSite } from '@/lib/espace';
 
-const CLE = 'kaislo:commercial-jeton';
+const CLE = 'kaislo-jeton-commercial';
 const lireJeton = () => { try { return localStorage.getItem(CLE); } catch { return null; } };
 const garderJeton = (j) => { try { j ? localStorage.setItem(CLE, j) : localStorage.removeItem(CLE); } catch { /* rien */ } };
 

@@ -30,6 +30,16 @@ export const siteVoulu = () => {
   } catch { return /[?&]site\b/.test(window.location.search); }
 };
 
+// Espace (équipe Kaislo, commercial, livreur) où une session est encore ouverte sur cet appareil : l'application l'ouvre directement au lieu de
+// l'écran de connexion des commerces. Il faut le souvenir de l'espace ET son jeton (un jeton périmé est effacé par l'espace lui-même : pas de boucle).
+const JETONS_ESPACES = { admin: 'kaislo-jeton-admin', commercial: 'kaislo-jeton-commercial', livreur: 'kaislo-jeton-livreur' };
+export function espaceAvecSession() {
+  try {
+    const e = localStorage.getItem(CLE);
+    return e && JETONS_ESPACES[e] && localStorage.getItem(JETONS_ESPACES[e]) ? e : null;
+  } catch { return null; }
+}
+
 export function espaceMemorise() {
   try { const e = localStorage.getItem(CLE); return ADRESSES_ESPACES[e] ? e : null; } catch { return null; }
 }
