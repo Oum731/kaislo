@@ -7,15 +7,27 @@
 //   POST /api/public/client/push-natif    { jeton, appareil }   idem pour un client connecté (suivi de ses commandes)
 //   POST /api/push/natif/retirer          { jeton }             notifications coupées sur ce téléphone
 //
-// Réglage du .env : FirebaseCle=/chemin/complet/vers/le-fichier-de-compte-de-service.json (téléchargé depuis la console Firebase, rangé HORS du dossier public).
+// Réglage du .env : FirebaseCle=le-fichier-de-compte-de-service.json (téléchargé depuis la console Firebase, rangé juste AU-DESSUS de public_html, jamais dans le dossier public) ;
+// un chemin complet est aussi accepté.
 // Sans ce fichier, aucun envoi : l'application et le site continuent de marcher, seules ces notifications manquent.
 // Mode d'essai (NotificationsMode=test) : rien n'est envoyé à Google, le message est noté dans la table notifications.
 // ------------------------------------------------------------
 
+/**
+ * Chemin du fichier de compte de service. « FirebaseCle=/chemin/complet/fichier.json », ou plus simple : seulement le NOM du fichier
+ * (« FirebaseCle=mon-fichier.json »), cherché dans le dossier situé juste AU-DESSUS de public_html (jamais dans le dossier public).
+ */
+function firebaseChemin(): string
+{
+    $v = trim((string) (lireFichierEnvCle('FirebaseCle') ?? ''));
+    if ($v === '' || str_contains($v, '/') || str_contains($v, '\\')) return $v;
+    return preg_match('/^[A-Za-z0-9._-]+\.json$/', $v) ? dirname(__DIR__, 3) . '/' . $v : '';
+}
+
 /** Compte de service Firebase : ['project_id', 'client_email', 'private_key'], ou null s'il n'est pas configuré. */
 function firebaseCompte(): ?array
 {
-    $chemin = (string) (lireFichierEnvCle('FirebaseCle') ?? '');
+    $chemin = firebaseChemin();
     if ($chemin === '' || !is_file($chemin) || !is_readable($chemin)) return null;
     $j = json_decode((string) file_get_contents($chemin), true);
     return is_array($j) && !empty($j['project_id']) && !empty($j['client_email']) && !empty($j['private_key']) ? $j : null;
@@ -24,9 +36,9 @@ function firebaseCompte(): ?array
 /** État du fichier Firebase, pour le diagnostic (GET /api/sante) : jamais son contenu ni son chemin. */
 function firebaseEtat(): string
 {
-    $chemin = (string) (lireFichierEnvCle('FirebaseCle') ?? '');
-    if ($chemin === '') return 'non configuré (ligne FirebaseCle absente du .env)';
-    if (!is_file($chemin)) return 'fichier introuvable : vérifiez le chemin complet de FirebaseCle';
+    if (trim((string) (lireFichierEnvCle('FirebaseCle') ?? '')) === '') return 'non configuré (ligne FirebaseCle absente du .env)';
+    $chemin = firebaseChemin();
+    if ($chemin === '' || !is_file($chemin)) return 'fichier introuvable : mettez seulement le NOM du fichier dans FirebaseCle, rangé juste au-dessus de public_html';
     if (!is_readable($chemin)) return 'fichier illisible : vérifiez les droits du fichier';
     return firebaseCompte() ? 'ok' : 'fichier invalide : ce n’est pas la clé de compte de service Firebase';
 }
