@@ -225,6 +225,7 @@ function Tableau({ infos, sortir, actualiser }) {
               <p className="petit">Vous touchez <b>{c.taux} %</b> de tout ce que paie chaque client pendant ses <b>{programme.dureeMois} premiers mois</b> (formule et postes supplémentaires compris).</p>
               <p className="petit">Au <b>{programme.moisValidation}e mois payé</b>, si le client a enregistré des ventes chaque semaine, vous recevez d’un coup les commissions des mois 1 à {programme.moisValidation}. Ensuite, chaque mois jusqu’au {programme.dureeMois}e.</p>
               <p className="petit muet">Si le client arrête avant {programme.moisValidation} mois, aucune commission n’est due.</p>
+              <p className="petit"><b>Restaurants à la commission :</b> pas d’abonnement. Chaque mois terminé, vous touchez <b>{(programme.restaurant || {}).taux ?? 20} %</b> de ce que Kaislo gagne sur les commandes de ce restaurant, pendant <b>{(programme.restaurant || {}).dureeMois ?? 12} mois</b>. C’est versé une fois que le restaurant a réglé son mois à Kaislo.</p>
               <p className="tres-petit muet">Exemple : un restaurant à Abidjan avec 2 postes paie 12 000 + 4 000 = 16 000 FCFA par mois → {c.taux} % = {Math.round(16000 * c.taux / 100).toLocaleString('fr-FR')} FCFA par mois pour vous.</p>
             </div>
             <CarteContrat commercial={c} contrat={contrat} surAccepter={async () => { await appelApi('POST', '/commercial/contrat-accepter', null, lireJeton()); await actualiser(); }} />

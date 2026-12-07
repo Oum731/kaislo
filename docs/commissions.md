@@ -4,7 +4,7 @@ Un commerce a un **modèle de tarif** : `abonnement` (par défaut) ou `commissio
 
 | Origine de la commande | Taux par défaut | Réglage |
 |---|---|---|
-| Client trouvé grâce à Kaislo (accueil par proximité) | 8 % | `CommissionKaislo=8` |
+| Client trouvé grâce à Kaislo (accueil par proximité) | 12 % | `CommissionKaislo=12` |
 | Client direct du commerçant (lien `kaislo.com/?b=nom-du-commerce`) | 2,5 %, plafonné par mois | `CommissionDirecte=2.5`, `CommissionPlafond=MAD:500,XOF:30000,EUR:50` |
 | Commande annulée, ou remboursée (paiement en ligne) | 0 | |
 
@@ -25,3 +25,9 @@ Un commerce a un **modèle de tarif** : `abonnement` (par défaut) ou `commissio
 - Le règlement est enregistré à la main (pas de paiement automatique de la commission).
 - Aucune facture de commission n'est générée pour l'instant ; elle est à valider avec l'expert-comptable (TVA).
 - À faire valider juridiquement : intermédiation et commission sur les ventes (objet social d'Amorac, conditions des boutiques).
+
+## Part du commercial sur un restaurant à la commission
+Un restaurant à la commission n'a pas d'abonnement : le commercial qui l'a apporté touche, **chaque mois terminé**, **20 %** de ce que Kaislo a gagné sur les commandes de ce restaurant ce mois-là (commission après plafond et remboursements), pendant **12 mois** à partir du mois d'inscription du restaurant. Exemple : le restaurant fait 1 000 000 FCFA de commandes trouvées grâce à Kaislo → Kaislo gagne 12 % = 120 000 FCFA → le commercial touche 20 % = 24 000 FCFA.
+- Une ligne par mois dans les commissions du commercial (« commandes de AAAA-MM »). Elle est **en attente** tant que le restaurant n'a pas réglé son mois à Kaislo (« Marquer réglé » dans Commissions), puis **à payer** : l'équipe la verse comme les autres commissions.
+- Réglages (espace Kaislo → programme commercial, clé `restaurant`) : `taux` (20) et `dureeMois` (12). L'abonnement des autres commerces garde sa règle (25 % pendant 12 mois).
+- Ces lignes ne comptent pas dans la validation des clients abonnés (6 mois payés) ni dans les primes.

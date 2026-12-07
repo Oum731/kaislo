@@ -187,7 +187,7 @@ function FicheCommercial({ id, ctx, fermer, modifier }) {
             {aPayer.map((m) => (
               <label key={m.id} className="case-accord petit">
                 <input type="checkbox" checked={!!choix[m.id]} onChange={(e) => setChoix({ ...choix, [m.id]: e.target.checked })} />
-                <span className="grandit">{m.client} · mois {m.rang}</span><b>{formatPrix(m.montant, m.devise)}</b>
+                <span className="grandit">{m.client} · {m.moisCommandes ? 'commandes de ' + m.moisCommandes : 'mois ' + m.rang}</span><b>{formatPrix(m.montant, m.devise)}</b>
               </label>
             ))}
             {!aPayer.length && <p className="muet petit">Rien à payer pour le moment.</p>}
@@ -319,19 +319,23 @@ export function CarteClient({ cl, action = null }) {
     <div className="carte pile">
       <div className="ligne espace">
         <b>{cl.nom}</b>
-        <span className={`badge ${{ essai: 'safran', actif: '', suspendu: 'rouge' }[cl.statut] ?? 'gris'}`}>{{ essai: 'Essai', actif: 'Abonné', suspendu: 'Suspendu' }[cl.statut] || cl.statut}</span>
+        <span className={`badge ${{ essai: 'safran', actif: '', suspendu: 'rouge' }[cl.statut] ?? 'gris'}`}>{cl.modele === 'commission' && cl.statut !== 'suspendu' ? 'Commission' : { essai: 'Essai', actif: 'Abonné', suspendu: 'Suspendu' }[cl.statut] || cl.statut}</span>
       </div>
       <p className="tres-petit muet">{typeCommerce(cl.type).nom} · {cl.ville}{cl.quartier ? ' (' + cl.quartier + ')' : ''} · inscrit le {formatDate(cl.inscritLe)}{cl.telephone ? ' · ' + cl.telephone : ''}</p>
+      {cl.modele === 'commission' ? (
+        <p className="petit">Restaurant à la commission : <b>{cl.tauxRestaurant} %</b> de ce que Kaislo gagne sur ses commandes, chaque mois terminé, versé une fois que le restaurant a réglé son mois.</p>
+      ) : (
       <p className="petit">
         Mois payés : <b>{k.moisPayes}/{k.moisRequis}</b> · semaines avec des ventes : <b>{k.semainesActives}/{k.semaines || '—'}</b>
         {k.valideLe ? <span className="badge" style={{ marginLeft: 6 }}>validé le {formatDate(k.valideLe)}</span> : null}
       </p>
+      )}
       {cl.commissions.length > 0 && (
         <div className="ligne" style={{ flexWrap: 'wrap', gap: 4 }}>
-          {cl.commissions.map((m) => <span key={m.id} className={`badge ${CLASSES[m.statut]}`} title={LIBELLES[m.statut]}>M{m.rang} · {formatPrix(m.montant, m.devise)}</span>)}
+          {cl.commissions.map((m) => <span key={m.id} className={`badge ${CLASSES[m.statut]}`} title={LIBELLES[m.statut]}>{m.moisCommandes ? m.moisCommandes.slice(2) : 'M' + m.rang} · {formatPrix(m.montant, m.devise)}</span>)}
         </div>
       )}
-      {action && !k.valideLe && cl.commissions.some((m) => m.statut === 'attente') && (
+      {action && cl.modele !== 'commission' && !k.valideLe && cl.commissions.some((m) => m.statut === 'attente') && (
         <div className="grille-2">
           <button className="btn petit" disabled={k.moisPayes < k.moisRequis} onClick={() => action({ action: 'valider', commerceId: cl.id }, 'Client validé : commissions payables')}>Valider les {k.moisRequis} mois</button>
           <button className="btn danger petit" onClick={() => confirm('Le client a arrêté avant ' + k.moisRequis + ' mois ? Ses commissions en attente seront annulées.') && action({ action: 'annuler', commerceId: cl.id }, 'Commissions annulées')}>Client arrêté</button>

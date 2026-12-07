@@ -724,7 +724,7 @@ function VueCommissions({ ctx }) {
     <>
       <EnTeteAdmin surTitre="Commerces au modèle commission" titre="Commissions" />
       <div className="contenu pile" style={{ maxWidth: 760 }}>
-        <p className="petit muet">Chaque commande livrée ou retirée porte la commission de Kaislo (taux dans le fichier .env : CommissionKaislo, CommissionDirecte, CommissionPlafond). Le commerçant voit son relevé dans l’application ; écrivez-lui en début de mois, puis marquez « réglé » quand l’argent est reçu. Pour mettre un commerce à la commission : sa fiche → Modèle de tarif.</p>
+        <p className="petit muet">Chaque commande livrée ou retirée porte la commission de Kaislo (taux dans le fichier .env : CommissionKaislo, 12 % par défaut ; CommissionDirecte ; CommissionPlafond). Quand le restaurant a été apporté par un commercial, marquer le mois « réglé » rend la part du commercial (20 %) payable dans Commerciaux. Le commerçant voit son relevé dans l’application ; écrivez-lui en début de mois, puis marquez « réglé » quand l’argent est reçu. Pour mettre un commerce à la commission : sa fiche → Modèle de tarif.</p>
         <div className="ligne espace">
           <button className="btn secondaire petit" onClick={() => decaler(-1)}>‹</button>
           <b>{mois}</b>
