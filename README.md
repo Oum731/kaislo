@@ -16,7 +16,7 @@ npm run dev        # puis ouvrir http://localhost:3000
 
 - Site public : http://localhost:3000
 - Application : http://localhost:3000/app
-- Connexion : **numéro de téléphone + code PIN** (chaque personne a son numéro)
+- Connexion : **numéro de téléphone + mot de passe** (chaque personne a son numéro ; gérant et vendeurs en ligne : mot de passe de 8 caractères au moins avec une lettre et un chiffre ; la démo garde les codes PIN ci-dessous ; un ancien vendeur peut entrer son PIN à 4 chiffres dans le champ mot de passe jusqu'à ce qu'il en change)
 - Démo restaurant : gérant 06 00 00 00 01 / 1234 · vendeurs 06 00 00 00 02 / 0000 et 06 00 00 00 03 / 1111
 - Démo épicerie : gérant 06 00 00 00 11 / 1234 · vendeurs 06 00 00 00 12 / 0000 et 06 00 00 00 13 / 1111
 - Espace Amorac : /admin (mot de passe de démo dans src/config.js)
@@ -677,3 +677,6 @@ Inscription sur `/livreurs/`, validation par l'équipe (espace Kaislo → Livreu
 Le gérant se connecte avec son numéro et un **mot de passe** (8 caractères au moins, une lettre et un chiffre ; règles communes `src/lib/mot-de-passe.js` et `erreurMotDePasseGerant()` dans `api/lib/outils.php`, comparées par un test). Les vendeurs gardent un **code PIN à 4 chiffres**. Le secret est haché (bcrypt) dans la même colonne `pin_hash` : aucune migration. Les gérants inscrits avant ce changement gardent leur PIN tant qu'ils n'ont pas choisi de mot de passe (Réglages → Équipe → leur nom) : la connexion et les confirmations (annulation, restauration, suppression, nouveau commerce) acceptent l'un ou l'autre. L'inscription accepte encore l'ancien champ `pin` (4 chiffres) pour les anciennes versions de l'application. Écran de connexion : « Gérant · mot de passe » / « Vendeur · code PIN ».
 
 Changer son secret : Mon compte → « Changer mon mot de passe » (gérant) ou « Changer mon code PIN » (vendeur) → `POST /api/mon-secret { actuel, nouveau }` ; l'ancien est redemandé, les autres appareils de la personne sont déconnectés.
+
+
+**Vendeurs avec mot de passe, pays au catalogue, soldes** : en ligne, un vendeur a un mot de passe (mêmes règles que le gérant, différent du sien) à la création (`POST /api/utilisateurs`, champ `motDePasse` ; un `pin` est refusé) et au changement (`POST /api/mon-secret`). Un pays saisi sous « Autre pays » par 3 commerces différents devient un choix proposé sous « Autre pays » (`GET /api/catalogue-ajoute` renvoie `pays`) ; il garde les règles d'« Autre pays » tant qu'il n'est pas ajouté à `api/lib/pays.json`. Restaurant à la commission : `GET /api/commissions` renvoie aussi `solde` (mois en cours : nombre de commandes accueil / direct et montant ; mois terminés non réglés) affiché sur l'accueil du gérant (`CarteDueKaislo.jsx`). Commercial : `totaux.encours` (part estimée du mois en cours, non encore due) à côté de « en attente » et « à payer » ; carte « Kaislo vous doit ».

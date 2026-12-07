@@ -31,3 +31,9 @@ Un restaurant à la commission n'a pas d'abonnement : le commercial qui l'a appo
 - Une ligne par mois dans les commissions du commercial (« commandes de AAAA-MM »). Elle est **en attente** tant que le restaurant n'a pas réglé son mois à Kaislo (« Marquer réglé » dans Commissions), puis **à payer** : l'équipe la verse comme les autres commissions.
 - Réglages (espace Kaislo → programme commercial, clé `restaurant`) : `taux` (20) et `dureeMois` (12). L'abonnement des autres commerces garde sa règle (25 % pendant 12 mois).
 - Ces lignes ne comptent pas dans la validation des clients abonnés (6 mois payés) ni dans les primes.
+
+
+## Ce que chacun voit de ce qui est dû
+
+- **Le restaurant** (accueil du gérant, carte « Ce que vous devez à Kaislo ») : le total dû (mois en cours + mois terminés pas encore réglés), le nombre de commandes du mois (trouvées grâce à Kaislo / de ses clients directs) et le montant. Un mois est « réglé » quand l'équipe le marque ainsi dans l'administration. Les commandes annulées ou remboursées ne comptent pas. Source : `GET /api/commissions` → `solde`.
+- **Le commercial** (carte « Kaislo vous doit ») : à recevoir au prochain versement + en attente (validation du client, ou règlement du mois par le restaurant), le déjà reçu, et « à venir » : la part estimée du mois en cours sur ses restaurants (taux × ce que Kaislo a déjà gagné ce mois-ci). Cette part n'est qu'une estimation : la ligne n'existe qu'à la fin du mois.
