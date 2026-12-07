@@ -113,8 +113,11 @@ function signalerPush(array $abo): array
 function envoyerPush(string $commerceId, string $type, string $titre, string $texte, string $url = '/app/'): ?array
 {
     $abos = abonnementsPush($commerceId);
-    if (!$abos) return null;
-    return diffuserPush($abos, $commerceId, $type, $titre, $texte, $url);
+    $natifs = appareilsNatifsCommerce($commerceId); // application Android native (Firebase)
+    if (!$abos && !$natifs) return null;
+    $r = $abos ? diffuserPush($abos, $commerceId, $type, $titre, $texte, $url) : [0, 0];
+    if ($natifs) { $n = envoyerPushNatif($natifs, $commerceId, $type, $titre, $texte, $url); $r = [$r[0] + $n[0], $r[1] + $n[1]]; }
+    return $r;
 }
 
 /** Envoie la notification à ces appareils (les gérants d'un commerce, ou l'équipe Kaislo : voir alertes-equipe.php). Renvoie [joints, appareils]. */

@@ -10,11 +10,15 @@ import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { ADRESSES_ESPACES, enAppNative, espaceMemorise, quitterLeSite } from '@/lib/espace';
 import { tr } from '@/lib/i18n';
+import { useCompteClient } from '@/lib/compte-client';
+import { activerPushNatif } from '@/lib/push-natif';
 
 export default function InitNatif() {
   const chemin = usePathname() || '';
   const router = useRouter();
   const [natif, setNatif] = useState(false);
+  const compte = useCompteClient();
+  useEffect(() => { if (compte?.jeton) activerPushNatif(compte.jeton, '/public/client/push-natif'); }, [compte?.jeton]); // client connecté : notifications du suivi de ses commandes
   useEffect(() => {
     if (!enAppNative()) return undefined;
     setNatif(true);

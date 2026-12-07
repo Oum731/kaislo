@@ -53,8 +53,12 @@ function notifierClientCommande(array $commande, string $statut): void
 {
     if (!livraisonActive() || empty($commande['suivi_cle'])) return;
     $abos = requete('SELECT * FROM abonnements_push WHERE utilisateur_id = ?', ['cl:' . $commande['suivi_cle']])->fetchAll();
-    if (!$abos) return;
+    $natifs = !empty($commande['client_id']) ? appareilsNatifs('client', (string) $commande['client_id']) : []; // application Android du client (compte client)
+    if (!$abos && !$natifs) return;
     $boutique = requete('SELECT nom FROM commerces WHERE id = ?', [$commande['commerce_id']])->fetch()['nom'] ?? 'Kaislo';
+    if ($natifs && ($t = textesStatutClient($statut, (string) ($commande['mode'] ?: 'livraison'), 'fr'))) {
+        envoyerPushNatif($natifs, (string) $commande['commerce_id'], 'commande', $boutique, str_replace('{n}', (string) $commande['numero'], $t[0]), '/', 'suivi');
+    }
     foreach (['fr', 'en'] as $langue) {
         $groupe = array_values(array_filter($abos, fn ($a) => ($a['langue'] ?: 'fr') === $langue));
         $t = textesStatutClient($statut, (string) ($commande['mode'] ?: 'livraison'), $langue);
