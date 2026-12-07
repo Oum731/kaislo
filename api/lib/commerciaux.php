@@ -582,6 +582,7 @@ function routeAdminCommercialContrat(): never
     $conditions = [
         'taux' => (float) $c['taux'], 'dureeMois' => (int) $p['dureeMois'], 'moisValidation' => (int) $p['moisValidation'],
         'bonusHebdo' => $p['bonusHebdo'], 'primes' => $p['primes'],
+        'restaurant' => (array) ($p['restaurant'] ?? []) + PROGRAMME_DEFAUT['restaurant'], // règle des restaurants à la commission, figée avec le contrat
     ];
     $numero = $c['contrat_numero'] ?: ('KC-' . gmdate('Y') . '-' . sprintf('%04d', 1 + (int) requete('SELECT COUNT(*) AS n FROM commerciaux WHERE contrat_numero IS NOT NULL')->fetch()['n']));
     requete('UPDATE commerciaux SET contrat_numero = ?, contrat_envoye_le = ?, contrat_conditions = ? WHERE id = ?', [$numero, maintenant(), json_encode($conditions, JSON_UNESCAPED_UNICODE), $c['id']]);
