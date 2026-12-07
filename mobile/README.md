@@ -17,7 +17,7 @@ Workflow GitHub **Application Android (APK)** (`.github/workflows/android.yml`) 
 L'application reçoit de vraies notifications Android (nouvelles commandes, messages, suivi de commande) via Firebase Cloud Messaging, gratuit.
 1. Console Firebase → Paramètres du projet → Général → « Vos applications » → ajouter une application **Android**, nom de package `com.kaislo.app` → télécharger `google-services.json`.
 2. Encoder ce fichier en base64 et le mettre dans le secret GitHub **`GOOGLE_SERVICES_BASE64`** (même endroit que la clé de signature), puis relancer « Application Android (APK) ». Sans ce secret, l'APK se fabrique quand même, sans notifications natives.
-3. Côté serveur : Console Firebase → Paramètres du projet → Comptes de service → « Générer une nouvelle clé privée » → fichier JSON à ranger **hors du dossier public** du serveur Hostinger, puis la ligne `FirebaseCle=/chemin/complet/du-fichier.json` dans le `.env`. Ce fichier est un secret : jamais dans le dépôt, jamais dans une discussion.
+3. Côté serveur : Console Firebase → Paramètres du projet → Comptes de service → « Générer une nouvelle clé privée » → fichier JSON à ranger **hors du dossier public** du serveur Hostinger, puis la ligne `FirebaseCle=nom-du-fichier.json` dans le `.env` (le nom seul suffit : le fichier est cherché juste au-dessus de `public_html`). Ce fichier est un secret : jamais dans le dépôt, jamais dans une discussion.
 4. Les notifications arrivent sur l'APK installé **après** cette fabrication (réinstaller par-dessus l'ancien).
 
 ## En local (Android Studio, JDK 21)

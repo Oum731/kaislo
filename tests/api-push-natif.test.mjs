@@ -81,3 +81,24 @@ test('le diagnostic dit si Firebase est configuré, sans jamais montrer le fichi
   assert.match(s.firebase, /non configuré/);
   assert.doesNotMatch(JSON.stringify(s), /private_key|client_email|\.json/);
 });
+
+test('diagnostic Firebase : fichier introuvable, invalide, puis ok avec un compte de service valide', async () => {
+  const demarrerAvec = async (ligne) => {
+    const port = await portLibre();
+    const env = path.join(dossier, `env-${port}`);
+    fs.writeFileSync(env, `DbDriver=sqlite\nDbFichier=${path.join(dossier, `t-${port}.sqlite`)}\nCleAdmin=cle-de-test-0123456789\nDefi=non\n${ligne}\n`);
+    const s = spawn('php', ['-S', `127.0.0.1:${port}`, 'api/index.php'], { env: { ...process.env, KAISLO_ENV_FICHIER: env }, stdio: 'ignore' });
+    for (let i = 0; i < 50; i++) { try { if ((await fetch(`http://127.0.0.1:${port}/api/sante`)).ok) break; } catch { /* démarrage */ } await new Promise((r) => setTimeout(r, 100)); }
+    const sante = await (await fetch(`http://127.0.0.1:${port}/api/sante`)).json();
+    s.kill();
+    return sante.firebase;
+  };
+  assert.match(await demarrerAvec('FirebaseCle=/nexiste/pas.json'), /introuvable/);
+  assert.match(await demarrerAvec('FirebaseCle=nexiste-pas.json'), /introuvable/);
+  const invalide = path.join(dossier, 'invalide.json'); fs.writeFileSync(invalide, '{"a":1}');
+  assert.match(await demarrerAvec(`FirebaseCle=${invalide}`), /invalide/);
+  const { privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const valide = path.join(dossier, 'compte.json');
+  fs.writeFileSync(valide, JSON.stringify({ project_id: 'kaislo', client_email: 'fbsvc@kaislo.iam.gserviceaccount.com', private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }) }));
+  assert.equal(await demarrerAvec(`FirebaseCle=${valide}`), 'ok');
+});
