@@ -41,7 +41,9 @@ function clientOptionnel(): ?array
     $jeton = jetonRecu();
     if (!$jeton) return null;
     $c = requete('SELECT c.*, j.expire_le FROM jetons_client j JOIN clients c ON c.id = j.client_id WHERE j.jeton_hash = ?', [hash('sha256', $jeton)])->fetch();
-    return $c && $c['expire_le'] >= maintenant() ? $c : null;
+    if (!$c || $c['expire_le'] < maintenant()) return null;
+    prolongerJeton('jetons_client', hash('sha256', $jeton), (string) $c['expire_le'], SESSION_CLIENT_SECONDES);
+    return $c;
 }
 
 function clientConnecte(): array

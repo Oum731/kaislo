@@ -18,7 +18,7 @@
 //   POST /api/livreur/deconnexion
 // ------------------------------------------------------------
 
-const DUREE_SESSION_LIVREUR = 30 * 86400;
+const DUREE_SESSION_LIVREUR = 90 * 86400; // glissante : chaque utilisation la prolonge
 const DISPATCH_VALIDES = ['tous', 'manuel'];
 
 function dispatchCommerce(string $commerceId): string
@@ -36,6 +36,7 @@ function livreurConnecte(): array
     $l = requete('SELECT l.*, j.expire_le AS jeton_expire FROM jetons_livreurs j JOIN livreurs l ON l.id = j.livreur_id WHERE j.jeton_hash = ?', [hash('sha256', $jeton)])->fetch();
     if (!$l || $l['jeton_expire'] < maintenant()) throw new ErreurApi('Session expirée : reconnectez-vous', 401);
     if (!$l['actif'] || empty($l['mdp_hash'])) throw new ErreurApi('Votre accès a été retiré par le restaurant', 403);
+    prolongerJeton('jetons_livreurs', hash('sha256', $jeton), (string) $l['jeton_expire'], DUREE_SESSION_LIVREUR);
     return $l;
 }
 
