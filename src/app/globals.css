@@ -1654,6 +1654,7 @@ html.natif .connexion form .btn.grand.bloc[type='submit'] { position: sticky; bo
 /* La bulle d'aide ne masque plus le bas des écrans */
 html.natif .connexion { padding-bottom: 76px; }
 /* Pages publiques ouvertes dans l'application (« Voir le site ») : barre de retour collée en haut */
+.maj-apk { position: fixed; inset: 0; z-index: 2000; background: var(--fond); display: grid; place-items: center; padding: 20px; }
 .barre-retour-natif { position: sticky; top: 0; z-index: 400; background: var(--fond); border-bottom: 1px solid var(--bordure); padding: 8px 12px; display: flex; align-items: center; }
 
 /* Critères du mot de passe sous le champ : vert quand rempli, rouge sinon */
