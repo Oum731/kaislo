@@ -300,7 +300,7 @@ function routeSante(): never
     }
     $version = (int) requete('SELECT MAX(version) AS v FROM kaislo_version')->fetch()['v'];
     $repere = @json_decode((string) @file_get_contents(dirname(__DIR__) . '/version.json'), true); // écrit à chaque publication du site
-    repondre(['ok' => true, 'service' => 'Kaislo API', 'base' => $c['driver'], 'versionBase' => $version, 'versionSite' => $repere['version'] ?? null, 'heure' => maintenant()]);
+    repondre(['ok' => true, 'service' => 'Kaislo API', 'base' => $c['driver'], 'versionBase' => $version, 'versionSite' => $repere['version'] ?? null, 'firebase' => firebaseEtat(), 'heure' => maintenant()]);
 }
 
 // ---------- POST /api/inscription ----------

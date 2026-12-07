@@ -75,3 +75,9 @@ test('retrait du téléphone, et signature OAuth du compte de service (RS256) qu
   const sig = spawnSync('php', ['-r', php, JSON.stringify({ pem })], { encoding: 'utf8' }).stdout;
   assert.equal(crypto.createVerify('RSA-SHA256').update('entete.charge').verify(publicKey, Buffer.from(sig, 'base64')), true);
 });
+
+test('le diagnostic dit si Firebase est configuré, sans jamais montrer le fichier ni son chemin', async () => {
+  const s = await api('GET', '/sante');
+  assert.match(s.firebase, /non configuré/);
+  assert.doesNotMatch(JSON.stringify(s), /private_key|client_email|\.json/);
+});

@@ -21,6 +21,16 @@ function firebaseCompte(): ?array
     return is_array($j) && !empty($j['project_id']) && !empty($j['client_email']) && !empty($j['private_key']) ? $j : null;
 }
 
+/** État du fichier Firebase, pour le diagnostic (GET /api/sante) : jamais son contenu ni son chemin. */
+function firebaseEtat(): string
+{
+    $chemin = (string) (lireFichierEnvCle('FirebaseCle') ?? '');
+    if ($chemin === '') return 'non configuré (ligne FirebaseCle absente du .env)';
+    if (!is_file($chemin)) return 'fichier introuvable : vérifiez le chemin complet de FirebaseCle';
+    if (!is_readable($chemin)) return 'fichier illisible : vérifiez les droits du fichier';
+    return firebaseCompte() ? 'ok' : 'fichier invalide : ce n’est pas la clé de compte de service Firebase';
+}
+
 function firebaseConfigure(): bool
 {
     return firebaseCompte() !== null || modeEssaiNotifications();
