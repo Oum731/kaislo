@@ -44,6 +44,7 @@ const PROGRAMME_DEFAUT = [
         ['clients' => 10, 'montant' => ['MAD' => 0, 'FCFA' => 0]],
         ['clients' => 25, 'montant' => ['MAD' => 0, 'FCFA' => 0]],
     ],
+    'restaurant' => ['taux' => 20, 'dureeMois' => 12], // restaurants à la commission : % de ce que Kaislo gagne sur leurs commandes, pendant ce nombre de mois
     'bonusHebdo' => ['clients' => 5, 'montant' => ['MAD' => 0, 'FCFA' => 10000]], // 5 clients démarrés dans la semaine → 10 000 FCFA
 ];
 
@@ -59,7 +60,7 @@ function creerCommissions(array $commerce, string $paiementId, float $montant, i
     $commercial = requete('SELECT * FROM commerciaux WHERE id = ?', [$commerce['commercial_id']])->fetch();
     if (!$commercial) return;
     $p = programme();
-    $deja = (int) requete("SELECT COUNT(*) AS n FROM commissions WHERE commerce_id = ? AND statut <> 'annulee'", [$commerce['id']])->fetch()['n'];
+    $deja = (int) requete("SELECT COUNT(*) AS n FROM commissions WHERE commerce_id = ? AND statut <> 'annulee' AND paiement_id NOT LIKE 'resto:%'", [$commerce['id']])->fetch()['n'];
     $parMois = round($montant / $mois * ((float) $commercial['taux'] ?: (float) $p['taux']) / 100, 2);
     $valide = !empty($commerce['commission_validee_le']);
     for ($k = 1; $k <= $mois; $k++) {
@@ -71,12 +72,41 @@ function creerCommissions(array $commerce, string $paiementId, float $montant, i
     }
 }
 
+// ---------- Part du commercial sur les restaurants à la commission ----------
+// Chaque mois TERMINÉ, le commercial touche `taux` % (20 par défaut) de ce que Kaislo a gagné sur les commandes de son restaurant ce mois-là
+// (commission après plafond et remboursements, voir releveCommissions), pendant `dureeMois` mois à partir du mois d'inscription du restaurant.
+// Une ligne par mois dans `commissions` (paiement_id = « resto:AAAA-MM »). Elle reste « en attente » tant que le restaurant n'a pas réglé son mois
+// à Kaislo, puis devient « à payer ». Idempotent : peut être appelé à chaque affichage ; les lignes déjà payées ne bougent plus.
+function synchroniserCommissionsRestaurants(?string $commercialId = null): void
+{
+    $r = (array) (programme()['restaurant'] ?? []) + PROGRAMME_DEFAUT['restaurant'];
+    $taux = max(0.0, min(100.0, (float) $r['taux']));
+    $duree = max(1, (int) $r['dureeMois']);
+    $courant = gmdate('Y-m');
+    $sql = "SELECT * FROM commerces WHERE modele_tarif = 'commission' AND commercial_id IS NOT NULL AND commercial_id <> ''" . ($commercialId !== null ? ' AND commercial_id = ?' : '');
+    foreach (requete($sql, $commercialId !== null ? [$commercialId] : [])->fetchAll() as $c) {
+        $mois = substr((string) $c['cree_le'], 0, 7);
+        for ($k = 1; $k <= $duree && preg_match('/^\d{4}-\d{2}$/', $mois) && $mois < $courant; $k++, $mois = gmdate('Y-m', strtotime($mois . '-15 +1 month'))) {
+            $releve = releveCommissions($c['id'], $mois);
+            $montant = round($releve['total'] * $taux / 100, 2);
+            $statut = !empty($releve['regleLe']) ? 'a_payer' : 'attente';
+            $ligne = requete('SELECT * FROM commissions WHERE commerce_id = ? AND commercial_id = ? AND paiement_id = ?', [$c['id'], $c['commercial_id'], 'resto:' . $mois])->fetch();
+            if (!$ligne) {
+                if ($montant > 0) requete('INSERT INTO commissions (id, commercial_id, commerce_id, paiement_id, rang, montant, devise, statut, cree_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                    [nouvelId('cm'), $c['commercial_id'], $c['id'], 'resto:' . $mois, $k, $montant, $c['devise'], $statut, maintenant()]);
+            } elseif (in_array($ligne['statut'], ['attente', 'a_payer'], true) && ((float) $ligne['montant'] !== $montant || $ligne['statut'] !== $statut)) {
+                requete('UPDATE commissions SET montant = ?, statut = ? WHERE id = ?', [$montant, $statut, $ligne['id']]);
+            }
+        }
+    }
+}
+
 // Contrôle de validation d'un client : mois payés et semaines avec des ventes depuis le premier paiement
 function controleValidation(array $commerce): array
 {
     $p = programme();
     $premier = requete('SELECT MIN(date) AS d FROM paiements WHERE commerce_id = ?', [$commerce['id']])->fetch()['d'];
-    $moisPayes = (int) requete("SELECT COUNT(*) AS n FROM commissions WHERE commerce_id = ? AND statut <> 'annulee'", [$commerce['id']])->fetch()['n'];
+    $moisPayes = (int) requete("SELECT COUNT(*) AS n FROM commissions WHERE commerce_id = ? AND statut <> 'annulee' AND paiement_id NOT LIKE 'resto:%'", [$commerce['id']])->fetch()['n'];
     $semaines = 0;
     $actives = 0;
     if ($premier) {
@@ -124,7 +154,9 @@ function clientsCommercial(string $commercialId, bool $pourEquipe): array
             'id' => $c['id'], 'nom' => $c['nom'], 'type' => $c['type'], 'ville' => $c['ville'], 'quartier' => $c['quartier'] ?? '', 'pays' => $c['pays'], 'devise' => $c['devise'],
             'inscritLe' => $c['cree_le'], 'statut' => $abonnement['statut'], 'essaiFin' => $abonnement['essaiFin'], 'periodeFin' => $abonnement['periodeFin'],
             'controle' => $controle,
-            'commissions' => array_map(fn ($m) => ['id' => $m['id'], 'rang' => (int) $m['rang'], 'montant' => (float) $m['montant'], 'devise' => $m['devise'], 'statut' => $m['statut'], 'payeLe' => $m['paye_le']],
+            'modele' => modeleTarif($c), 'tauxRestaurant' => modeleTarif($c) === 'commission' ? (float) (((array) (programme()['restaurant'] ?? []) + PROGRAMME_DEFAUT['restaurant'])['taux']) : null,
+            'commissions' => array_map(fn ($m) => ['id' => $m['id'], 'rang' => (int) $m['rang'], 'montant' => (float) $m['montant'], 'devise' => $m['devise'], 'statut' => $m['statut'], 'payeLe' => $m['paye_le'],
+                'moisCommandes' => str_starts_with((string) $m['paiement_id'], 'resto:') ? substr((string) $m['paiement_id'], 6) : null],
                 requete('SELECT * FROM commissions WHERE commerce_id = ? AND commercial_id = ? ORDER BY rang', [$c['id'], $commercialId])->fetchAll()),
         ];
         if ($pourEquipe) $ligne['telephone'] = $c['telephone'];
@@ -256,6 +288,7 @@ function commercialParCode(string $saisie): ?array
 function routeAdminCommerciaux(): never
 {
     adminConnecte(true);
+    synchroniserCommissionsRestaurants();
     $liste = array_map('versCommercial', requete('SELECT * FROM commerciaux ORDER BY cree_le DESC')->fetchAll());
     repondre(['ok' => true, 'commerciaux' => $liste, 'programme' => programme()]);
 }
@@ -263,6 +296,7 @@ function routeAdminCommerciaux(): never
 function routeAdminCommercial(): never
 {
     adminConnecte(true);
+    synchroniserCommissionsRestaurants((string) ($_GET['id'] ?? ''));
     $c = requete('SELECT * FROM commerciaux WHERE id = ?', [(string) ($_GET['id'] ?? '')])->fetch();
     if (!$c) throw new ErreurApi('Commercial introuvable', 404);
     repondre(['ok' => true, 'commercial' => versCommercial($c), 'clients' => clientsCommercial($c['id'], true), 'primes' => primesCommercial($c['id']), 'bonusHebdo' => bonusHebdoCommercial($c), 'contrat' => contratCommercial($c)]);
@@ -527,6 +561,7 @@ function connexionCommercialParLaPorteUnique(string $cleTelephone, string $secre
 function routeCommercialMoi(): never
 {
     $c = commercialConnecte();
+    synchroniserCommissionsRestaurants($c['id']);
     $infos = versCommercial($c);
     unset($infos['notes']); // notes internes de l'équipe
     repondre(['ok' => true, 'commercial' => $infos, 'clients' => clientsCommercial($c['id'], false), 'primes' => primesCommercial($c['id']), 'bonusHebdo' => bonusHebdoCommercial($c), 'contrat' => contratCommercial($c), 'programme' => programme() + ['remiseParrain' => (float) reglesTarifs()['remiseParrain']]]);

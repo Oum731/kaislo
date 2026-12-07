@@ -5,10 +5,12 @@
 // Un commerce a un « modèle de tarif » : 'abonnement' (par défaut) ou 'commission'. Avec la commission, pas d'essai ni d'échéance :
 // Kaislo prélève un pourcentage sur chaque commande LIVRÉE ou RETIRÉE qui passe par Kaislo (hors frais de livraison) ;
 // la caisse, le stock et les rapports restent sans frais.
-//   - commande trouvée grâce à Kaislo (accueil par proximité)       : CommissionKaislo   (8 % par défaut)
+//   - commande trouvée grâce à Kaislo (accueil par proximité)       : CommissionKaislo   (12 % par défaut)
 //   - commande d'un client du commerçant (lien direct, QR)           : CommissionDirecte  (2,5 % par défaut), plafonnée par mois
 //   - plafond mensuel de la commission directe, par devise            : CommissionPlafond=MAD:500,XOF:30000,EUR:50  (sans plafond si la devise n'est pas listée)
 //   - commande remboursée (paiement en ligne) : aucune commission
+// Le commercial qui a apporté un restaurant à la commission touche une part (20 % par défaut) de ce que Kaislo gagne sur ses commandes :
+// voir synchroniserCommissionsRestaurants() dans commerciaux.php.
 // Réglages du .env : ModeleRestaurant=commission (les NOUVEAUX restaurants prennent la commission ; absent = abonnement), CommissionKaislo, CommissionDirecte, CommissionPlafond.
 // L'équipe peut changer le modèle d'un commerce à la main (espace Kaislo). La commission est réglée par le commerçant à Kaislo, une fois par mois :
 // relevé dans l'application, suivi et « réglé » dans l'espace Kaislo. Kaislo ne touche pas l'argent des clients.
@@ -28,7 +30,7 @@ function nombreEnv(string $cle, float $defaut): float
 
 function tauxCommission(string $origine): float
 {
-    return $origine === 'direct' ? nombreEnv('CommissionDirecte', 2.5) : nombreEnv('CommissionKaislo', 8.0);
+    return $origine === 'direct' ? nombreEnv('CommissionDirecte', 2.5) : nombreEnv('CommissionKaislo', 12.0);
 }
 
 /** Plafond mensuel de la commission directe dans cette devise, ou null. */
@@ -132,5 +134,6 @@ function routeAdminCommissionsCommandesAgir(): never
         throw new ErreurApi('Action inconnue');
     }
     journaliser($c['id'], null, 'commission-' . $action, ['mois' => $mois, 'par' => $admin['nom']]);
+    synchroniserCommissionsRestaurants(); // la part du commercial devient « à payer » quand le restaurant a réglé son mois
     repondre(['ok' => true]);
 }
