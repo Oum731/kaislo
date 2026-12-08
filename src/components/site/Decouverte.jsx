@@ -79,24 +79,6 @@ function CarteBoutique({ b, ouvrir }) {
   );
 }
 
-// Pays du visiteur : détecté tout seul (position, adresse IP, fuseau), affiché en petit ; « Changer » ouvre la liste
-function LieuVisiteur({ pays, disponibles, changer, ouvertDebut = false }) {
-  const [ouvert, setOuvert] = useState(ouvertDebut);
-  const actuel = PAYS.find((p) => p.id === pays);
-  const connu = actuel && actuel.id !== 'XX';
-  return (
-    <p className="acc-lieu">
-      {connu ? <><Icone nom="pin" taille="sm" /> {tt(actuel.nom)}{' · '}</> : <>{tr('Pays non détecté')}{' · '}</>}
-      {ouvert ? (
-        <select className="decouverte-lieu-liste" autoFocus value={connu ? pays : ''} aria-label={tr('Changer de pays')} onChange={(e) => { if (e.target.value) { changer(e.target.value); setOuvert(false); } }} onBlur={() => connu && setOuvert(false)}>
-          <option value="">—</option>
-          {PAYS.filter((p) => p.id !== 'XX').map((p) => <option key={p.id} value={p.id}>{tt(p.nom)}{disponibles.includes(p.id) ? ' ●' : ''}</option>)}
-        </select>
-      ) : <button type="button" className="lien" onClick={() => setOuvert(true)}>{connu ? tr('Changer') : tr('Choisir mon pays')}</button>}
-    </p>
-  );
-}
-
 export default function Decouverte() {
   const [pays, setPays] = useState(null); // pays du visiteur : choisi, sinon déduit (fuseau, puis adresse IP), 'XX' si inconnu
   const [position, setPosition] = useState(null);
@@ -135,7 +117,7 @@ export default function Decouverte() {
     const q = (new URLSearchParams(window.location.search).get('q') || '').slice(0, 80);
     document.getElementById('seo-decouvrir')?.remove(); // contenu en HTML simple ajouté par le serveur pour Google : l'accueil prend le relais
     if (q) setTexte(q);
-    if (c) { setCible(c); choisirPays(c.pays); setPays(c.pays); } else trouverPays(setPays);
+    if (c) { setCible(c); choisirPays(c.pays); setPays(c.pays); } else trouverPays((p) => { if (!lireCompteLocal()?.client?.pays) setPays(p); }); // adresse IP, fuseau : seulement sans compte
     setPosition(lirePosition());
   }, []);
 
@@ -155,7 +137,7 @@ export default function Decouverte() {
   };
   // Position autorisée : elle donne le pays le plus sûr (sauf si le visiteur en a choisi un lui-même)
   useEffect(() => {
-    if (!position || lirePaysChoisi() || cible) return;
+    if (!position || lirePaysChoisi() || cible || lireCompteLocal()?.client?.pays) return;
     paysDePosition(position.lat, position.lng).then((p) => { if (p && p !== 'XX') setPays(p); });
   }, [position]); // eslint-disable-line react-hooks/exhaustive-deps
   // Lien direct d'un commerçant (kaislo.com/?b=nom-du-commerce) : la boutique s'ouvre tout de suite ; la commande est comptée « client direct »
@@ -218,7 +200,8 @@ export default function Decouverte() {
     );
   })();
   const disponibles = Object.keys(donnees?.paysDisponibles || {});
-  const changerPays = (id) => { choisirPays(id); setPays(id); };
+  // Le pays n'est plus modifiable sur l'accueil : celui du compte client (choisi à l'inscription), sinon la position, sinon l'adresse IP
+  useEffect(() => { const p = compte?.client?.pays; if (p && PAYS.some((x) => x.id === p)) setPays(p); }, [compte?.client?.pays]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------- Barre du bas : présente sur TOUS les écrans (accueil, boutique ouverte, compte, suivi de commande) ----------
   const toutFermer = () => { setCompteOuvert(false); setSuivie(''); setPanierDepart(false); };
@@ -272,15 +255,12 @@ export default function Decouverte() {
     );
   }
   if (!boutiques.length) {
-    const autres = disponibles.map((id) => PAYS.find((p) => p.id === id)).filter(Boolean);
     return (
       <div className="acc">
         {barreHaut}
-        <LieuVisiteur pays={pays} disponibles={disponibles} changer={changerPays} ouvertDebut={!paysActuel || paysActuel.id === 'XX'} />
         <div className="acc-vide">
           <span className="acc-vide-icone"><Icone nom="produits" /></span>
           <h2>{paysActuel && paysActuel.id !== 'XX' ? tr('Pas encore de boutique ici ({0})', [tt(paysActuel.nom)]) : tr('Pas encore de boutique près de vous')}</h2>
-          {autres.length > 0 && <div className="acc-puces">{autres.map((p) => <button key={p.id} type="button" className="acc-puce" onClick={() => changerPays(p.id)}>{tt(p.nom)}</button>)}</div>}
           <Link prefetch={false} className="btn" href="/app/?inscription=1">{tr('Vous êtes commerçant ? Ouvrez votre boutique')}</Link>
         </div>
       </div>
@@ -371,7 +351,6 @@ export default function Decouverte() {
   return (
     <div className="acc">
       {barreHaut}
-      <LieuVisiteur pays={pays} disponibles={disponibles} changer={changerPays} />
       {cible && (
         <p className="acc-cible" role="status">
           {cible.produit ? boutiques.flatMap((b) => b.exemples).find((e) => slugSeo(e.nom) === cible.produit)?.nom || cible.produit.replace(/-/g, ' ') : cible.ville ? boutiques.find((b) => slugSeo(b.ville) === cible.ville)?.ville || cible.ville.replace(/-/g, ' ') : ''}
