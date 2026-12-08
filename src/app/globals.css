@@ -1999,3 +1999,33 @@ button.tb-tr { cursor: pointer; }
 .ad-grand { margin: 0; font-size: 26px; font-weight: 700; font-family: var(--marque); line-height: 1.2; overflow-wrap: anywhere; }
 .ad-bouton { justify-self: start; padding: 9px 16px; border-radius: 999px; border: 0; background: var(--safran); color: #3a2a00; font-weight: 700; cursor: pointer; }
 .admin-espace .menu .menu-lien.actif { background: var(--vert-clair); color: var(--vert); }
+
+/* =============== Espace équipe Kaislo : même style de cartes sur tous les écrans =============== */
+.admin-espace .barre-haut { background: transparent; border-bottom: 0; padding-top: 18px; padding-bottom: 6px; }
+.admin-espace .barre-haut h1 { font-family: var(--marque); font-size: 28px; letter-spacing: -0.02em; }
+.admin-espace .carte,
+.admin-espace .carte-avis,
+.admin-espace .liste,
+.admin-espace .astuce,
+.admin-espace .alerte { border-radius: 16px; }
+.admin-espace .carte { padding: 18px; }
+.admin-espace .carte > h3, .admin-espace .carte > .ligne > h3 { font-family: var(--marque); font-size: 17px; }
+.admin-espace .liste { background: var(--surface); }
+.admin-espace .liste-item { min-height: 64px; padding: 12px 16px; }
+.admin-espace .liste-item:hover { background: var(--vert-tres-clair); }
+.admin-espace .kpi { border-radius: 16px; padding: 16px; }
+.admin-espace .kpi-valeur { font-family: var(--marque); font-size: 28px; }
+.admin-espace .kpis > .kpi:first-child { background: linear-gradient(145deg, #0a7a2e 0%, #05561f 55%, #04431a 100%); color: #fff; border-color: transparent; }
+.admin-espace .kpis > .kpi:first-child .muet, .admin-espace .kpis > .kpi:first-child .sous { color: #cfe8d6; }
+.admin-espace .kpis > .kpi:first-child .kpi-valeur { color: #fff; }
+.admin-espace .btn { border-radius: 999px; }
+.admin-espace .btn.petit { padding-left: 14px; padding-right: 14px; }
+.admin-espace .btn.secondaire { background: var(--surface); }
+.admin-espace .badge { border-radius: 999px; }
+.admin-espace .segment { border-radius: 999px; background: var(--surface); border: 1px solid var(--bordure); }
+.admin-espace .segment button { border-radius: 999px; }
+.admin-espace .segment button.actif { background: var(--vert); color: #fff; box-shadow: none; }
+.admin-espace .puce.actif, .admin-espace .puces .actif { background: var(--vert); color: #fff; border-color: var(--vert); }
+.admin-espace input:not([type=checkbox]):not([type=radio]), .admin-espace select, .admin-espace textarea { border-radius: 12px; }
+.admin-espace .menu { border-radius: 0 20px 20px 0; }
+@media (min-width: 900px) { .admin-espace .principal { padding-bottom: 32px; } }

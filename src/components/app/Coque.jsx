@@ -28,6 +28,8 @@ import Feuilles from './feuilles/Feuilles';
 import { EnTete } from './EnTete';
 import Marque from '@/components/Marque';
 import { tr } from '@/lib/i18n';
+import { appelApi } from '@/lib/api';
+import { useEnDirect } from '@/lib/rafraichir';
 
 // Liste des liens du menu : [écran, libellé, icône, pastille]
 export function liensMenu(s) {
@@ -59,6 +61,19 @@ export default function Coque() {
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('e') === 'discussions' && s.estGerant() && estServeur(s.d)) s.allerA('discussions');
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Nouvelle commande en ligne pendant que l'application est ouverte : bip, vibration et message à l'écran (le gérant n'a pas à guetter la liste)
+  const nouvellesVues = useRef(null);
+  useEnDirect(() => {
+    if (!s.estGerant() || !estServeur(s.d) || s.estDemoActuel()) return;
+    appelApi('GET', '/commandes-en-ligne', null, s.jetonServeur()).then((r) => {
+      const n = r.nouvelles || 0;
+      if (nouvellesVues.current !== null && n > nouvellesVues.current) {
+        sonNouveauBillet();
+        s.message(tr('Nouvelle commande en ligne ({0} à traiter)', [n]), 'info');
+      }
+      nouvellesVues.current = n;
+    }).catch(() => {});
+  }, 15000);
   // Son et vibration : nouveau billet venu d'un autre appareil, ou plat prêt pour ce serveur (réglable sur l'écran Cuisine)
   const vusCuisine = useRef(new Map());
   const cuisineLue = useRef(false);
