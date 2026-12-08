@@ -86,6 +86,7 @@ function LigneTicket({ v, gerant }) {
           {v.retourDe && <span className="badge safran">{tr('Retour sur n° {0}', [v.retourDeNumero])}</span>}
           {v.table && <span className="badge gris">{v.table}</span>}
           {v.gros && <span className="badge safran">{tr('Gros')}</span>}
+          {v.enLigne && <span className="badge">{tr('En ligne')}</span>}
           {v.aDistance && <span className="badge"><Icone nom="whatsapp" taille="sm" /></span>}
         </span>
         <span className="tres-petit muet tronque bloc-texte" style={{ marginTop: 3 }}>

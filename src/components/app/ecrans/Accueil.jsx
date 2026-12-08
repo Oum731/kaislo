@@ -108,6 +108,7 @@ export default function Accueil() {
               <Tuile id="marge" icone="depense" teinte="vert" libelle={tr('Marge')} valeur={st.marge !== null ? s.prix(st.marge) : zeroDevise(s.devise())} couleur="vert-texte"
                 detail={st.tauxMarge !== null ? tr('{0} % des ventes', [st.tauxMarge]) : tr('Ajoutez les prix d’achat')} ouvert={detail} surToucher={setDetail} />
               <Tuile id="depenses" icone="baisse" teinte="rouge" libelle={tr('Dépenses')} valeur={s.prix(st.totalDepenses)} couleur="rouge-texte" detail={tr('Solde {0}', [s.prix(st.solde)])} ouvert={detail} surToucher={setDetail} />
+              {estServeur(d) && <Tuile icone="caisse" teinte="safran" libelle={tr('Commandes en ligne à traiter')} valeur={s.commandesLigneNouvelles || 0} va={() => s.ouvrir('commandesEnLigne')} />}
               <Tuile icone="carnet" teinte="safran" libelle={tr('À recevoir')} valeur={s.prix(credit)} couleur="safran-texte" va={() => s.allerA('clients')} />
               <Tuile id="remises" icone="remise" teinte="bleu" libelle={tr('Remises')} valeur={s.prix(st.remises)} detail={tr('accordées sur la période')} ouvert={detail} surToucher={setDetail} />
               {s.aTables() ? (

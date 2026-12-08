@@ -14,6 +14,7 @@ import { estServeur } from '@/lib/donnees/synchro.js';
 import { appelApi } from '@/lib/api.js';
 import { posteDuTicket } from '@/lib/donnees/postes.js';
 import { creerRetour } from '@/lib/donnees/retours.js';
+import { commandesARepertorier, venteDepuisCommande } from '@/lib/donnees/vente-en-ligne.js';
 import { tr } from '@/lib/i18n';
 
 // Billets de l'écran Cuisine pour des lignes envoyées : un billet par destination (cuisine, bar) d'après la catégorie de chaque article.
@@ -233,6 +234,20 @@ export const trancheCaisse = (set, get) => ({
     // Impression automatique seulement si une imprimante est connectée ET si l'option est active (facultatif)
     if (get().imprimante.connectee && get().prefs.impressionAuto !== false) get().imprimerVente(vente);
     return vente;
+  },
+
+  // Commandes de la boutique en ligne livrées ou retirées : répertoriées comme ventes (tableau de bord, rapports, stock). Renvoie le nombre ajouté.
+  enregistrerVentesEnLigne(commandes) {
+    const d0 = get().d;
+    if (!estServeur(d0) || get().estDemoActuel?.() || !commandesARepertorier(d0, commandes).length) return 0;
+    let ajoutees = 0;
+    get().majDonnees((d) => {
+      let n = d.prochainNumero;
+      const ventes = commandesARepertorier(d, commandes).map((c) => venteDepuisCommande(d, c, n++, tr('Boutique en ligne')));
+      ajoutees = ventes.length;
+      return ventes.length ? { ventes: [...d.ventes, ...ventes], prochainNumero: n } : {};
+    });
+    return ajoutees;
   },
 
   // --- Annulation (code PIN du gérant obligatoire) ---

@@ -71,6 +71,7 @@ export default function Coque() {
   const veiller = () => {
     if (!estServeur(s.d) || s.estDemoActuel()) return;
     appelApi('GET', '/commandes-en-ligne', null, s.jetonServeur()).then((r) => {
+      useKaislo.getState().enregistrerVentesEnLigne(r.commandes || []); // livrées : répertoriées comme ventes (chiffres, rapports, stock)
       const n = r.nouvelles || 0;
       if (nouvellesVues.current !== null && n > nouvellesVues.current) {
         sonNouveauBillet();

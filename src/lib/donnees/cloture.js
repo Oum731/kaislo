@@ -7,6 +7,7 @@
 //                   − dépenses payées avec l'argent de la caisse
 // Le vendeur compte les billets, l'application calcule l'écart.
 // ------------------------------------------------------------
+import { PAIEMENT_EN_LIGNE, PAIEMENT_A_LA_LIVRAISON } from './vente-en-ligne.js';
 import { arrondir } from '../utils/format.js';
 import { CREDIT } from './modeles.js';
 
@@ -38,6 +39,8 @@ export function calculerCloture(d, debut, fin, fondDeCaisse) {
   // Total par mode de paiement (dans l'ordre du commerce, + Crédit s'il y en a)
   const modes = [...d.commerce.modesPaiement];
   if (ventes.some((v) => v.paiement === CREDIT)) modes.push(CREDIT);
+  // Commandes de la boutique en ligne livrées (voir vente-en-ligne.js) : leurs modes de paiement ne sont pas ceux de la caisse
+  for (const m of [PAIEMENT_EN_LIGNE, PAIEMENT_A_LA_LIVRAISON]) if (ventes.some((v) => v.paiement === m) && !modes.includes(m)) modes.push(m);
   // Chaque mode donne : total vendu, crédits remboursés reçus par ce mode, et « recu » = ce que le vendeur a vraiment reçu
   // (le Crédit n'est pas de l'argent reçu : il reste dans le carnet)
   const parPaiement = modes.map((mode) => {

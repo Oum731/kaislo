@@ -13,9 +13,10 @@ import { useEnDirect } from '@/lib/rafraichir';
 import { formatDate, formatHeure } from '@/lib/utils/format';
 import { tr } from '@/lib/i18n';
 
-const SUITE = { nouvelle: 'confirmee', confirmee: 'prete', prete: 'livree' };
+// Étapes d'une commande : acceptée → prête → (en route, si livraison) → livrée. Livrée ou retirée : elle devient une vente (chiffres, rapports, stock).
+const suivant = (c) => ({ nouvelle: 'confirmee', confirmee: 'prete', prete: c.mode === 'retrait' ? 'livree' : 'en_route', en_route: 'livree' }[c.statut]);
 const libelle = (id) => ({ nouvelle: tr('Nouvelle'), confirmee: tr('Confirmée'), prete: tr('Prête'), en_route: tr('En route'), livree: tr('Livrée'), annulee: tr('Annulée') }[id] || id);
-const action = (id) => ({ nouvelle: tr('Confirmer'), confirmee: tr('Prête'), prete: tr('Livrée') }[id]);
+const action = (c) => ({ nouvelle: tr('Confirmer'), confirmee: tr('Prête'), prete: c.mode === 'retrait' ? tr('Retirée') : tr('En route'), en_route: tr('Livrée') }[c.statut]);
 const initiales = (nom) => (nom || '?').trim().slice(0, 2).toUpperCase();
 
 export function BarreRecherche({ valeur, surChanger }) {
@@ -116,24 +117,30 @@ export function CommandesEnLigne({ limite = 5, complet = false }) {
   useEffect(() => { charger(); }, [actif]); // eslint-disable-line react-hooks/exhaustive-deps
   useEnDirect(charger, 15000);
   const avancer = async (c) => {
-    try { await appelApi('POST', '/commandes-en-ligne', { id: c.id, statut: SUITE[c.statut] }, s.jetonServeur()); charger(); } catch (e) { s.message(e.message, 'erreur'); }
+    try { await appelApi('POST', '/commandes-en-ligne', { id: c.id, statut: suivant(c) }, s.jetonServeur()); charger(); } catch (e) { s.message(e.message, 'erreur'); }
   };
   if (!actif) return null;
   const ouvertes = (liste || []).filter((c) => !['livree', 'annulee'].includes(c.statut));
+  const terminees = (liste || []).filter((c) => ['livree', 'annulee'].includes(c.statut));
+  const modeTexte = (c) => (c.mode === 'retrait' ? tr('À retirer') : tr('Livraison'));
   return (
     <section className="tb-bloc">
-      <div className="ligne espace"><h3>{tr('Commandes en ligne')}</h3>{s.estGerant() && <button className="lien" onClick={() => s.ouvrir('commandesEnLigne')}>{tr('Tout voir')}</button>}</div>
+      <div className="ligne espace"><h3>{tr('Commandes en ligne')}</h3><button className="lien" onClick={() => s.ouvrir('commandesEnLigne')}>{tr('Détails et livreur')}</button></div>
       <div className="pile" style={{ gap: 10 }}>
         {ouvertes.slice(0, limite).map((c) => (
           <div key={c.id} className="tb-cmd">
             <div className="ligne espace"><b>#{c.numero} · {c.client?.nom || ''}</b><i className={'tb-badge ' + (c.statut === 'nouvelle' ? 'safran' : 'vert')}>{libelle(c.statut)}</i></div>
-            <p className="tres-petit tb-muet">{(c.lignes || []).map((l) => l.quantite + ' × ' + l.nom).join(', ')}</p>
-            <div className="ligne espace"><b>{s.prix(c.total)}</b>{SUITE[c.statut] && <button className="btn petit" onClick={() => avancer(c)}>{action(c.statut)}</button>}</div>
+            <p className="tres-petit tb-muet">{modeTexte(c)} · {(c.lignes || []).map((l) => l.quantite + ' × ' + l.nom).join(', ')}</p>
+            <div className="ligne espace"><b>{s.prix(c.total)}</b>{suivant(c) && <button className="btn petit" onClick={() => avancer(c)}>{action(c)}</button>}</div>
           </div>
         ))}
         {liste && !ouvertes.length && <p className="petit tb-muet">{tr('Aucune commande en attente.')}</p>}
-        {complet && (liste || []).filter((c) => ['livree', 'annulee'].includes(c.statut)).slice(0, 5).map((c) => (
-          <div key={c.id} className="tb-cmd"><div className="ligne espace"><b>#{c.numero} · {c.client?.nom || ''}</b><i className={'tb-badge ' + (c.statut === 'annulee' ? 'rouge' : 'vert')}>{libelle(c.statut)}</i></div><b>{s.prix(c.total)}</b></div>
+        {terminees.length > 0 && <p className="tres-petit tb-muet" style={{ marginTop: 6 }}>{tr('Terminées (comptées dans vos ventes)')}</p>}
+        {terminees.slice(0, complet ? 8 : 3).map((c) => (
+          <div key={c.id} className="tb-cmd">
+            <div className="ligne espace"><b>#{c.numero} · {c.client?.nom || ''}</b><i className={'tb-badge ' + (c.statut === 'annulee' ? 'rouge' : 'vert')}>{libelle(c.statut)}</i></div>
+            <div className="ligne espace"><span className="tres-petit tb-muet">{formatDate(c.modifieLe || c.creeLe).slice(0, 5)} · {modeTexte(c)}</span><b>{s.prix(c.total)}</b></div>
+          </div>
         ))}
       </div>
     </section>

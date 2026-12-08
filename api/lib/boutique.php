@@ -290,7 +290,7 @@ function routeBoutiqueEnregistrer(): never
 function versCommandeLigne(array $c): array
 {
     return [
-        'id' => $c['id'], 'numero' => (int) $c['numero'], 'statut' => $c['statut'], 'creeLe' => $c['cree_le'],
+        'id' => $c['id'], 'numero' => (int) $c['numero'], 'statut' => $c['statut'], 'creeLe' => $c['cree_le'], 'modifieLe' => $c['modifie_le'] ?? $c['cree_le'],
         'client' => ['nom' => $c['client_nom'], 'telephone' => $c['client_telephone'], 'adresse' => $c['adresse']],
         'note' => $c['note'], 'lignes' => json_decode($c['lignes'], true) ?: [], 'total' => (float) $c['total'], 'devise' => $c['devise'],
         'gros' => !empty($c['gros']),
