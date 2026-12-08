@@ -33,6 +33,7 @@ function prefsNotifications(array $reglages): array
         'email' => ($n['email'] ?? true) !== false,
         'whatsapp' => ($n['whatsapp'] ?? false) === true, // jamais sans l'accord du gérant
         'commandes' => ($n['commandes'] ?? true) !== false,
+        'emailCommandes' => ($n['emailCommandes'] ?? false) === true, // une commande se signale sur le téléphone (push) : l'e-mail n'est envoyé que si le gérant le demande
         'push' => ($n['push'] ?? true) !== false, // notification sur les appareils où le gérant l'a autorisée
     ];
 }
@@ -300,7 +301,7 @@ function envoyerNotification(array $commerce, array $reglages, string $type, arr
     $resultats = [];
     $id = $commerce['id'];
 
-    if ($prefs['email'] && $canaux['email']) {
+    if ($prefs['email'] && $canaux['email'] && ($type !== 'commande' || $prefs['emailCommandes'])) {
         $ok = modeEssaiNotifications() ? true : envoyerEmailMaintenant($canaux['email'], $contenu['sujet'], $contenu['corps']);
         $detail = modeEssaiNotifications() ? "essai : à {$canaux['email']}\n{$contenu['sujet']}\n\n{$contenu['corps']}" : $canaux['email'];
         noterNotification($id, $type, 'email', $ok ? 'envoye' : 'echec', $detail);

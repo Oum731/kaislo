@@ -173,6 +173,13 @@ test('nouvelle commande en ligne : le commerçant est prévenu, sauf s’il l’
   const b = await api('POST', '/boutique', { actif: true, conditionsAcceptees: true, slug: 'chez-awa-notif', whatsapp: '0712345613', description: '', livraison: '' }, gerant.jeton);
   assert.equal(b.ok, true, JSON.stringify(b));
   const commande = { b: 'chez-awa-notif', client: { nom: 'Koffi', telephone: '0701020304', adresse: 'Cocody Angré' }, note: 'Sans piment', lignes: [{ produitId: 'p1', quantite: 2 }] };
+  // Par défaut, une commande n'est PAS envoyée par e-mail (elle se signale sur le téléphone) : seul WhatsApp part ici
+  const avant0 = notes().length;
+  assert.equal((await api('POST', '/public/commande', commande)).statut, 201);
+  await attendre(400);
+  assert.deepEqual(notes().slice(avant0).filter((n) => n.type === 'commande').map((n) => n.canal), ['whatsapp']);
+  // Le gérant peut demander l'e-mail en plus
+  await api('POST', '/donnees', { elements: [reglages({ heure: 0, whatsapp: true, commandes: true, emailCommandes: true })] }, gerant.jeton);
   const avant = notes().length;
   const r = await api('POST', '/public/commande', commande);
   assert.equal(r.statut, 201, JSON.stringify(r));
@@ -180,7 +187,7 @@ test('nouvelle commande en ligne : le commerçant est prévenu, sauf s’il l’
   const nouvelles = notes().slice(avant).filter((n) => n.type === 'commande');
   assert.deepEqual(nouvelles.map((n) => n.canal).sort(), ['email', 'whatsapp']);
   const mail = nouvelles.find((n) => n.canal === 'email');
-  assert.match(mail.detail, /nouvelle commande en ligne n° 1 — 5 000 FCFA/);
+  assert.match(mail.detail, /nouvelle commande en ligne n° 2 — 5 000 FCFA/);
   assert.match(mail.detail, /2 × Riz/);
   assert.match(mail.detail, /Cocody Angré/);
   assert.match(mail.detail, /Sans piment/);

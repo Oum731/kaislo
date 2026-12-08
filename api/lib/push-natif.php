@@ -110,6 +110,12 @@ function appareilsNatifsCommerce(string $commerceId): array
     return requete("SELECT a.* FROM appareils_natifs a JOIN utilisateurs u ON u.id = a.proprietaire_id WHERE a.type = 'gerant' AND a.commerce_id = ? AND u.role = 'gerant' AND u.actif = 1", [$commerceId])->fetchAll();
 }
 
+/** Téléphones du gérant et des vendeurs actifs du commerce : ce sont eux qui traitent les commandes en ligne. */
+function appareilsNatifsEquipe(string $commerceId): array
+{
+    return requete("SELECT a.* FROM appareils_natifs a JOIN utilisateurs u ON u.id = a.proprietaire_id WHERE a.commerce_id = ? AND u.role IN ('gerant', 'vendeur') AND u.actif = 1 AND a.type IN ('gerant', 'vendeur')", [$commerceId])->fetchAll();
+}
+
 /** Envoie à ces téléphones. Renvoie [joints, nombre de téléphones]. Les téléphones qui ne répondent plus sont oubliés. */
 function envoyerPushNatif(array $appareils, string $commerceId, string $type, string $titre, string $texte, string $url = '/app/', string $canal = 'commandes'): array
 {
