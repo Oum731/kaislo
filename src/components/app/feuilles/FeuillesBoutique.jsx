@@ -480,9 +480,10 @@ export function FeuilleCommandesEnLigne() {
                 <p><b>{tr('Total : {0}', [formatPrix(c.total, c.devise)])}</b></p>
                 {venteDe(c) && (
                   <div className="info-verte petit pile">
-                    <span><b>{tr('Déjà encaissée : ticket n° {0}', [venteDe(c).numero])}</b> · {formatPrix(venteDe(c).total, c.devise)}</span>
-                    {Math.abs((venteDe(c).sousTotal ?? venteDe(c).total) - c.total) > 0.005 && <span className="alerte">{tr('Le total de la commande a changé depuis l’encaissement. Annulez le ticket ou refaites la vente.')}</span>}
-                    <button type="button" className="lien" onClick={() => s.ouvrir('ticket', { vente: venteDe(c) })}>{tr('Voir le ticket')}</button>
+                    <p><b>{tr('Déjà encaissée : ticket n° {0}', [venteDe(c).numero])}</b> · {formatPrix(venteDe(c).total, c.devise)}</p>
+                    {/* Le ticket porte sur les articles : ni la livraison (frais) ni le code promo n'y figurent */}
+                    {Math.abs((venteDe(c).sousTotal ?? venteDe(c).total) - (c.total - (c.frais || 0) + (c.remise || 0))) > 0.005 && <p className="alerte">{tr('Le total de la commande a changé depuis l’encaissement. Annulez le ticket ou refaites la vente.')}</p>}
+                    <div><button type="button" className="lien" onClick={() => s.ouvrir('ticket', { vente: venteDe(c) })}>{tr('Voir le ticket')}</button></div>
                   </div>
                 )}
                 <div className="grille-2">
