@@ -29,6 +29,7 @@ export function FeuilleNotifications() {
   const email = choix.email !== false;
   const whatsapp = choix.whatsapp === true;
   const commandes = choix.commandes !== false;
+  const emailCommandes = choix.emailCommandes === true;
 
   const charger = () => appelApi('GET', '/notifications', null, s.jetonServeur()).then(setEtat).catch((e) => setErreur(e.horsLigne ? tr('Connexion internet nécessaire') : e.message));
   useEffect(() => { charger(); etatPush().then(setAppareil); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -154,6 +155,12 @@ export function FeuilleNotifications() {
             <span className="grandit"><b>{tr('Nouvelles commandes en ligne')}</b><span className="tres-petit muet bloc-texte">{tr('Un message dès qu’un client commande')}</span></span>
             <Interrupteur actif={commandes} surChanger={(v) => regler({ commandes: v })} label={tr('Nouvelles commandes en ligne')} />
           </div>
+          {commandes && (
+            <div className="ligne" style={{ marginTop: 10 }}>
+              <span className="grandit"><b className="petit">{tr('Aussi par e-mail')}</b><span className="tres-petit muet bloc-texte">{tr('Les commandes sont signalées sur le téléphone ; activez l’e-mail si vous le souhaitez en plus')}</span></span>
+              <Interrupteur actif={emailCommandes} surChanger={(v) => regler({ emailCommandes: v })} label={tr('Commandes aussi par e-mail')} />
+            </div>
+          )}
         </div>
 
         {/* Résultat de l'essai et derniers envois */}
