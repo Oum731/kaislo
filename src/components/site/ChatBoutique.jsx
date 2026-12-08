@@ -24,8 +24,9 @@ function identifiantVisiteur() {
   return v;
 }
 
-export default function ChatBoutique({ slug, nomBoutique, releve = false }) {
-  const [ouvert, setOuvert] = useState(false);
+export default function ChatBoutique({ slug, nomBoutique, releve = false, ouvertDepart = false, sansBulle = false, surFermer }) {
+  const [ouvert, setOuvertEtat] = useState(ouvertDepart);
+  const setOuvert = (o) => { setOuvertEtat(o); if (!o) surFermer?.(); };
   const [messages, setMessages] = useState([]);
   const [texte, setTexte] = useState('');
   const [nom, setNom] = useState('');
@@ -84,6 +85,7 @@ export default function ChatBoutique({ slug, nomBoutique, releve = false }) {
     }
   };
 
+  if (!ouvert && sansBulle) return null;
   if (!ouvert) {
     return (
       <button className={"chat-bulle-boutique" + (releve ? " releve" : "")} onClick={() => setOuvert(true)} aria-label={tr('Discuter avec {0}', [nomBoutique])}>

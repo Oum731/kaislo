@@ -695,11 +695,11 @@ function routeCommandeSuivi(): never
     $l = preg_match('/^[a-f0-9]{20}$/', $cle) ? requete('SELECT * FROM commandes_en_ligne WHERE suivi_cle = ?', [$cle])->fetch() : false;
     if (!$l) { noterEchec($cleIp, 60); throw new ErreurApi('Commande introuvable', 404); }
     $c = requete('SELECT nom FROM commerces WHERE id = ?', [$l['commerce_id']])->fetch();
-    $b = requete('SELECT whatsapp_cle FROM boutiques WHERE commerce_id = ?', [$l['commerce_id']])->fetch();
-    $lignes = array_map(fn ($x) => ['nom' => (string) ($x['nom'] ?? ''), 'quantite' => (int) ($x['quantite'] ?? 0)], json_decode($l['lignes'], true) ?: []);
+    $b = requete('SELECT whatsapp_cle, slug FROM boutiques WHERE commerce_id = ?', [$l['commerce_id']])->fetch();
+    $lignes = articlesDeCommande((string) $l['lignes']);
     header('Cache-Control: private, no-store');
     repondre(['ok' => true, 'commande' => [
-        'numero' => (int) $l['numero'], 'statut' => $l['statut'], 'mode' => $l['mode'] ?: 'livraison', 'boutique' => $c['nom'] ?? '', 'whatsapp' => $b['whatsapp_cle'] ?? '',
+        'numero' => (int) $l['numero'], 'statut' => $l['statut'], 'mode' => $l['mode'] ?: 'livraison', 'boutique' => $c['nom'] ?? '', 'slug' => $b['slug'] ?? '', 'whatsapp' => $b['whatsapp_cle'] ?? '',
         'adresse' => $l['adresse'], 'total' => (float) $l['total'], 'frais' => (float) ($l['frais'] ?? 0), 'remise' => (float) ($l['remise'] ?? 0), 'coupon' => $l['coupon_code'] ?: null, 'devise' => $l['devise'], 'creeLe' => $l['cree_le'], 'modifieLe' => $l['modifie_le'], 'lignes' => $lignes,
         // Livreur et code de remise : le client donne ce code au livreur à la livraison
         'livreur' => !empty($l['livreur_nom']) ? mb_substr(nomPropre(explode(' ', (string) $l['livreur_nom'])[0]), 0, 30) : null,

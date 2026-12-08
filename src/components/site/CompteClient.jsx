@@ -13,6 +13,8 @@ import { tr, tt } from '@/lib/i18n';
 import { useCompteClient, ouvrirCompte, actualiserCompte, enregistrerProfil, commandesDuCompte, rattacherCommandes, fermerCompte, supprimerCompte, demanderVerification, demanderRole } from '@/lib/compte-client';
 import { ChampCodeWhatsApp, OubliCode } from '@/components/site/VerificationNumero';
 import APropos from '@/components/site/APropos';
+import ChatBoutique from '@/components/site/ChatBoutique';
+import { appelApi } from '@/lib/api';
 
 const erreurTexte = (e) => (e.horsLigne ? tr('Pas de connexion internet : réessayez dans un instant.') : e.message);
 
@@ -82,21 +84,29 @@ const ETAPE = () => ({ nouvelle: tr('Commande envoyée'), confirmee: tr('Accept�
 
 const ETAPE_COURTE = () => ({ nouvelle: tr('Envoyée'), confirmee: tr('Acceptée'), prete: tr('Prête'), en_route: tr('En route'), annulee: tr('Annulée') });
 
-/** Écran « Commandes » (onglet du menu) : seulement les commandes, chacune ouvre son suivi. */
+/** Écran « Commandes » (onglet du menu) : les commandes avec leurs ARTICLES (photo, quantité), filtrables par boutique ; chacune ouvre son suivi et permet d'écrire à la boutique. */
 export function CommandesClient({ ouvrirSuivi, surBoutiques, surCompte }) {
   const compte = useCompteClient();
   const [commandes, setCommandes] = useState(null);
-  const locales = typeof window === 'undefined' ? [] : lireCommandesSuivies();
+  const [boutique, setBoutique] = useState(''); // filtre : nom de la boutique, '' = toutes
+  const [ecrire, setEcrire] = useState(null); // { slug, nom } : discussion ouverte avec la boutique
   useEffect(() => {
-    if (!compte) { setCommandes([]); return; }
-    commandesDuCompte().then(setCommandes).catch(() => setCommandes([]));
+    if (compte) { commandesDuCompte().then(setCommandes).catch(() => setCommandes([])); return; }
+    // Sans compte : les commandes de cet appareil, relues une à une
+    const locales = lireCommandesSuivies().slice(0, 10);
+    Promise.all(locales.map((l) => appelApi('GET', '/public/commande-suivi?cle=' + encodeURIComponent(l.cle))
+      .then((r) => ({ ...r.commande, cle: l.cle, numero: r.commande.numero ?? l.numero, boutique: r.commande.boutique || l.boutique, articles: r.commande.lignes || [] }))
+      .catch(() => ({ cle: l.cle, numero: l.numero, boutique: l.boutique, statut: null, articles: [] })))).then(setCommandes);
   }, [!!compte]); // eslint-disable-line react-hooks/exhaustive-deps
-  const liste = compte ? commandes : locales.map((c) => ({ cle: c.cle, numero: c.numero, boutique: c.boutique, statut: null }));
+  const boutiques = [...new Set((commandes || []).map((o) => o.boutique).filter(Boolean))];
+  const liste = (commandes || []).filter((o) => !boutique || o.boutique === boutique);
+  const titre = (o) => { const a = o.articles || []; return a.length ? a[0].nom + (a.length > 1 ? ' ' + tr('et {0} autre(s)', [a.length - 1]) : '') : tr('Commande n° {0}', [o.numero]); };
+  const libelleStatut = (o) => (o.statut === 'livree' ? (o.mode === 'retrait' ? tr('Retirée') : tr('Livrée')) : o.statut === 'annulee' ? tr('Annulée') : (ETAPE_COURTE()[o.statut] || o.statut));
   return (
     <div className="acc">
       <h1 className="acc-titre-ecran">{tr('Commandes')}</h1>
-      {liste === null && <p className="acc-rien">{tr('Chargement…')}</p>}
-      {liste?.length === 0 && (
+      {commandes === null && <p className="acc-rien">{tr('Chargement…')}</p>}
+      {commandes?.length === 0 && (
         <div className="acc-vide">
           <span className="acc-vide-icone"><Icone nom="ventes" /></span>
           <h2>{tr('Aucune commande')}</h2>
@@ -104,18 +114,35 @@ export function CommandesClient({ ouvrirSuivi, surBoutiques, surCompte }) {
           {!compte && <button type="button" className="btn secondaire" onClick={surCompte}>{tr('Me connecter')}</button>}
         </div>
       )}
+      {boutiques.length > 1 && (
+        <div className="acc-puces" role="group" aria-label={tr('Filtrer par boutique')}>
+          <button type="button" className={'acc-puce' + (!boutique ? ' actif' : '')} onClick={() => setBoutique('')}>{tr('Toutes')}</button>
+          {boutiques.map((b) => <button key={b} type="button" className={'acc-puce' + (boutique === b ? ' actif' : '')} onClick={() => setBoutique(boutique === b ? '' : b)}>{b}</button>)}
+        </div>
+      )}
       <div className="acc-liste">
-        {liste?.map((o) => (
-          <button key={o.cle} type="button" className="acc-commande-ligne" onClick={() => ouvrirSuivi(o.cle)}>
-            <span className="acc-commande-icone"><Icone nom="ventes" /></span>
-            <span className="acc-commande-infos">
-              <b>{o.boutique}</b>
-              <span className="tres-petit muet">n° {o.numero}{o.creeLe ? ' · ' + new Date(o.creeLe).toLocaleDateString() : ''}{o.total != null ? ' · ' + formatPrix(o.total, o.devise) : ''}</span>
-            </span>
-            {o.statut && <span className={'badge' + (o.statut === 'livree' ? '' : o.statut === 'annulee' ? ' gris' : ' safran')}>{o.statut === 'livree' ? (o.mode === 'retrait' ? tr('Retirée') : tr('Livrée')) : ETAPE_COURTE()[o.statut] || o.statut}</span>}
-          </button>
+        {liste.map((o) => (
+          <div key={o.cle} className="acc-commande-carte">
+            <button type="button" className="acc-commande-ligne" onClick={() => ouvrirSuivi(o.cle)}>
+              <span className="acc-commande-photos">
+                {(o.articles || []).slice(0, 3).map((a, i) => (a.photo ? <img key={i} src={a.photo} alt="" width="44" height="44" loading="lazy" /> : <span key={i} className="acc-commande-vignette">{(a.nom || '?').charAt(0).toUpperCase()}</span>))}
+                {!(o.articles || []).length && <span className="acc-commande-icone"><Icone nom="ventes" /></span>}
+              </span>
+              <span className="acc-commande-infos">
+                <b>{titre(o)}</b>
+                <span className="tres-petit muet">{(o.articles || []).slice(0, 3).map((a) => a.quantite + ' × ' + a.nom).join(' · ')}</span>
+                <span className="tres-petit muet">n° {o.numero}{o.creeLe ? ' · ' + new Date(o.creeLe).toLocaleDateString() : ''}{o.total != null ? ' · ' + formatPrix(o.total, o.devise) : ''}</span>
+              </span>
+              {o.statut && <span className={'badge' + (o.statut === 'livree' ? '' : o.statut === 'annulee' ? ' gris' : ' safran')}>{libelleStatut(o)}</span>}
+            </button>
+            <div className="acc-commande-pied">
+              <span className="tres-petit muet">{o.boutique}</span>
+              {(o.slug || o.whatsapp) && <button type="button" className="lien petit" onClick={() => (o.slug ? setEcrire({ slug: o.slug, nom: o.boutique }) : window.open('https://wa.me/' + o.whatsapp, '_blank'))}>{tr('Écrire à la boutique')}</button>}
+            </div>
+          </div>
         ))}
       </div>
+      {ecrire && <ChatBoutique slug={ecrire.slug} nomBoutique={ecrire.nom} ouvertDepart sansBulle surFermer={() => setEcrire(null)} />}
     </div>
   );
 }
