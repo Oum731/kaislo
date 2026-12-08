@@ -1688,3 +1688,86 @@ html.natif .ecran-chargement > .carte { border: 0; box-shadow: none; padding: 0;
 html.natif .ecran-chargement > .carte .logo { font-size: 24px; margin-bottom: 4px; }
 html.natif .ecran-chargement > .carte h2 { font-size: 24px; margin: 6px 0 0; }
 html.natif .ecran-chargement > .carte .btn { min-height: 52px; font-size: 16px; }
+
+/* ---------- Accueil client « application » : recherche, bannière, catégories rondes, produits avec +, boutiques, barre du bas ---------- */
+.acc { display: grid; gap: 16px; max-width: 1100px; margin: 0 auto; padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+:where(.acc) button { font: inherit; color: inherit; cursor: pointer; }
+.acc-haut { display: flex; gap: 10px; align-items: center; }
+.acc-recherche { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 16px; border-radius: 999px; background: var(--surface); border: 1px solid var(--bordure); box-shadow: 0 2px 10px rgba(20, 33, 28, 0.06); color: var(--encre-3); }
+.acc-recherche input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 15px; color: var(--encre); }
+.acc-recherche:focus-within { border-color: var(--vert); }
+.acc-compte { flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--vert); color: #fff; border: 0; font-weight: 700; box-shadow: 0 2px 10px rgba(5, 86, 31, 0.3); }
+.acc-statut { margin: 0; font-size: 13px; color: var(--encre-3); }
+.acc-lieu { margin: 0; display: inline-flex; align-items: center; gap: 6px; justify-self: start; padding: 6px 12px; border-radius: 999px; background: var(--vert-clair); color: var(--vert); font-size: 13px; font-weight: 600; }
+.acc-lieu .lien { color: var(--vert); text-decoration: underline; font-weight: 700; background: none; border: 0; padding: 0; }
+.acc-lieu select { border: 0; background: transparent; font: inherit; color: var(--vert); max-width: 160px; }
+.acc-cible { margin: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-weight: 700; }
+.acc-banniere { position: relative; overflow: hidden; display: flex; align-items: stretch; justify-content: space-between; gap: 8px; min-height: 160px; border-radius: 22px; background: linear-gradient(135deg, #04431a 0%, #0a6a2b 55%, #3f9a4d 100%); color: #fff; text-align: left; border: 0; padding: 0; width: 100%; box-shadow: 0 10px 28px rgba(5, 86, 31, 0.28); }
+.acc-banniere-texte { display: grid; align-content: center; justify-items: start; gap: 8px; padding: 20px 8px 20px 20px; flex: 1 1 55%; min-width: 0; }
+.acc-banniere-texte b { font-family: var(--marque); font-size: clamp(20px, 5.4vw, 30px); line-height: 1.12; overflow-wrap: anywhere; }
+.acc-banniere-badge { background: var(--safran); color: #3b2a12; font-weight: 800; border-radius: 999px; padding: 3px 10px; font-size: 14px; }
+.acc-banniere-prix { font-size: 16px; font-weight: 700; }
+.acc-banniere-prix s { opacity: 0.65; font-weight: 500; margin-left: 6px; }
+.acc-banniere-go { display: inline-flex; align-items: center; gap: 6px; background: #c8f06a; color: #0b3d19; font-weight: 800; border-radius: 999px; padding: 9px 16px; font-size: 15px; }
+.acc-banniere-photo { flex: 0 0 42%; display: grid; place-items: center; font-size: 64px; }
+.acc-banniere-photo img { width: 100%; height: 100%; object-fit: cover; mask-image: linear-gradient(to right, transparent, #000 28%); -webkit-mask-image: linear-gradient(to right, transparent, #000 28%); }
+.acc-rayons { display: flex; gap: 14px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: none; }
+.acc-rayons::-webkit-scrollbar { display: none; }
+.acc-rayon { flex: none; display: grid; justify-items: center; align-content: start; gap: 6px; width: 82px; background: none; border: 0; padding: 0; font-size: 12px; font-weight: 600; color: var(--encre-2); text-align: center; }
+.acc-rayon-rond { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--bordure); box-shadow: 0 2px 8px rgba(20, 33, 28, 0.07); color: var(--vert); }
+.acc-rayon-rond .ic { width: 26px; height: 26px; }
+.acc-rayon.actif .acc-rayon-rond { background: var(--vert); color: #fff; border-color: var(--vert); box-shadow: 0 6px 16px rgba(5, 86, 31, 0.32); }
+.acc-rayon.actif { color: var(--vert); }
+.acc-rayon span:last-child { line-height: 1.15; overflow-wrap: anywhere; }
+.acc-section { display: grid; gap: 12px; }
+.acc-section h2 { margin: 0; font-size: 20px; }
+.acc-defile { display: flex; gap: 12px; overflow-x: auto; padding: 2px 2px 10px; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.acc-defile::-webkit-scrollbar { display: none; }
+.acc-produit { position: relative; flex: 0 0 156px; display: grid; gap: 4px; text-align: left; background: var(--surface); border: 1px solid var(--bordure); border-radius: 18px; padding: 8px 8px 10px; scroll-snap-align: start; box-shadow: 0 3px 12px rgba(20, 33, 28, 0.07); align-content: start; }
+.acc-produit .annuaire-vignette { width: 100%; aspect-ratio: 1; border-radius: 12px; }
+.acc-produit-promo { position: absolute; top: 14px; left: 14px; background: var(--rouge); color: #fff; font-weight: 800; font-size: 12px; border-radius: 999px; padding: 2px 8px; }
+.acc-produit-nom { font-size: 14px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.4em; }
+.acc-produit-boutique { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acc-produit-bas { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 2px; font-size: 16px; }
+.acc-plus { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--vert); color: #fff; box-shadow: 0 4px 10px rgba(5, 86, 31, 0.35); }
+.acc-plus .ic { width: 18px; height: 18px; }
+.acc-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+.acc-boutique { display: grid; gap: 12px; text-align: left; background: var(--surface); border: 1px solid var(--bordure); border-radius: 20px; padding: 14px; box-shadow: 0 3px 14px rgba(20, 33, 28, 0.07); min-width: 0; }
+.acc-boutique:active { transform: scale(0.99); }
+.acc-boutique-tete { display: flex; align-items: center; gap: 12px; }
+.acc-logo { width: 48px; height: 48px; flex: none; border-radius: 14px; object-fit: contain; background: #fff; border: 1px solid var(--bordure); padding: 3px; }
+.acc-initiale { display: grid; place-items: center; background: var(--vert-clair); color: var(--vert); font-weight: 800; font-size: 20px; border-color: transparent; }
+.acc-boutique-nom { display: grid; gap: 1px; min-width: 0; flex: 1; }
+.acc-boutique-nom b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acc-note { display: inline-flex; align-items: center; gap: 3px; background: var(--safran-clair); color: var(--safran-fonce); font-weight: 800; font-size: 13px; border-radius: 999px; padding: 3px 9px; flex: none; }
+.acc-note .ic { width: 14px; height: 14px; fill: currentColor; }
+.acc-boutique-photos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.acc-mini { display: grid; gap: 3px; min-width: 0; }
+.acc-mini .annuaire-vignette { border-radius: 12px; }
+.acc-commande { flex: none; display: grid; justify-items: start; gap: 2px; background: var(--surface); border: 1px solid var(--bordure); border-radius: 16px; padding: 12px 16px; min-width: 130px; text-align: left; }
+.acc-commande-icone { color: var(--vert); }
+.acc-puces { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.acc-villes { justify-content: flex-start; margin-top: 4px; }
+.acc-puce { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--bordure); color: var(--encre-2); font-size: 13px; font-weight: 600; text-decoration: none; }
+.acc-rien { text-align: center; color: var(--encre-3); margin: 8px 0; }
+.acc-vide { display: grid; justify-items: center; gap: 14px; text-align: center; padding: 30px 0; }
+.acc-vide h2 { margin: 0; font-size: 20px; }
+.acc-vide-icone { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: var(--vert-clair); color: var(--vert); }
+.acc-vide-icone .ic { width: 34px; height: 34px; }
+.acc-nav { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 330; max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--vert-fonce); border-radius: 26px; padding: 8px 6px; box-shadow: 0 10px 30px rgba(4, 67, 26, 0.4); }
+.acc-nav button { position: relative; display: grid; justify-items: center; gap: 3px; background: none; border: 0; color: rgba(255, 255, 255, 0.72); font-size: 11px; font-weight: 600; padding: 6px 0; border-radius: 18px; }
+.acc-nav button.actif { color: #c8f06a; }
+.acc-nav .ic { width: 22px; height: 22px; }
+.acc-pastille { position: absolute; top: 0; left: calc(50% + 6px); background: #c8f06a; color: #0b3d19; font-style: normal; font-weight: 800; font-size: 10px; min-width: 16px; height: 16px; border-radius: 8px; display: grid; place-items: center; padding: 0 4px; }
+@media (min-width: 900px) { .acc-nav { display: none; } .acc { padding-bottom: 24px; } .acc-banniere { min-height: 200px; } }
+body:has(.acc-nav) .proposer-apk, body:has(.acc-nav) .proposer-install { bottom: calc(86px + env(safe-area-inset-bottom)); }
+.acc-squelette { background: linear-gradient(90deg, #ecebe5 25%, #f6f5f1 50%, #ecebe5 75%); background-size: 200% 100%; animation: acc-brille 1.3s infinite; }
+.acc-banniere.acc-squelette { box-shadow: none; }
+.acc-squelette-ligne { display: flex; gap: 12px; overflow: hidden; }
+.acc-rond { flex: none; width: 62px; height: 62px; border-radius: 50%; }
+.acc-carte-sq { flex: none; width: 156px; height: 210px; border-radius: 18px; }
+@keyframes acc-brille { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .acc-squelette { animation: none; } }
+.acc-apropos { max-width: 720px; margin: 18px auto 0; }
+.acc-apropos > summary { cursor: pointer; font-size: 13px; color: var(--encre-3); list-style: none; text-align: center; }
+.acc-apropos > summary::-webkit-details-marker { display: none; }
