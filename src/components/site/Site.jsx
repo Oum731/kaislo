@@ -7,6 +7,7 @@
 import Link from 'next/link';
 import { Icone } from '@/components/ui';
 import MenuMobile from './MenuMobile';
+import LogoLien from './LogoLien';
 import { CONTACT_EMAIL, CONTACT_WHATSAPP, CONTACT_WHATSAPP_AFFICHE, RESEAUX, SITE_URL, chemin } from '@/config';
 import Marque from '@/components/Marque';
 import BulleChat from '@/components/BulleChat';
@@ -31,7 +32,8 @@ export const LIEN_DEMO_RESTO = '/app/?demo=resto-ivoire';
 export const LIEN_DEMO_EPICERIE = '/app/?demo=chez-sentinelle';
 
 export function Logo() {
-  return <Link href={lien('/')} className="logo"><Marque /> {tr('Kaislo')}</Link>;
+  // Sur l'accueil client, le logo referme ce qui est ouvert (boutique, compte, suivi) au lieu de recharger la page
+  return <LogoLien href={lien('/')}><Marque /> {tr('Kaislo')}</LogoLien>;
 }
 
 // Liens du menu du site (en-tête et menu sur petit écran)

@@ -18,6 +18,17 @@ export function useOuvertureCompte(surOuverture) {
   useEffect(() => { window.addEventListener(OUVRIR_COMPTE, surOuverture); return () => window.removeEventListener(OUVRIR_COMPTE, surOuverture); }); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
+// Logo Kaislo : ramène à l'accueil (ferme la boutique, le compte ou le suivi ouverts). Renvoie true si l'accueil a pris la main (pas de rechargement de page).
+const RETOUR_ACCUEIL = 'kaislo:retour-accueil';
+export function demanderRetourAccueil() {
+  const e = new CustomEvent(RETOUR_ACCUEIL, { detail: { pris: false } });
+  window.dispatchEvent(e);
+  return e.detail.pris;
+}
+export function useRetourAccueil(surRetour) {
+  useEffect(() => { const f = (e) => { e.detail.pris = true; surRetour(); }; window.addEventListener(RETOUR_ACCUEIL, f); return () => window.removeEventListener(RETOUR_ACCUEIL, f); }); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 const OUVRIR_SUIVI = 'kaislo:ouvrir-suivi';
 export const demanderOuvertureSuivi = (cle) => window.dispatchEvent(new CustomEvent(OUVRIR_SUIVI, { detail: cle }));
 export function useOuvertureSuivi(surOuverture) {
