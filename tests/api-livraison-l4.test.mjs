@@ -61,7 +61,7 @@ test('du paiement au reversement : commande à payer, confirmation signée, remb
   // Commande payée en ligne : en attente de paiement, le commerçant ne peut pas l'accepter
   const c = await commander(api, { paiement: 'en_ligne' });
   assert.equal(c.statut, 201, JSON.stringify(c));
-  assert.equal(c.commande.total, 212.5);
+  assert.equal(c.commande.total, 213);
   assert.match(c.commande.paiementUrl, /\/api\/public\/paiement-essai\?ref=ess_[a-f0-9]{16}/);
   const ref = /ref=(ess_[a-f0-9]{16})/.exec(c.commande.paiementUrl)[1];
   const id = await idDe(api, jeton, c.commande.numero);
@@ -87,9 +87,9 @@ test('du paiement au reversement : commande à payer, confirmation signée, remb
   // Paiements et commission (5 %)
   const liste = await api('GET', '/paiements-en-ligne', null, jeton);
   assert.equal(liste.paiements.length, 1);
-  assert.equal(liste.paiements[0].commission, 10.63);
-  assert.equal(liste.paiements[0].net, 201.87);
-  assert.equal(liste.aReverser, 201.87);
+  assert.equal(liste.paiements[0].commission, 10.65);
+  assert.equal(liste.paiements[0].net, 202.35);
+  assert.equal(liste.aReverser, 202.35);
   // Annulation puis remboursement
   assert.equal((await api('POST', '/commandes-en-ligne/rembourser', { id }, jeton)).statut, 400, 'annuler d’abord');
   assert.equal((await api('POST', '/commandes-en-ligne', { id, statut: 'annulee' }, jeton)).ok, true);

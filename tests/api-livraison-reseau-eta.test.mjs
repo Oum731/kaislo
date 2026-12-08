@@ -58,7 +58,7 @@ test('sans livreur au bout du délai, la course est proposée au réseau Kaislo,
   assert.equal((await vue(id)).offre, null, 'trop tôt : rien n’est proposé');
   sql(`UPDATE commandes_en_ligne SET alerte_le = '${new Date(Date.now() - 6 * 60000).toISOString().slice(0, 19).replace('T', ' ')}' WHERE id = '${id}'`);
   const apres = await vue(id);
-  assert.equal(apres.offre.prix, 12.5, 'le prix proposé est celui de la livraison (8 + 1,5 x 3 km)');
+  assert.equal(apres.offre.prix, 13, 'le prix proposé est celui de la livraison (10 + 1 x 3 km)');
   const premiere = lire(`SELECT offre_le FROM commandes_en_ligne WHERE id = '${id}'`)[0].offre_le;
   await vue(id);
   assert.equal(lire(`SELECT offre_le FROM commandes_en_ligne WHERE id = '${id}'`)[0].offre_le, premiere, 'pas de nouvelle proposition à chaque actualisation');
@@ -76,7 +76,7 @@ test('offre sans preneur : reproposée après 30 minutes, trois propositions au 
   await vue(id);
   assert.equal(n().offre_n, 1, 'tant que l’offre court, rien de nouveau');
   sql(`UPDATE commandes_en_ligne SET offre_le = '${iso(40)}' WHERE id = '${id}'`);
-  assert.equal((await vue(id)).offre.prix, 12.5);
+  assert.equal((await vue(id)).offre.prix, 13);
   assert.equal(n().offre_n, 2);
   sql(`UPDATE commandes_en_ligne SET offre_le = '${iso(40)}' WHERE id = '${id}'`);
   await vue(id);
