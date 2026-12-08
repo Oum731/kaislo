@@ -8,7 +8,7 @@
 // ET écrire l'ALTER TABLE correspondant dans migrer() (bases déjà installées).
 // ------------------------------------------------------------
 
-const VERSION_BASE = 53;
+const VERSION_BASE = 54;
 
 // Types « neutres », traduits pour MySQL ou SQLite
 //   ID : identifiant texte · TEXTE : texte court · LONG : texte long (JSON) · ENTIER · MONTANT · DATE (texte ISO)
@@ -365,6 +365,11 @@ const STRUCTURE = [
         'cle' => ['commerce_id', 'mois'], 'uniques' => [], 'index' => [],
     ],
     // Codes promo des boutiques : pourcentage ou montant, minimum de commande, date de fin, nombre d'utilisations
+    // Stories vidéo des commerçants (24 heures) : la vidéo est gardée en base64 dans « donnees »
+    'stories' => [
+        'colonnes' => ['id' => 'ID', 'commerce_id' => 'ID', 'type' => 'VARCHAR(20)', 'legende' => 'TEXTE', 'donnees' => 'LONG', 'octets' => 'ENTIER', 'vues' => 'ENTIER', 'cree_le' => 'DATE', 'expire_le' => 'DATE'],
+        'cle' => ['id'], 'uniques' => [], 'index' => [['commerce_id'], ['expire_le']],
+    ],
     'coupons' => [
         'colonnes' => ['id' => 'ID', 'commerce_id' => 'ID', 'code' => 'VARCHAR(20)', 'type' => 'VARCHAR(12)', 'valeur' => 'MONTANT', 'minimum' => 'MONTANT', 'expire_le' => 'VARCHAR(10)', 'max_utilisations' => 'ENTIER', 'utilisations' => 'ENTIER', 'actif' => 'ENTIER', 'cree_le' => 'DATE',
             'publique' => 'ENTIER', 'titre' => 'VARCHAR(60)', 'mode_cible' => 'VARCHAR(10)'], // offre affichée sur la boutique, son titre, et le mode de commande visé (tous | livraison | retrait)
