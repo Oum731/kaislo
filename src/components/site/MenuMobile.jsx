@@ -35,7 +35,7 @@ export default function MenuMobile({ liens, lienInscription }) {
             {liens.map(([lien, nom]) => <Link key={lien} href={lien} onClick={fermer}>{nom}</Link>)}
             <div className="menu-site-actions">
               <Link prefetch={false} href="/app/" className="btn secondaire bloc" onClick={fermer}>{tr('Se connecter')}</Link>
-              <Link prefetch={false} href={lienInscription} className="btn bloc" onClick={fermer}>{tr('Essai gratuit 30 jours')}</Link>
+              <Link prefetch={false} href={lienInscription} className="btn bloc" onClick={fermer}>{tr('Essai gratuit 15 jours')}</Link>
             </div>
           </nav>
         </>

@@ -11,7 +11,7 @@ import { DONNEES_PAYS } from './donnees/liste-pays.js';
 const LOCAL_BELGIQUE = {
   villes: ['Bruxelles', 'Liège', 'Namur', 'Charleroi', 'Mons'],
   titre: 'Logiciel de caisse en Belgique : prix en euros',
-  description: 'Logiciel de caisse pour commerces en Belgique, Wallonie et Bruxelles : ventes, stock, crédit clients, en euros, sans internet. Essai gratuit 30 jours.',
+  description: 'Logiciel de caisse pour commerces en Belgique, Wallonie et Bruxelles : ventes, stock, crédit clients, en euros, sans internet. Essai gratuit 15 jours.',
   h1: 'Logiciel de caisse en Belgique : ventes, stock et crédit clients sur votre téléphone.',
   sectionTitre: 'Pour les commerces de Wallonie et de Bruxelles',
   sectionIntro: 'À Bruxelles, Liège, Namur, Charleroi, Mons ou dans votre commune, Kaislo s’installe en deux minutes sur le téléphone ou la tablette que vous avez déjà.',
@@ -21,7 +21,7 @@ const LOCAL_BELGIQUE = {
     ['Espèces, carte et Payconiq', 'Notez le mode de chaque vente : le terminal reste celui de votre banque, et le soir vous retrouvez le total de chaque mode.'],
     ['Marche sans internet', 'Marchés, foires, sous-sols ou zones mal couvertes : vous continuez à vendre, les ventes partent dès que le réseau revient.'],
     ['Aucun matériel à acheter', 'Un téléphone, une tablette ou un ordinateur suffit. L’imprimante de tickets est facultative.'],
-    ['Essai gratuit, sans engagement', '30 jours pour tout tester, sans carte bancaire, puis un abonnement mensuel selon votre métier.'],
+    ['Essai gratuit, sans engagement', '15 jours pour tout tester, sans carte bancaire, puis un abonnement mensuel selon votre métier.'],
   ],
 };
 

@@ -125,7 +125,7 @@ export function creerCommerce(infos, serveur = null) {
       creeLe: new Date().toISOString(),
       gerantNom: infos.gerantNom,
       conditionsAccepteesLe: infos.conditionsAccepteesLe || null, // date d'acceptation des conditions d'utilisation
-      abonnement: serveur ? { ...nouvelAbonnement(), ...serveur.commerce.abonnement } : nouvelAbonnement(), // essai gratuit de 30 jours
+      abonnement: serveur ? { ...nouvelAbonnement(), ...serveur.commerce.abonnement } : nouvelAbonnement(), // essai gratuit de 15 jours
     },
     // En ligne, le code PIN reste sur le serveur (chiffré) : jamais dans l'appareil
     utilisateurs: serveur

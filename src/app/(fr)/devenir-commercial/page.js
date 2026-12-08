@@ -51,7 +51,7 @@ export default function PageDevenirCommercial() {
           <div className="site-largeur">
             <div className="grille-pour-qui">
               <div className="pour-qui"><h3>1. Votre code parrain</h3><ul><li>Vous créez votre compte, l’équipe le valide</li><li>Code créé automatiquement, avec un lien à partager</li></ul></div>
-              <div className="pour-qui"><h3>2. Vos clients s’abonnent</h3><ul><li>30 jours d’essai gratuit</li><li>Puis l’abonnement de leur métier, avec une remise grâce à votre code</li></ul></div>
+              <div className="pour-qui"><h3>2. Vos clients s’abonnent</h3><ul><li>15 jours d’essai gratuit</li><li>Puis l’abonnement de leur métier, avec une remise grâce à votre code</li></ul></div>
               <div className="pour-qui"><h3>3. Vous êtes payé</h3><ul><li>25 % pendant 12 mois, postes compris</li><li>Mois 1 à 6 versés d’un coup au 6e mois</li><li>Puis chaque mois</li></ul></div>
             </div>
             <div className="carte pile" style={{ marginTop: 24 }}>

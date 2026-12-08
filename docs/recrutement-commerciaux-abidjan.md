@@ -70,7 +70,7 @@ Le bonus hebdomadaire est calculé par l'application : fiche du commercial (espa
 5. Dire : « Ça marche même sans internet. »
 
 ### Proposition
-> « Vous essayez **30 jours gratuitement**, sans carte ni engagement. Je vous inscris maintenant, ça prend 1 minute. Après l'essai, c'est à partir de 9 000 FCFA par mois. »
+> « Vous essayez **15 jours gratuitement**, sans carte ni engagement. Je vous inscris maintenant, ça prend 1 minute. Après l'essai, c'est à partir de 9 000 FCFA par mois. »
 
 Inscription : ouvrez le lien avec votre code, remplissez avec lui son nom, son commerce et son numéro, puis **aidez-le à ajouter ses 3 premiers articles et à faire sa première vente** (c'est ce qui fait que le client compte pour votre bonus).
 
@@ -79,7 +79,7 @@ Inscription : ouvrez le lien avec votre code, remplissez avec lui son nom, son c
 | Objection | Réponse |
 |---|---|
 | « Je n'ai pas le temps » | « Justement, ça prend 10 secondes par vente et ça vous évite de recompter le soir. Je vous aide à tout installer maintenant. » |
-| « C'est trop cher » | « 30 jours gratuits pour tester. Et si Kaislo vous évite une seule perte ou un crédit oublié par mois, il est déjà remboursé. » |
+| « C'est trop cher » | « 15 jours gratuits pour tester. Et si Kaislo vous évite une seule perte ou un crédit oublié par mois, il est déjà remboursé. » |
 | « Je ne sais pas utiliser le téléphone / l'application » | « C'est fait pour être simple : on appuie sur le produit, on valide. Je reste avec vous pour la première vente. » |
 | « Je n'ai pas internet » | « Kaislo marche sans connexion, et envoie les données quand le réseau revient. » |
 | « Je note déjà sur mon cahier » | « Le cahier ne vous dit pas le bénéfice ni ce qui va manquer. Gardez-le et essayez Kaislo en parallèle un mois. » |
@@ -87,7 +87,7 @@ Inscription : ouvrez le lien avec votre code, remplissez avec lui son nom, son c
 | « Mes données sont-elles en sécurité ? » | « Elles sont à vous, protégées par votre code PIN. Vous pouvez même supprimer votre compte quand vous voulez. » |
 
 ### Message WhatsApp après la visite
-> Bonjour [Nom], c'est [PRÉNOM] de Kaislo. Merci pour votre temps aujourd'hui 🙏 Votre essai gratuit de 30 jours est prêt : kaislo.com/app. Si vous avez une question, écrivez-moi ici. Je repasse [JOUR] pour vous aider avec vos articles.
+> Bonjour [Nom], c'est [PRÉNOM] de Kaislo. Merci pour votre temps aujourd'hui 🙏 Votre essai gratuit de 15 jours est prêt : kaislo.com/app. Si vous avez une question, écrivez-moi ici. Je repasse [JOUR] pour vous aider avec vos articles.
 
 ### Relance à J+3 (client inscrit mais inactif)
 > Bonjour [Nom], avez-vous pu ajouter vos articles dans Kaislo ? Si vous voulez, je passe 10 minutes à la boutique pour tout mettre avec vous. Quel jour vous arrange ?
@@ -96,7 +96,7 @@ Inscription : ouvrez le lien avec votre code, remplissez avec lui son nom, son c
 - Ne promettez jamais de gains ou d'économies précis.
 - Ne faites jamais de faux comptes : ils ne comptent pas et entraînent l'exclusion du programme.
 - Respectez le commerçant qui dit non ; laissez votre carte ou votre numéro.
-- Parlez toujours de l'**essai gratuit de 30 jours** : c'est votre meilleur argument.
+- Parlez toujours de l'**essai gratuit de 15 jours** : c'est votre meilleur argument.
 
 ### Suivi (à remplir chaque jour)
 

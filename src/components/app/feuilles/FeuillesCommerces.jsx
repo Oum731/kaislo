@@ -151,7 +151,7 @@ export function FeuilleAjoutCommerce() {
           <span className="petit-titre">{tr('Abonnement de ce commerce')}</span>
           <div className="montant"><b>{formatPrix(prix, devise)}</b><span>{tr('par mois, environ')}</span></div>
           <span className="petit muet">{tr(formule.nom)}</span>
-          <div className="puces"><span>{tr('{0} % de remise comprise', [chaque])}</span><span>{tr('30 jours d’essai gratuit')}</span></div>
+          <div className="puces"><span>{tr('{0} % de remise comprise', [chaque])}</span><span>{tr('15 jours d’essai gratuit')}</span></div>
         </div>
         {!demo && <>
           <ChampMotDePasse libelle={tr('Votre mot de passe (pour confirmer)')} valeur={f.pin} surChanger={(v) => setF({ ...f, pin: v })} />

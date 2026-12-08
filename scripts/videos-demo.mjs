@@ -25,7 +25,7 @@ import { execFile, execFileSync, spawnSync } from 'node:child_process';
 import puppeteer from 'puppeteer-core';
 import ffmpeg from 'ffmpeg-static';
 
-// Adresse affichée sous « Essai gratuit 30 jours » à la fin des vidéos (vide = aucune adresse)
+// Adresse affichée sous « Essai gratuit 15 jours » à la fin des vidéos (vide = aucune adresse)
 const LIEN_FINAL = '';
 // Chrome : variable CHROME_PATH, sinon emplacements habituels (Windows, Mac, Linux)
 const CHROME = [
@@ -295,7 +295,7 @@ async function seConnecter(p, telephone, pin = '1234') {
 const INTRO = (titreVideo, sousTitre) => `<div class="k">K</div><div class="marque">Kaislo</div><h1>${titreVideo}</h1><p>${sousTitre}</p>`;
 const FIN = `<div class="k">K</div><div class="marque">Kaislo</div><h1>À vous de vendre.</h1>
   <p>Restaurants, épiceries, boutiques. Sur le téléphone que vous avez déjà, dans la devise de votre pays.</p>
-  <div class="bouton">Essai gratuit 30 jours</div>${LIEN_FINAL ? '<div class="v-adresse">' + LIEN_FINAL + '</div>' : ''}`;
+  <div class="bouton">Essai gratuit 15 jours</div>${LIEN_FINAL ? '<div class="v-adresse">' + LIEN_FINAL + '</div>' : ''}`;
 const FIN_PAROLE = 'Kaislo : la gestion simple de vos ventes, sur le téléphone que vous avez déjà. Essayez-la gratuitement pendant trente jours.';
 
 // Règle l'horloge de la page sur une heure de la journée (ex : 19 h 40),
@@ -760,7 +760,7 @@ const L = (fr) => (LANGUE_TOURNAGE === 'en' ? DICO_EN[fr] || fr : fr); // libell
 const PROMO = {
   fr: {
     ancien: 'Le commerçant à l’ancienne', kaislo: 'Le commerçant Kaislo 😎',
-    cle: `<div class="k">K</div><div class="marque">Kaislo</div><h1>Kaislo fait les calculs<br>à votre place.</h1><p style="font-size:26px;opacity:1;color:#f5b014;font-weight:700">Votre entreprise tient<br>dans votre poche.</p><div class="bouton">Essai gratuit 30 jours</div>`,
+    cle: `<div class="k">K</div><div class="marque">Kaislo</div><h1>Kaislo fait les calculs<br>à votre place.</h1><p style="font-size:26px;opacity:1;color:#f5b014;font-weight:700">Votre entreprise tient<br>dans votre poche.</p><div class="bouton">Essai gratuit 15 jours</div>`,
     cleParole: 'Kaislo fait les calculs à votre place. Votre entreprise tient dans votre poche.',
     carnet: { nom: 'promo-carnet-credit', l1: 'Mon carnet de crédit ?<br>Il était là ce matin !', l2: 'Qui me doit combien ?!<br>😱', leg: 'Dettes des clients retrouvées : <b>???</b>', k1: 'Moi, tout est dans<br>mon téléphone.',
       c1: 'Une vente à <b>crédit</b> ? Deux touches.', c1p: 'Une vente à crédit ? Deux touches.', c2: 'Noté. <b>Rien ne se perd.</b>', c2p: 'Noté. Rien ne se perd.', c3: 'Qui vous doit <b>combien</b>, d’un coup d’œil', c3p: 'Et je vois qui me doit combien, d’un coup d’œil.' },
@@ -773,7 +773,7 @@ const PROMO = {
   },
   en: {
     ancien: 'The old-school shopkeeper', kaislo: 'The Kaislo shopkeeper 😎',
-    cle: `<div class="k">K</div><div class="marque">Kaislo</div><h1>Kaislo does the<br>maths for you.</h1><p style="font-size:26px;opacity:1;color:#f5b014;font-weight:700">Your business fits<br>in your pocket.</p><div class="bouton">30-day free trial</div>`,
+    cle: `<div class="k">K</div><div class="marque">Kaislo</div><h1>Kaislo does the<br>maths for you.</h1><p style="font-size:26px;opacity:1;color:#f5b014;font-weight:700">Your business fits<br>in your pocket.</p><div class="bouton">15-day free trial</div>`,
     cleParole: 'Kaislo does the maths for you. Your business fits in your pocket.',
     carnet: { nom: 'promo-lost-notebook', l1: 'My credit notebook?<br>It was right here this morning!', l2: 'Who owes me what?!<br>😱', leg: 'Customer debts recovered: <b>???</b>', k1: 'Me? It’s all<br>in my phone.',
       c1: 'A <b>credit</b> sale? Two taps.', c1p: 'A credit sale? Two taps.', c2: 'Saved. <b>Nothing gets lost.</b>', c2p: 'Saved. Nothing gets lost.', c3: 'See who owes <b>how much</b>, at a glance', c3p: 'And I see who owes me how much, at a glance.' },

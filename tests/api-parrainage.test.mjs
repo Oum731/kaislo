@@ -59,8 +59,8 @@ test('inscription avec un code inconnu refusée ; avec le bon code, 15 jours d\'
   const sans = await inscrire('Sans code', '0712345804');
   const dureeFilleul = jours(filleul.commerce.creeLe, filleul.commerce.abonnement.essaiFin);
   const dureeSans = jours(sans.commerce.creeLe, sans.commerce.abonnement.essaiFin);
-  assert.equal(dureeSans, 30);
-  assert.equal(dureeFilleul, 45);
+  assert.equal(dureeSans, 15);
+  assert.equal(dureeFilleul, 30);
   const p = await api('GET', '/parrainage', null, parrain.jeton);
   assert.equal(p.filleuls.length, 1);
   assert.equal(p.filleuls[0].nom, 'Boutique Moussa');

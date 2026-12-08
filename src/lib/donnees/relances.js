@@ -13,7 +13,7 @@ export const ETAPES = {
   'pas-demarre': { titre: 'Pas encore démarré', quand: 'Moins de 3 articles ajoutés après 2 jours' },
   inactif: { titre: 'Plus d’activité', quand: 'Pas utilisé depuis 4 jours ou plus' },
   conseil: { titre: 'Conseil d’usage', quand: 'Premiers jours, le commerce utilise Kaislo' },
-  'mi-parcours': { titre: 'Point à mi-parcours', quand: 'Entre le jour 13 et le jour 20 de l’essai' },
+  'mi-parcours': { titre: 'Point à mi-parcours', quand: 'Entre le jour 6 et le jour 9 de l’essai' },
   'fin-proche': { titre: 'Fin d’essai proche', quand: 'L’essai se termine dans 5 jours ou moins' },
   expire: { titre: 'Essai terminé', quand: 'Abonnement ou essai expiré' },
   'merci-avis': { titre: 'Merci, avis et parrainage', quand: 'Abonné satisfait (à envoyer à la main)' },
@@ -31,8 +31,8 @@ export function etapeRelance(c, maintenant = Date.now()) {
   if (jours >= 2 && (c.nbProduits || 0) < 3) return 'pas-demarre';
   const derniere = c.derniereActivite ? new Date(c.derniereActivite).getTime() : 0;
   if (jours >= 4 && maintenant - derniere > 4 * JOUR) return 'inactif';
-  if (jours >= 13 && jours <= 20) return 'mi-parcours';
-  if (jours >= 3 && jours <= 10) return 'conseil';
+  if (jours >= 6 && jours <= 9) return 'mi-parcours';
+  if (jours >= 3 && jours <= 5) return 'conseil';
   return null;
 }
 
@@ -46,7 +46,7 @@ export function texteRelance(code, v) {
   const signe = `${v.equipe || 'L’équipe'} de Kaislo`;
   switch (code) {
     case 'bienvenue':
-      return `${salut} ici ${signe} 👋 Bienvenue ! L’essai gratuit de 30 jours de « ${v.commerce} » est lancé. Pour démarrer en 5 minutes : 1) ajoutez vos premiers articles, 2) faites une première vente. Besoin d’un coup de main ? Répondez à ce message, je vous guide.`;
+      return `${salut} ici ${signe} 👋 Bienvenue ! L’essai gratuit de 15 jours de « ${v.commerce} » est lancé. Pour démarrer en 5 minutes : 1) ajoutez vos premiers articles, 2) faites une première vente. Besoin d’un coup de main ? Répondez à ce message, je vous guide.`;
     case 'pas-demarre':
       return `${salut} c’est ${signe}. Je vois que « ${v.commerce} » n’a pas encore ses articles dans Kaislo. Voulez-vous que je vous aide ? Envoyez-moi la liste (nom + prix) et je vous explique comment les ajouter, ou dites-moi à quelle heure vous appeler.`;
     case 'inactif':

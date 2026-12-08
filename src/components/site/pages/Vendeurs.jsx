@@ -24,7 +24,7 @@ export function meta(lang) {
   return metaPage({
     title: lang === 'en' ? { absolute: tr('Kaislo — Logiciel de caisse et de gestion de stock') } : tr('Kaislo — Logiciel de caisse et de gestion de stock'),
     description:
-      tr('Logiciel de caisse et de gestion de stock pour commerces : ventes, inventaire, crédit clients, ticket WhatsApp, mobile money. Sur téléphone. Essai gratuit 30 jours.'),
+      tr('Logiciel de caisse et de gestion de stock pour commerces : ventes, inventaire, crédit clients, ticket WhatsApp, mobile money. Sur téléphone. Essai gratuit 15 jours.'),
     alternates: alternates('/vendeurs/', lang),
     langue: lang,
   });
@@ -32,7 +32,7 @@ export function meta(lang) {
 
 const QUESTIONS = () => ([
   [tr('Faut-il acheter du matériel ?'), tr('Non. Kaislo fonctionne sur le téléphone, la tablette ou l’ordinateur que vous avez déjà. L’imprimante est facultative : le ticket peut être envoyé par WhatsApp ou simplement gardé dans l’historique.')],
-  [tr('Combien coûte Kaislo ?'), tr('Vous commencez par un essai gratuit de 30 jours, sans engagement. Ensuite, un abonnement mensuel simple, dans la monnaie de votre pays. Contactez-nous pour connaître le tarif chez vous.')],
+  [tr('Combien coûte Kaislo ?'), tr('Vous commencez par un essai gratuit de 15 jours, sans engagement. Ensuite, un abonnement mensuel simple, dans la monnaie de votre pays. Contactez-nous pour connaître le tarif chez vous.')],
   [tr('Kaislo encaisse-t-il l’argent de mes clients ?'), tr('Non, jamais. Votre client vous paie directement : en espèces, par Wave, Orange Money, MTN MoMo, par carte sur votre propre terminal… L’argent ne passe pas par Kaislo. Dans Kaislo, vous choisissez seulement le mode de paiement utilisé pour que vos comptes soient justes à la fermeture.')],
   [tr('Kaislo est-il un appareil de caisse enregistreuse soumis aux lois sur les caisses ?'), tr('Kaislo est un outil de gestion : il note vos ventes, suit votre stock et vos crédits, et prépare vos comptes du soir. Il ne reçoit pas de paiements et n’est pas un terminal de paiement. Les règles sur les caisses enregistreuses et la facturation changent d’un pays à l’autre et selon l’activité : si votre pays impose un appareil ou un logiciel certifié, vous restez libre de le garder en plus de Kaislo, pour faire vos comptes plus simplement. Renseignez-vous auprès de votre administration fiscale ou de votre comptable, nous vous aidons volontiers à organiser vos données.')],
   [tr('Kaislo convient-il à mon type de commerce ?'), tr('Oui : restaurants et maquis, bars, boulangeries, épiceries, grossistes et dépôts, boutiques, quincailleries, cosmétiques et beauté, téléphonie, librairies et papeteries… À l’inscription, Kaislo prépare les catégories et l’unité de vente de votre métier (pièce, kg, litre, mètre, carton…), et vous pouvez tout modifier.')],
@@ -68,7 +68,7 @@ export default function Vendeurs({ lang }) {
               <h1>{fr ? 'Le cahier du commerçant, dans la poche.' : tr('Gérez les ventes et le stock de votre commerce, partout dans le monde.')}</h1>
               <p className="chapo">{fr ? 'Vous notez les ventes, le stock et les crédits de vos clients. Le soir, Kaislo fait les comptes à votre place.' : tr('Restaurants, épiceries, boutiques, bars, boulangeries : enregistrez vos ventes en quelques touches, suivez votre stock, votre inventaire et le crédit de vos clients, et retrouvez vos comptes chaque soir.')}</p>
               <div className="boutons">
-                <Link prefetch={false} href={LIEN_INSCRIPTION} className="btn grand">{tr('Essayer gratuitement 30 jours')}</Link>
+                <Link prefetch={false} href={LIEN_INSCRIPTION} className="btn grand">{tr('Essayer gratuitement 15 jours')}</Link>
                 <Link prefetch={false} href={LIEN_DEMO_RESTO} className="btn secondaire grand">{tr('Voir la démo')}</Link>
               </div>
               <BoutonAndroid compact />
