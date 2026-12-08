@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { tr } from '@/lib/i18n';
 import { CONTACT_WHATSAPP } from '@/config';
 import { demanderVerification, reinitialiserCode } from '@/lib/compte-client';
+import { ChampMotDePasse } from '@/components/ui';
 
 const texteErreur = (e) => (e?.horsLigne ? tr('Pas de connexion internet : réessayez dans un instant.') : e?.message || tr('Une erreur est survenue : réessayez.'));
 
@@ -41,24 +42,22 @@ export function OubliCode({ telephone, pays, surFini, surRetour }) {
   const changer = async (e) => {
     e.preventDefault();
     setErreur(''); setOccupe(true);
-    try { await reinitialiserCode({ telephone, pays, codeVerif, code }); surFini(); } catch (x) { setErreur(texteErreur(x)); setOccupe(false); }
+    try { await reinitialiserCode({ telephone, pays, codeVerif, motDePasse: code }); surFini(); } catch (x) { setErreur(texteErreur(x)); setOccupe(false); }
   };
   return (
     <form className="pile" onSubmit={changer}>
-      <p className="petit muet">{tr('Nous envoyons un code sur WhatsApp au numéro de votre compte, puis vous choisissez un nouveau code à 6 chiffres.')}</p>
+      <p className="petit muet">{tr('Nous envoyons un code sur WhatsApp au numéro de votre compte, puis vous choisissez un nouveau mot de passe.')}</p>
       {etape === 'code' && (
         <>
           <ChampCodeWhatsApp numero={numero} valeur={codeVerif} surChanger={setCodeVerif} renvoyer={envoyer} occupe={occupe} />
-          <label className="champ"><span>{tr('Nouveau code à 6 chiffres')}</span>
-            <input type="password" inputMode="numeric" pattern="\d{6}" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} autoComplete="new-password" />
-          </label>
+          <ChampMotDePasse libelle={tr('Nouveau mot de passe')} valeur={code} surChanger={setCode} autoComplete="new-password" criteres />
         </>
       )}
       {erreur && <p className="alerte">{erreur}</p>}
-      {support && <p className="alerte">{tr('Code oublié ? Écrivez-nous sur WhatsApp : nous vous aiderons à retrouver votre compte.')} <a href={'https://wa.me/' + CONTACT_WHATSAPP} target="_blank" rel="noreferrer">WhatsApp</a></p>}
+      {support && <p className="alerte">{tr('Mot de passe oublié ? Écrivez-nous sur WhatsApp : nous vous aiderons à retrouver votre compte.')} <a href={'https://wa.me/' + CONTACT_WHATSAPP} target="_blank" rel="noreferrer">WhatsApp</a></p>}
       {etape === 'demande'
         ? <button type="button" className="btn grand" disabled={occupe || !telephone} onClick={envoyer}>{occupe ? tr('Envoi…') : tr('Recevoir un code sur WhatsApp')}</button>
-        : <button className="btn grand" disabled={occupe || codeVerif.length < 6 || code.length < 6}>{occupe ? tr('Enregistrement…') : tr('Changer mon code')}</button>}
+        : <button className="btn grand" disabled={occupe || codeVerif.length < 6 || code.length < 8}>{occupe ? tr('Enregistrement…') : tr('Changer mon mot de passe')}</button>}
       <button type="button" className="lien" onClick={surRetour}>{tr('← Retour à la connexion')}</button>
     </form>
   );

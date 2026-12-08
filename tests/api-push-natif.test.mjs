@@ -31,7 +31,7 @@ before(async () => {
   assert.equal(gerant.statut, 201, JSON.stringify(gerant));
   await api('POST', '/donnees', { elements: [{ type: 'produits', id: 'p1', modifieLe: new Date().toISOString(), contenu: { id: 'p1', nom: 'Poulet', prix: 100, actif: true, enLigne: true, groupes: [] } }] }, gerant.jeton);
   assert.equal((await api('POST', '/boutique', { actif: true, slug: 'maquis-natif', whatsapp: '0612340031', conditionsAcceptees: true }, gerant.jeton)).ok, true);
-  clientCompte = await api('POST', '/public/client/inscription', { telephone: '0661472839', pays: 'MA', nom: 'Sara', code: '482915' });
+  clientCompte = await api('POST', '/public/client/inscription', { telephone: '0661472839', pays: 'MA', nom: 'Sara', motDePasse: 'Client482915' });
   assert.equal(clientCompte.ok, true, JSON.stringify(clientCompte));
 });
 after(() => { serveur?.kill(); fs.rmSync(dossier, { recursive: true, force: true }); });

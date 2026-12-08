@@ -38,7 +38,7 @@ test('sans compte, la commande est refusée avec un message qui dit quoi faire',
 });
 
 test('avec un compte client, la commande passe et rejoint son historique', async () => {
-  const c = await api('POST', '/public/client/inscription', { telephone: '0661482735', pays: 'MA', nom: 'Sara', code: '482915' });
+  const c = await api('POST', '/public/client/inscription', { telephone: '0661482735', pays: 'MA', nom: 'Sara', motDePasse: 'Client482915' });
   assert.equal(c.ok, true, JSON.stringify(c));
   const r = await api('POST', '/public/commande', commande, c.jeton);
   assert.equal(r.statut, 201, JSON.stringify(r));

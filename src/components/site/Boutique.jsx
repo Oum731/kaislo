@@ -8,7 +8,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import Marque from '@/components/Marque';
 import ChatBoutique from '@/components/site/ChatBoutique';
-import { ChampTelephone, ZoneMessage, Icone } from '@/components/ui';
+import { ChampTelephone, ChampMotDePasse, ZoneMessage, Icone } from '@/components/ui';
+import { erreurMotDePasse } from '@/lib/mot-de-passe';
 import { NoteMoyenne } from '@/components/site/NoteMoyenne';
 import { useCompteClient, basculerFavori, memoriserAdresse, ouvrirCompte, lireCompte, rattacherCommandes, demanderVerification } from '@/lib/compte-client';
 import { ChampCodeWhatsApp, OubliCode } from '@/components/site/VerificationNumero';
@@ -226,7 +227,7 @@ export default function Boutique({ slugFixe = '', origine = 'accueil' }) {
     setErreurCompte('');
     const n = normaliserTelephone(form.telephone, boutique.pays);
     if (!n.ok) { setEtapeCompte(null); return setMessage(n.erreur); }
-    if (!/^\d{6}$/.test(codeCompte)) return setErreurCompte(tr('Le code contient 6 chiffres.'));
+    if (etapeCompte === 'inscription' ? erreurMotDePasse(codeCompte) : codeCompte.length < 4) return setErreurCompte(etapeCompte === 'inscription' ? tr(erreurMotDePasse(codeCompte)) : tr('Entrez votre mot de passe.'));
     setOccupe(true);
     // Création : le numéro est d'abord prouvé par un code reçu sur WhatsApp (seulement si le serveur l'exige)
     if (etapeCompte === 'inscription' && !verif) {
@@ -236,7 +237,7 @@ export default function Boutique({ slugFixe = '', origine = 'accueil' }) {
       } catch (err) { setOccupe(false); return setErreurCompte(err.horsLigne ? tr('Pas de connexion internet : réessayez dans un instant.') : err.message); }
     }
     try {
-      await ouvrirCompte(etapeCompte, etapeCompte === 'inscription' ? { telephone: n.e164, pays: boutique.pays, nom: form.nom.trim(), code: codeCompte, ...(verif ? { codeVerif } : {}) } : { telephone: n.e164, pays: boutique.pays, code: codeCompte });
+      await ouvrirCompte(etapeCompte, etapeCompte === 'inscription' ? { telephone: n.e164, pays: boutique.pays, nom: form.nom.trim(), motDePasse: codeCompte, ...(verif ? { codeVerif } : {}) } : { telephone: n.e164, pays: boutique.pays, motDePasse: codeCompte });
       rattacherCommandes(lireCommandesSuivies().map((c) => c.cle)).catch(() => {}); // ses commandes déjà passées depuis cet appareil rejoignent le compte
     } catch (err) {
       setOccupe(false);
@@ -370,7 +371,7 @@ export default function Boutique({ slugFixe = '', origine = 'accueil' }) {
         <div className="vitrine-voile" onClick={() => setPanierOuvert(false)}>
           {etapeCompte === 'oubli' ? (
           <div className="vitrine-feuille" role="dialog" onClick={(e) => e.stopPropagation()}>
-            <h2>{tr('Code oublié ?')}</h2>
+            <h2>{tr('Mot de passe oublié ?')}</h2>
             <OubliCode telephone={normaliserTelephone(form.telephone, boutique.pays).e164 || form.telephone} pays={boutique.pays}
               surFini={() => { const n = normaliserTelephone(form.telephone, boutique.pays); setEtapeCompte(null); envoyer(lireCompte()?.jeton || null, n); }} surRetour={() => setEtapeCompte('connexion')} />
           </div>
@@ -379,14 +380,12 @@ export default function Boutique({ slugFixe = '', origine = 'accueil' }) {
             <h2>{etapeCompte === 'inscription' ? tr('Dernière étape : créez votre compte') : tr('Connectez-vous pour finir')}</h2>
             <p className="petit muet">{tr('Votre commande est prête, rien n’est perdu : elle est envoyée dès que votre compte est créé. Un compte est nécessaire pour suivre votre commande et régler un éventuel problème.')}</p>
             <p><b>{form.nom || form.telephone}</b> · {normaliserTelephone(form.telephone, boutique.pays).affichage || form.telephone}</p>
-            <label className="champ"><span>{etapeCompte === 'inscription' ? tr('Choisissez un code à 6 chiffres') : tr('Votre code à 6 chiffres')}</span>
-              <input className="champ-saisie" inputMode="numeric" autoComplete={etapeCompte === 'inscription' ? 'new-password' : 'current-password'} maxLength={6} value={codeCompte} onChange={(e) => setCodeCompte(e.target.value.replace(/\D/g, '').slice(0, 6))} autoFocus />
-            </label>
+            <ChampMotDePasse libelle={tr('Mot de passe')} valeur={codeCompte} surChanger={setCodeCompte} autoComplete={etapeCompte === 'inscription' ? 'new-password' : 'current-password'} criteres={etapeCompte === 'inscription'} autoFocus />
             {etapeCompte === 'inscription' && verif && <ChampCodeWhatsApp numero={verif.numero} valeur={codeVerif} surChanger={setCodeVerif} occupe={occupe}
               renvoyer={async () => { setErreurCompte(''); try { const n = normaliserTelephone(form.telephone, boutique.pays); await demanderVerification({ telephone: n.e164, pays: boutique.pays }); } catch (err) { setErreurCompte(err.message); } }} />}
             {erreurCompte && <p className="alerte">{erreurCompte}</p>}
             <button className="btn grand bloc" type="submit" disabled={occupe || (etapeCompte === 'inscription' && !!verif && codeVerif.length < 6)}>{occupe ? tr('Confirmation…') : etapeCompte === 'inscription' ? tr('Créer mon compte et envoyer la commande') : tr('Me connecter et envoyer la commande')}</button>
-            {etapeCompte === 'connexion' && <button type="button" className="lien" disabled={occupe} onClick={() => { setErreurCompte(''); setEtapeCompte('oubli'); }}>{tr('Code oublié ?')}</button>}
+            {etapeCompte === 'connexion' && <button type="button" className="lien" disabled={occupe} onClick={() => { setErreurCompte(''); setEtapeCompte('oubli'); }}>{tr('Mot de passe oublié ?')}</button>}
             <button type="button" className="lien" disabled={occupe} onClick={() => { setErreurCompte(''); setCodeCompte(''); setVerif(null); setEtapeCompte(etapeCompte === 'inscription' ? 'connexion' : 'inscription'); }}>{etapeCompte === 'inscription' ? tr('J’ai déjà un compte : me connecter') : tr('Pas encore de compte : en créer un')}</button>
             <button type="button" className="btn fantome bloc" disabled={occupe} onClick={() => setEtapeCompte(null)}>{tr('Retour au panier')}</button>
           </form>
