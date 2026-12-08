@@ -72,6 +72,8 @@ export default function Coque() {
     if (!estServeur(s.d) || s.estDemoActuel()) return;
     appelApi('GET', '/commandes-en-ligne', null, s.jetonServeur()).then((r) => {
       useKaislo.getState().enregistrerVentesEnLigne(r.commandes || []); // livrées : répertoriées comme ventes (chiffres, rapports, stock)
+      const ouvertes = (r.commandes || []).filter((c) => !['livree', 'annulee'].includes(c.statut));
+      useKaislo.setState({ commandesLigneEnCours: { nb: ouvertes.length, total: ouvertes.reduce((x, c) => x + (Number(c.total) || 0), 0) } });
       const n = r.nouvelles || 0;
       if (nouvellesVues.current !== null && n > nouvellesVues.current) {
         sonNouveauBillet();
@@ -82,7 +84,7 @@ export default function Coque() {
     }).catch(() => {});
   };
   useEffect(() => { veiller(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  useEnDirect(veiller, 15000);
+  useEnDirect(veiller, 8000);
   // Son et vibration : nouveau billet venu d'un autre appareil, ou plat prêt pour ce serveur (réglable sur l'écran Cuisine)
   const vusCuisine = useRef(new Map());
   const cuisineLue = useRef(false);

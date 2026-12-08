@@ -14,6 +14,7 @@ import { useCompteClient, ouvrirCompte, actualiserCompte, enregistrerProfil, com
 import { ChampCodeWhatsApp, OubliCode } from '@/components/site/VerificationNumero';
 import APropos from '@/components/site/APropos';
 import ChatBoutique from '@/components/site/ChatBoutique';
+import { useEnDirect } from '@/lib/rafraichir';
 import { NoterKaislo, InviteAvisKaislo } from '@/components/AvisKaislo';
 import { appelApi } from '@/lib/api';
 
@@ -91,14 +92,17 @@ export function CommandesClient({ ouvrirSuivi, surBoutiques, surCompte }) {
   const [commandes, setCommandes] = useState(null);
   const [boutique, setBoutique] = useState(''); // filtre : nom de la boutique, '' = toutes
   const [ecrire, setEcrire] = useState(null); // { slug, nom } : discussion ouverte avec la boutique
-  useEffect(() => {
-    if (compte) { commandesDuCompte().then(setCommandes).catch(() => setCommandes([])); return; }
+  // Relevé à l'ouverture, puis toutes les 15 secondes : le statut d'une commande change sous les yeux du client
+  const charger = () => {
+    if (compte) { commandesDuCompte().then(setCommandes).catch(() => setCommandes((c) => c || [])); return; }
     // Sans compte : les commandes de cet appareil, relues une à une
     const locales = lireCommandesSuivies().slice(0, 10);
     Promise.all(locales.map((l) => appelApi('GET', '/public/commande-suivi?cle=' + encodeURIComponent(l.cle))
       .then((r) => ({ ...r.commande, cle: l.cle, numero: r.commande.numero ?? l.numero, boutique: r.commande.boutique || l.boutique, articles: r.commande.lignes || [] }))
       .catch(() => ({ cle: l.cle, numero: l.numero, boutique: l.boutique, statut: null, articles: [] })))).then(setCommandes);
-  }, [!!compte]); // eslint-disable-line react-hooks/exhaustive-deps
+  };
+  useEffect(() => { charger(); }, [!!compte]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEnDirect(charger, 15000);
   const boutiques = [...new Set((commandes || []).map((o) => o.boutique).filter(Boolean))];
   const liste = (commandes || []).filter((o) => !boutique || o.boutique === boutique);
   const titre = (o) => { const a = o.articles || []; return a.length ? a[0].nom + (a.length > 1 ? ' ' + tr('et {0} autre(s)', [a.length - 1]) : '') : tr('Commande n° {0}', [o.numero]); };

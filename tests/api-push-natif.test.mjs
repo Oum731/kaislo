@@ -58,6 +58,9 @@ test('le client avec compte qui a un téléphone enregistré est prévenu quand 
   const cmd = await api('POST', '/public/commande', { b: 'maquis-natif', mode: 'retrait', client: { nom: 'Sara', telephone: '0661472839' }, lignes: [{ produitId: 'p1', quantite: 1 }] }, clientCompte.jeton);
   assert.equal(cmd.statut, 201, JSON.stringify(cmd));
   const c = (await api('GET', '/commandes-en-ligne', null, gerant.jeton)).commandes.find((x) => x.numero === cmd.commande.numero);
+  assert.equal(c.clientJoignable, true, 'le commerçant voit que ce client sera prévenu tout seul');
+  const anonyme = (await api('GET', '/commandes-en-ligne', null, gerant.jeton)).commandes.find((x) => x.numero !== cmd.commande.numero);
+  assert.equal(anonyme.clientJoignable, false, 'sans notification activée : le commerçant doit le prévenir lui-même');
   const avant = sql("SELECT COUNT(*) AS n FROM notifications WHERE canal = 'push-natif'")[0].n;
   assert.equal((await api('POST', '/commandes-en-ligne', { id: c.id, statut: 'confirmee' }, gerant.jeton)).ok, true);
   const notes = sql("SELECT detail FROM notifications WHERE canal = 'push-natif' ORDER BY cree_le DESC, rowid DESC");

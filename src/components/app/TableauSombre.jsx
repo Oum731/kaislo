@@ -9,14 +9,14 @@ import { useKaislo } from '@/store/kaislo';
 import { Icone, ImageStockee } from '@/components/ui';
 import { appelApi } from '@/lib/api';
 import { estServeur } from '@/lib/donnees/synchro';
+import { TYPES_RESTAURATION } from '@/lib/donnees/restauration';
+import { livraisonActive } from '@/lib/livraison';
+import { Etapes, actionSuivante, PreveniClient } from './EtapesCommande';
 import { useEnDirect } from '@/lib/rafraichir';
 import { formatDate, formatHeure } from '@/lib/utils/format';
 import { tr } from '@/lib/i18n';
 
-// Étapes d'une commande : acceptée → prête → (en route, si livraison) → livrée. Livrée ou retirée : elle devient une vente (chiffres, rapports, stock).
-const suivant = (c) => ({ nouvelle: 'confirmee', confirmee: 'prete', prete: c.mode === 'retrait' ? 'livree' : 'en_route', en_route: 'livree' }[c.statut]);
-const libelle = (id) => ({ nouvelle: tr('Nouvelle'), confirmee: tr('Confirmée'), prete: tr('Prête'), en_route: tr('En route'), livree: tr('Livrée'), annulee: tr('Annulée') }[id] || id);
-const action = (c) => ({ nouvelle: tr('Confirmer'), confirmee: tr('Prête'), prete: c.mode === 'retrait' ? tr('Retirée') : tr('En route'), en_route: tr('Livrée') }[c.statut]);
+const libelle = (id) => ({ nouvelle: tr('Nouvelle'), confirmee: tr('Acceptée'), prete: tr('Prête'), en_route: tr('En route'), livree: tr('Livrée'), annulee: tr('Annulée') }[id] || id);
 const initiales = (nom) => (nom || '?').trim().slice(0, 2).toUpperCase();
 
 export function BarreRecherche({ valeur, surChanger }) {
@@ -110,31 +110,56 @@ export function RapportCommandes({ recherche }) {
 export function CommandesEnLigne({ limite = 5, complet = false }) {
   const s = useKaislo();
   const [liste, setListe] = useState(null);
+  const [avecEnRoute, setAvecEnRoute] = useState(false);
+  const [occupe, setOccupe] = useState('');
   const actif = estServeur(s.d) && !s.estDemoActuel();
+  useEffect(() => { livraisonActive().then(setAvecEnRoute); }, []);
   const charger = useCallback(() => {
     if (actif) appelApi('GET', '/commandes-en-ligne', null, s.jetonServeur()).then((r) => setListe(r.commandes || [])).catch(() => setListe([]));
   }, [actif, s]);
   useEffect(() => { charger(); }, [actif]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEnDirect(charger, 15000);
-  const avancer = async (c) => {
-    try { await appelApi('POST', '/commandes-en-ligne', { id: c.id, statut: suivant(c) }, s.jetonServeur()); charger(); } catch (e) { s.message(e.message, 'erreur'); }
+  useEnDirect(charger, 8000);
+  const changer = async (c, statut) => {
+    setOccupe(c.id);
+    try {
+      const r = await appelApi('POST', '/commandes-en-ligne', { id: c.id, statut }, s.jetonServeur());
+      setListe((l) => (l || []).map((x) => (x.id === c.id ? r.commande : x)));
+      if (statut === 'confirmee' && TYPES_RESTAURATION.includes(s.d.commerce.type)) s.billetCommandeEnLigne?.(r.commande); // arrive à l'écran Cuisine
+      if (statut === 'livree') s.enregistrerVentesEnLigne?.([r.commande]); // comptée tout de suite dans les ventes et les chiffres
+      s.message(statut === 'annulee' ? tr('Commande annulée') : tr('Commande mise à jour : {0}', [libelle(statut)]));
+    } catch (e) { s.message(e.message, 'erreur'); }
+    setOccupe('');
   };
   if (!actif) return null;
-  const ouvertes = (liste || []).filter((c) => !['livree', 'annulee'].includes(c.statut));
+  const ouvertes = (liste || []).filter((c) => !['livree', 'annulee'].includes(c.statut)).sort((x, y) => (y.statut === 'nouvelle') - (x.statut === 'nouvelle'));
   const terminees = (liste || []).filter((c) => ['livree', 'annulee'].includes(c.statut));
-  const modeTexte = (c) => (c.mode === 'retrait' ? tr('À retirer') : tr('Livraison'));
+  const modeTexte = (c) => (c.mode === 'retrait' ? tr('À retirer en boutique') : tr('Livraison'));
   return (
     <section className="tb-bloc">
       <div className="ligne espace"><h3>{tr('Commandes en ligne')}</h3><button className="lien" onClick={() => s.ouvrir('commandesEnLigne')}>{tr('Détails et livreur')}</button></div>
+      {ouvertes.length > 0 && <p className="tres-petit tb-muet" style={{ marginBottom: 8 }}>{tr('Touchez le gros bouton pour passer à l’étape suivante : le client est prévenu à chaque étape.')}</p>}
       <div className="pile" style={{ gap: 10 }}>
-        {ouvertes.slice(0, limite).map((c) => (
-          <div key={c.id} className="tb-cmd">
-            <div className="ligne espace"><b>#{c.numero} · {c.client?.nom || ''}</b><i className={'tb-badge ' + (c.statut === 'nouvelle' ? 'safran' : 'vert')}>{libelle(c.statut)}</i></div>
-            <p className="tres-petit tb-muet">{modeTexte(c)} · {(c.lignes || []).map((l) => l.quantite + ' × ' + l.nom).join(', ')}</p>
-            <div className="ligne espace"><b>{s.prix(c.total)}</b>{suivant(c) && <button className="btn petit" onClick={() => avancer(c)}>{action(c)}</button>}</div>
-          </div>
-        ))}
-        {liste && !ouvertes.length && <p className="petit tb-muet">{tr('Aucune commande en attente.')}</p>}
+        {ouvertes.slice(0, limite).map((c) => {
+          const suite = actionSuivante(c, avecEnRoute);
+          return (
+            <div key={c.id} className="tb-cmd">
+              <div className="ligne espace"><b>#{c.numero} · {c.client?.nom || ''}</b><i className={'tb-badge ' + (c.statut === 'nouvelle' ? 'safran' : 'vert')}>{libelle(c.statut)}</i></div>
+              <p className="tres-petit tb-muet">{modeTexte(c)}{c.mode !== 'retrait' && c.client?.adresse ? ' · ' + c.client.adresse : ''}</p>
+              <ul className="tb-articles">{(c.lignes || []).map((l, i) => <li key={i}>{l.quantite} × {l.nom}</li>)}</ul>
+              <Etapes c={c} avecEnRoute={avecEnRoute} />
+              <div className="ligne espace"><b>{s.prix(c.total)}</b>{c.paiement?.mode === 'en_ligne' && <span className="tres-petit tb-muet">{tr('Déjà payée en ligne')}</span>}</div>
+              {suite && (
+                <div className="etape-suivante">
+                  <button className="btn grand bloc" disabled={occupe === c.id} onClick={() => changer(c, suite.statut)}>{suite.titre}</button>
+                  <span className="tres-petit tb-muet">{suite.aide}</span>
+                </div>
+              )}
+              <PreveniClient c={c} boutique={s.d.commerce.nom} pays={s.d.commerce.pays} />
+              <button type="button" className="lien petit" style={{ justifySelf: 'start', color: 'var(--rouge)' }} onClick={() => { if (confirm(tr('Refuser ou annuler cette commande ? Le client sera prévenu.'))) changer(c, 'annulee'); }}>{c.statut === 'nouvelle' ? tr('Refuser la commande') : tr('Annuler la commande')}</button>
+            </div>
+          );
+        })}
+        {liste && !ouvertes.length && <p className="petit tb-muet">{tr('Aucune commande en attente. Les nouvelles commandes apparaissent ici toutes seules.')}</p>}
         {terminees.length > 0 && <p className="tres-petit tb-muet" style={{ marginTop: 6 }}>{tr('Terminées (comptées dans vos ventes)')}</p>}
         {terminees.slice(0, complet ? 8 : 3).map((c) => (
           <div key={c.id} className="tb-cmd">
