@@ -17,7 +17,7 @@ import { PAYS } from '@/lib/donnees/modeles';
 import { SITE_URL, CONTACT_WHATSAPP, chemin } from '@/config';
 import { Icone, ChampTelephone, ChampVille, ChampMotDePasse } from '@/components/ui';
 import { erreurMotDePasse } from '@/lib/mot-de-passe';
-import { BonusHebdo, CarteClient, CarteContrat, totalDevises } from './Commerciaux';
+import { BonusHebdo, CarteClient, CarteContrat, totalDevises, deviseDe, vide } from './Commerciaux';
 import BulleChat from '@/components/BulleChat';
 import { memoriserEspace, oublierEspace, enregistrerServiceWorker, ADRESSE_SITE, voirLeSite } from '@/lib/espace';
 
@@ -219,17 +219,18 @@ function Tableau({ infos, sortir, actualiser }) {
 
         {(() => { // ce que Kaislo doit au commercial : à recevoir maintenant + en attente de validation (par devise)
           const dus = {};
-          const v = (t) => totalDevises(t);
+          const dv = deviseDe(c.pays);
+          const v = (t) => totalDevises(t, dv);
           for (const t of [c.totaux.a_payer, c.totaux.attente]) for (const [dev, m] of Object.entries(t || {})) dus[dev] = (dus[dev] || 0) + m;
           return (
             <div className="carte pile" style={{ marginTop: 14 }}>
               <div className="ligne espace" style={{ flexWrap: 'wrap', gap: 8 }}>
                 <h3>Kaislo vous doit</h3>
-                <b className="vert-texte" style={{ fontSize: '1.3rem' }}>{Object.keys(dus).length ? totalDevises(dus) : '0,00'}</b>
+                <b className="vert-texte" style={{ fontSize: '1.3rem' }}>{totalDevises(dus, dv)}</b>
               </div>
               <p className="petit">dont <b>{v(c.totaux.a_payer)}</b> payable au prochain versement, et <b>{v(c.totaux.attente)}</b> en attente (validation du client, ou règlement du mois par le restaurant). Déjà reçu : {v(c.totaux.payee)}.</p>
               {Object.keys(c.totaux.encours || {}).length > 0 && (
-                <p className="petit"><span className="badge safran">À venir</span> Ce mois-ci, vos restaurants à la commission vous rapportent déjà environ <b>{totalDevises(c.totaux.encours)}</b> : ce n’est pas encore dû, cela le devient à la fin du mois, puis payable quand le restaurant a réglé.</p>
+                <p className="petit"><span className="badge safran">À venir</span> Ce mois-ci, vos restaurants à la commission vous rapportent déjà environ <b>{totalDevises(c.totaux.encours, deviseDe(c.pays))}</b> : ce n’est pas encore dû, cela le devient à la fin du mois, puis payable quand le restaurant a réglé.</p>
               )}
               <p className="tres-petit muet">Restaurants à la commission : votre part est calculée chaque mois terminé sur ce que Kaislo a gagné sur leurs commandes, et devient payable quand le restaurant a réglé son mois.</p>
             </div>
@@ -239,9 +240,9 @@ function Tableau({ infos, sortir, actualiser }) {
         <div className="kpis" style={{ marginTop: 14 }}>
           <div className="carte kpi"><p className="petit muet">Clients</p><p className="kpi-valeur">{clients.length}</p><p className="sous">{enEssai} en essai · {abonnes} abonné(s)</p></div>
           <div className="carte kpi"><p className="petit muet">Validés</p><p className="kpi-valeur vert-texte">{c.clientsValides}</p><p className="sous">{programme.moisValidation} mois payés et utilisés</p></div>
-          <div className="carte kpi"><p className="petit muet">En attente</p><p className="kpi-valeur petit" style={{ fontSize: 17 }}>{totalDevises(c.totaux.attente)}</p><p className="sous">avant validation</p></div>
-          <div className="carte kpi"><p className="petit muet">À recevoir</p><p className="kpi-valeur petit vert-texte" style={{ fontSize: 17 }}>{totalDevises(c.totaux.a_payer)}</p><p className="sous">prochain versement</p></div>
-          <div className="carte kpi"><p className="petit muet">Déjà reçu</p><p className="kpi-valeur petit" style={{ fontSize: 17 }}>{totalDevises(c.totaux.payee)}</p><p className="sous">depuis le début</p></div>
+          <div className="carte kpi"><p className="petit muet">En attente</p><p className="kpi-valeur petit" style={{ fontSize: 17 }}>{totalDevises(c.totaux.attente, deviseDe(c.pays))}</p><p className="sous">avant validation</p></div>
+          <div className="carte kpi"><p className="petit muet">À recevoir</p><p className="kpi-valeur petit vert-texte" style={{ fontSize: 17 }}>{totalDevises(c.totaux.a_payer, deviseDe(c.pays))}</p><p className="sous">prochain versement</p></div>
+          <div className="carte kpi"><p className="petit muet">Déjà reçu</p><p className="kpi-valeur petit" style={{ fontSize: 17 }}>{totalDevises(c.totaux.payee, deviseDe(c.pays))}</p><p className="sous">depuis le début</p></div>
         </div>
 
         <div className="grille-ecran deux" style={{ marginTop: 14 }}>
@@ -266,7 +267,7 @@ function Tableau({ infos, sortir, actualiser }) {
               {primes.map((p) => (
                 <div key={p.clients} className="pile" style={{ gap: 4 }}>
                   <div className="ligne espace petit">
-                    <span>{p.clients} clients validés{totalDevises(p.montant) !== '0,00' ? ' · ' + totalDevises(p.montant) : ''}</span>
+                    <span>{p.clients} clients validés{!vide(p.montant) ? ' · ' + totalDevises(p.montant, deviseDe(c.pays)) : ''}</span>
                     {p.payeeLe ? <span className="badge gris">reçue</span> : p.atteint ? <span className="badge">atteint</span> : <span className="badge safran">{c.clientsValides}/{p.clients}</span>}
                   </div>
                   <div className="jauge"><div style={{ width: Math.min(100, (c.clientsValides / p.clients) * 100) + '%' }} /></div>

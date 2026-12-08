@@ -15,7 +15,7 @@ import Marque from '@/components/Marque';
 import { API_ACTIVE, appelApi } from '@/lib/api';
 import { etatAbonnement, LIBELLES_STATUT, DUREE_ESSAI_JOURS } from '@/lib/donnees/abonnement';
 import { paysParId, typeCommerce, nomTypeCommerce, numeroWhatsApp, PAYS } from '@/lib/donnees/modeles';
-import { formatPrix, formatDate, formatHeure, symbole, NOMS_DEVISES, initiales } from '@/lib/utils/format';
+import { formatPrix, formatDate, formatHeure, symbole, NOMS_DEVISES, initiales, zeroDevise } from '@/lib/utils/format';
 import { Icone, Feuille, Puces, ChampMontant, ZoneMessage } from '@/components/ui';
 import { prixAbonnement, prixApresJoursOfferts, prixCatalogue, prixListeFormule, prixTouteDevise, TAUX_CHANGE } from '@/lib/donnees/tarifs';
 import { ETAPES, etapeRelance, texteRelance, prenomDe } from '@/lib/donnees/relances';
@@ -190,7 +190,7 @@ function TableauAdmin({ admin, jeton, surDeconnexion }) {
   useEffect(() => { recharger(); const m = setInterval(recharger, 60000); return () => clearInterval(m); }, [recharger]);
 
   const estAdmin = admin.role === 'admin';
-  const liens = [['tableau', 'Accueil', 'accueil'], ['commerces', 'Commerces', 'produits'], ['messages', 'Messages', 'whatsapp', nonLus || null], ['paiements', 'Paiements', 'ventes', paiementsAttente || null], ['avis', 'Avis', 'etoile', avisAttente || null], ['retours', 'Retours', 'whatsapp'], ['livreurs', 'Livreurs', 'clients'], ['commissions', 'Commissions', 'ventes'], ['utilisateurs', 'Utilisateurs', 'clients'], ['roles', 'Rôles', 'clients'], ['tarif-livraison', 'Livraison', 'cible'], ['catalogue', 'Catalogue', 'produits'], ['clients-finaux', 'Clients', 'clients'],
+  const liens = [['tableau', 'Accueil', 'accueil'], ['commerces', 'Commerces', 'produits'], ['messages', 'Messages', 'whatsapp', nonLus || null], ['paiements', 'Paiements', 'ventes', paiementsAttente || null], ['avis', 'Avis', 'etoile', avisAttente || null], ['retours', 'Retours', 'whatsapp'], ['livreurs', 'Livreurs', 'clients'], ['commissions', 'Commissions', 'ventes'], ['utilisateurs', 'Utilisateurs', 'clients'], ['roles', 'Rôles', 'clients'], ['tarif-livraison', 'Livraison', 'cible'], ['catalogue', 'Catalogue', 'produits'],
     ...(estAdmin ? [['commerciaux', 'Commerciaux', 'hausse', commerciauxAttente || null], ['tarifs', 'Tarifs', 'remise'], ['equipe', 'Équipe', 'clients']] : [])];
   const fiche = donnees?.commerces.find((c) => c.id === ouvert);
   useRetourTelephone(!!fiche, () => setOuvert(null), annoncer);
@@ -247,7 +247,6 @@ function TableauAdmin({ admin, jeton, surDeconnexion }) {
             {ecran === 'utilisateurs' && <VueUtilisateurs ctx={ctx} />}
             {ecran === 'roles' && <VueDemandesRole ctx={ctx} />}
             {ecran === 'tarif-livraison' && <VueTarifsLivraison ctx={ctx} />}
-            {ecran === 'clients-finaux' && <VueClientsFinaux ctx={ctx} />}
             {ecran === 'retours' && <VueRetours ctx={ctx} commerces={donnees.commerces} EnTeteAdmin={EnTeteAdmin} />}
             {ecran === 'tarifs' && <VueTarifs ctx={ctx} />}
             {ecran === 'commerciaux' && <VueCommerciaux ctx={ctx} EnTeteAdmin={EnTeteAdmin} />}
@@ -271,10 +270,16 @@ function EnTeteAdmin({ surTitre, titre, children }) {
 }
 
 // Montants groupés par devise : « 45 000 FCFA · 120,00 € »
-function parDevise(lignes) {
+// Devise la plus répandue parmi les commerces (sert à écrire un total nul : « 0,00 FCFA »)
+const deviseCourante = (commerces) => {
+  const n = {};
+  for (const c of commerces) n[c.commerce.devise] = (n[c.commerce.devise] || 0) + 1;
+  return Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0] || 'XOF';
+};
+function parDevise(lignes, dev = 'XOF') {
   const totaux = {};
   for (const { montant, devise } of lignes) totaux[devise] = (totaux[devise] || 0) + montant;
-  return Object.entries(totaux).map(([dev, m]) => formatPrix(m, dev)).join(' · ') || '0,00';
+  return Object.entries(totaux).map(([dev, m]) => formatPrix(m, dev)).join(' · ') || zeroDevise(dev);
 }
 const paiementsDe = (commerces) => commerces.flatMap((c) => (c.commerce.abonnement?.paiements || []).map((p) => ({ ...p, c })));
 
@@ -374,7 +379,7 @@ function VueTableau({ commerces, ctx }) {
           </div>
           <div className="ad-carte sombre">
             <h3>Encaissé ce mois</h3>
-            <p className="ad-grand">{parDevise(duMois) || '0'}</p>
+            <p className="ad-grand">{parDevise(duMois, deviseCourante(commerces))}</p>
             <p className="tres-petit">{duMois.length} paiement(s)</p>
             <button type="button" className="ad-bouton" onClick={() => ctx.allerA('paiements')}>Voir les paiements</button>
           </div>
@@ -551,7 +556,7 @@ function VuePaiements({ commerces, ctx }) {
             </div>
           </div>
         )}
-        <div className="carte kpi" style={{ marginBottom: 14 }}><p className="petit muet">Total encaissé</p><p className="kpi-valeur">{parDevise(paiements)}</p></div>
+        <div className="carte kpi" style={{ marginBottom: 14 }}><p className="petit muet">Total encaissé</p><p className="kpi-valeur">{parDevise(paiements, deviseCourante(commerces))}</p></div>
         <div className="liste">
           {paiements.map((p) => (
             <button key={p.id} className="liste-item" onClick={() => ctx.ouvrir(p.c.id)}>
@@ -715,39 +720,6 @@ function VueAvis({ ctx }) {
 }
 
 // Comptes des clients des boutiques : retrouver un compte (numéro, nom) et le supprimer quand le client a oublié son code
-function VueClientsFinaux({ ctx }) {
-  const [q, setQ] = useState('');
-  const [liste, setListe] = useState([]);
-  const [message, setMessage] = useState(null);
-  const chercher = useCallback(async (texte) => {
-    if (texte.trim().length < 3) return setListe([]);
-    try { setListe((await ctx.api('GET', '/admin/clients?q=' + encodeURIComponent(texte.trim()))).clients); setMessage(null); } catch (e) { setMessage(e.message); }
-  }, [ctx]);
-  useEffect(() => { const t = setTimeout(() => chercher(q), 300); return () => clearTimeout(t); }, [q, chercher]);
-  const supprimer = async (c) => {
-    if (!confirm('Supprimer le compte de ' + c.nom + ' (' + c.telephone + ') ? Il en créera un nouveau avec un nouveau code. Ses ' + c.commandes + ' commande(s) restent chez les boutiques.')) return;
-    try { await ctx.api('POST', '/admin/clients', { id: c.id }); await chercher(q); } catch (e) { setMessage(e.message); }
-  };
-  return (
-    <>
-      <EnTeteAdmin surTitre="Clients des boutiques" titre="Comptes clients" />
-      <div className="contenu pile" style={{ maxWidth: 760 }}>
-        <p className="petit muet">Un client qui a oublié son code vous écrit sur WhatsApp : retrouvez son compte par son numéro ou son nom, supprimez-le, puis dites-lui d’en créer un nouveau. Vérifiez que c’est bien lui (nom, quelle boutique) avant de supprimer.</p>
-        <input className="saisie" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Numéro ou nom (3 caractères au moins)" aria-label="Chercher un client" />
-        {message && <p className="alerte">{message}</p>}
-        {q.trim().length >= 3 && !liste.length && <p className="muet petit">Aucun compte trouvé.</p>}
-        {liste.map((c) => (
-          <div key={c.id} className="carte pile">
-            <b>{c.nom}</b>
-            <p className="petit">{c.telephone} ({c.pays}) · créé le {c.creeLe.slice(0, 10)} · {c.commandes} commande(s)</p>
-            <button className="btn danger petit" onClick={() => supprimer(c)}>Supprimer ce compte</button>
-          </div>
-        ))}
-      </div>
-    </>
-  );
-}
-
 // Prix de la livraison : un barème par devise (base + prix au kilomètre, minimum, maximum). Le prix de chaque commande en est calculé (distance boutique → client).
 const CHAMPS_TARIF = [['base', 'Base'], ['parKm', 'Par km'], ['minimum', 'Minimum'], ['maximum', 'Maximum']];
 function VueTarifsLivraison({ ctx }) {
@@ -815,6 +787,10 @@ function VueUtilisateurs({ ctx }) {
     if (!confirm('Annuler la demande de rôle de ' + u.nom + ' ?')) return;
     try { await ctx.api('POST', '/admin/demandes-role', { id: u.id, action: 'annuler' }); await charger(); } catch (e) { setMessage(e.message); }
   };
+  const supprimerClient = async (u) => {
+    if (!confirm('Supprimer le compte de ' + u.nom + ' (' + u.telephone + ') ? Il en créera un nouveau avec un nouveau mot de passe (utile s’il l’a oublié). Ses commandes restent chez les boutiques.')) return;
+    try { await ctx.api('POST', '/admin/clients', { id: u.id }); await charger(); } catch (e) { setMessage(e.message); }
+  };
   return (
     <>
       <EnTeteAdmin surTitre={Object.values(totaux).reduce((n, x) => n + x, 0) + ' comptes'} titre="Utilisateurs" />
@@ -822,6 +798,7 @@ function VueUtilisateurs({ ctx }) {
         <div className="ligne" style={{ flexWrap: 'wrap', gap: 6 }}>
           {TYPES_UTIL.map(([t, l]) => <button key={t} type="button" className={'puce' + (type === t ? ' actif' : '')} onClick={() => setType(t)}>{l}{t && totaux[t] != null ? ' (' + totaux[t] + ')' : ''}</button>)}
         </div>
+        <p className="petit muet">Tous les comptes de Kaislo. Les « clients » sont les personnes qui commandent dans les boutiques : si l’un d’eux a oublié son mot de passe et vous écrit sur WhatsApp, retrouvez-le ici, supprimez son compte (vérifiez que c’est bien lui), puis dites-lui d’en créer un nouveau.</p>
         <input className="saisie" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nom, numéro, commerce…" aria-label="Chercher un utilisateur" />
         {message && <p className="alerte">{message}</p>}
         {!liste ? <p className="muet petit">Chargement…</p> : !liste.length ? <p className="muet petit">Aucun compte trouvé.</p> : (
@@ -837,6 +814,7 @@ function VueUtilisateurs({ ctx }) {
                 {!u.actif && <span className="badge gris">Désactivé</span>}
                 {ctx.estAdmin && u.gerable && <button className="btn secondaire petit" onClick={() => basculer(u)}>{u.actif ? 'Désactiver' : 'Réactiver'}</button>}
                 {ctx.estAdmin && u.demandeRole && <button className="btn secondaire petit" onClick={() => annulerRole(u)}>Annuler la demande</button>}
+                {u.type === 'client' && <button className="btn danger petit" onClick={() => supprimerClient(u)}>Supprimer le compte</button>}
               </div>
             ))}
           </div>

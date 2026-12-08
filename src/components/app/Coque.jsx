@@ -62,7 +62,9 @@ export default function Coque() {
   const s = useKaislo();
   // Notification push « nouveau message d'un client » : /app/?e=discussions ouvre directement l'écran
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('e') === 'discussions' && s.estGerant() && estServeur(s.d)) s.allerA('discussions');
+    const cible = new URLSearchParams(window.location.search).get('e');
+    if (cible === 'discussions' && s.estGerant() && estServeur(s.d)) s.allerA('discussions');
+    if (cible === 'aide' && estServeur(s.d)) s.allerA('aide');
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Nouvelle commande en ligne pendant que l'application est ouverte : bip, vibration et message à l'écran (le gérant n'a pas à guetter la liste)
   const nouvellesVues = useRef(null);

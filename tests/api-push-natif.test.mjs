@@ -65,6 +65,31 @@ test('le client avec compte qui a un téléphone enregistré est prévenu quand 
   assert.match(notes.map((n) => n.detail).join('\n'), /acceptée/);
 });
 
+test('une commande prévient aussi les vendeurs ; la réponse de l’équipe Kaislo prévient le gérant', async () => {
+  const gJeton = JETON.replace('dFq3', 'gGe3'), vJeton = JETON.replace('dFq3', 'vVe3');
+  assert.equal((await api('POST', '/push/natif/enregistrer', { jeton: gJeton, appareil: 'Pixel gérant' }, gerant.jeton)).ok, true);
+  const v = await api('POST', '/utilisateurs', { nom: 'Vendeur Natif', telephone: '0612340057', motDePasse: 'Vendeur5678x' }, gerant.jeton);
+  assert.equal(v.statut < 300, true, JSON.stringify(v));
+  const co = await api('POST', '/connexion', { telephone: '0612340057', pays: 'MA', motDePasse: 'Vendeur5678x' });
+  assert.equal(co.ok, true, JSON.stringify(co));
+  assert.equal((await api('POST', '/push/natif/enregistrer', { jeton: vJeton, appareil: 'Téléphone vendeur' }, co.jeton)).ok, true);
+  const avant = sql("SELECT COUNT(*) AS n FROM notifications WHERE canal = 'push-natif'")[0].n;
+  assert.equal((await api('POST', '/public/commande', { b: 'maquis-natif', mode: 'retrait', client: { nom: 'Sara', telephone: '0661482735' }, lignes: [{ produitId: 'p1', quantite: 1 }] })).statut, 201);
+  await new Promise((r) => setTimeout(r, 400));
+  const apres = sql("SELECT COUNT(*) AS n FROM notifications WHERE canal = 'push-natif'")[0].n;
+  assert.equal(apres - avant, 3, 'les deux téléphones du gérant et celui du vendeur reçoivent la commande');
+  // Réponse de l'équipe Kaislo dans la messagerie : le gérant est prévenu sur son téléphone
+  const admin = (await api('POST', '/admin/installer', { cle: 'cle-de-test-0123456789', nom: 'Équipe', email: 'equipe@kaislo.test', motDePasse: 'MotDePasse2026' })).jeton;
+  const commerceId = sql('SELECT id FROM commerces')[0].id;
+  const b2 = sql("SELECT COUNT(*) AS n FROM notifications WHERE canal = 'push-natif'")[0].n;
+  assert.equal((await api('POST', '/admin/messages', { commerceId, texte: 'Bonjour, votre paiement est bien reçu.' }, admin)).statut, 201);
+  await new Promise((r) => setTimeout(r, 400));
+  const notes = sql("SELECT detail FROM notifications WHERE canal = 'push-natif' ORDER BY cree_le DESC, rowid DESC LIMIT 3");
+  assert.equal(sql("SELECT COUNT(*) AS n FROM notifications WHERE canal = 'push-natif'")[0].n > b2, true, 'le gérant est prévenu');
+  assert.match(notes.map((n) => n.detail).join('\n'), /paiement est bien reçu/);
+  for (const j of [gJeton, vJeton]) await api('POST', '/push/natif/retirer', { jeton: j });
+});
+
 test('retrait du téléphone, et signature OAuth du compte de service (RS256) quand Firebase est configuré', async () => {
   assert.equal((await api('POST', '/push/natif/retirer', { jeton: JETON })).ok, true);
   assert.equal(sql("SELECT COUNT(*) AS n FROM appareils_natifs WHERE type = 'gerant'")[0].n, 0);
