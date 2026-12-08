@@ -113,7 +113,7 @@ function signalerPush(array $abo): array
 function envoyerPush(string $commerceId, string $type, string $titre, string $texte, string $url = '/app/'): ?array
 {
     $abos = abonnementsPush($commerceId);
-    $natifs = appareilsNatifsCommerce($commerceId); // application Android native (Firebase)
+    $natifs = $type === 'commande' ? appareilsNatifsEquipe($commerceId) : appareilsNatifsCommerce($commerceId); // application Android native (Firebase) ; une commande prévient aussi les vendeurs
     if (!$abos && !$natifs) return null;
     $r = $abos ? diffuserPush($abos, $commerceId, $type, $titre, $texte, $url) : [0, 0];
     if ($natifs) { $n = envoyerPushNatif($natifs, $commerceId, $type, $titre, $texte, $url); $r = [$r[0] + $n[0], $r[1] + $n[1]]; }
