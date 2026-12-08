@@ -53,15 +53,18 @@ function clientConnecte(): array
     return clientOptionnel() ?? throw new ErreurApi('Connectez-vous à votre compte', 401);
 }
 
-function codeClientValide(mixed $v): string
+/** Mot de passe d'un compte client : mêmes règles que le gérant (8 caractères au moins, une lettre et un chiffre). Les anciens codes à 6 chiffres se connectent toujours. */
+function motDePasseClientValide(mixed $v): string
 {
-    $code = trim((string) $v);
-    if (!preg_match('/^\d{6}$/', $code)) throw new ErreurApi('Choisissez un code de 6 chiffres');
-    $suite = '012345678901234567890'; // suites évidentes dans les deux sens
-    if (count(array_unique(str_split($code))) <= 2 || str_contains($suite, $code) || str_contains(strrev($suite), $code) || substr($code, 0, 3) === substr($code, 3, 3)) {
-        throw new ErreurApi('Ce code est trop simple (111111, 123456, 121212…) : choisissez-en un autre');
-    }
-    return $code;
+    $mdp = (string) $v;
+    if ($err = erreurMotDePasseGerant($mdp)) throw new ErreurApi($err);
+    return $mdp;
+}
+
+/** Secret envoyé par l'application : « motDePasse » (ou « code », ancienne version de l'application). */
+function secretClientRecu(array $e): string
+{
+    return (string) ($e['motDePasse'] ?? $e['code'] ?? '');
 }
 
 // POST /api/public/client/inscription
@@ -74,9 +77,9 @@ function routeClientInscription(): never
     $pays = codePaysValide($e['pays'] ?? null) ?? throw new ErreurApi('Choisissez votre pays');
     $nom = texte($e, 'nom', 'votre nom', true, 60, 'personne');
     $tel = telephoneValide(texte($e, 'telephone', 'votre numéro', true, 40), $pays, 'votre numéro');
-    $code = codeClientValide($e['code'] ?? '');
+    $code = motDePasseClientValide(secretClientRecu($e));
     if (noterEchec($cleIp, 10)) throw new ErreurApi('Trop de créations de compte depuis cet appareil : réessayez plus tard.', 429);
-    if (requete('SELECT 1 FROM clients WHERE cle_telephone = ?', [$tel['cle']])->fetch()) throw new ErreurApi('Ce numéro a déjà un compte : connectez-vous. Code oublié ? Utilisez « Code oublié ».', 409);
+    if (requete('SELECT 1 FROM clients WHERE cle_telephone = ?', [$tel['cle']])->fetch()) throw new ErreurApi('Ce numéro a déjà un compte : connectez-vous. Mot de passe oublié ? Utilisez « Mot de passe oublié ».', 409);
     // Le numéro doit être celui du client : code reçu sur son WhatsApp (quand WhatsApp Business est configuré)
     if (verificationNumeroActive()) verifierCodeTelephone($tel['cle'], (string) ($e['codeVerif'] ?? ''));
     $id = nouvelId('cc');
@@ -151,11 +154,11 @@ function routeClientConnexion(): never
     verifierBlocage($cleTel);
     verifierBlocage($cleIp);
     $c = requete('SELECT * FROM clients WHERE cle_telephone = ?', [$tel['cle']])->fetch();
-    $valide = password_verify((string) ($e['code'] ?? ''), $c ? $c['code_hash'] : password_hash('leurre', PASSWORD_DEFAULT));
+    $valide = password_verify(secretClientRecu($e), $c ? $c['code_hash'] : password_hash('leurre', PASSWORD_DEFAULT));
     if (!$c || !$valide) {
         $bloque = noterEchec($cleTel, 5);
         $bloque = noterEchec($cleIp, 30) || $bloque;
-        throw new ErreurApi($bloque ? 'Trop d’essais : réessayez dans ' . MINUTES_BLOCAGE . ' minutes.' : 'Numéro ou code incorrect', $bloque ? 429 : 401);
+        throw new ErreurApi($bloque ? 'Trop d’essais : réessayez dans ' . MINUTES_BLOCAGE . ' minutes.' : 'Numéro ou mot de passe incorrect', $bloque ? 429 : 401);
     }
     effacerEchecs($cleTel);
     repondre(ouvrirSessionClient($c));
@@ -234,9 +237,9 @@ function routeClientSupprimer(): never
     $e = entree();
     $cleTel = 'client:' . $c['cle_telephone'];
     verifierBlocage($cleTel);
-    if (!password_verify((string) ($e['code'] ?? ''), $c['code_hash'])) {
+    if (!password_verify(secretClientRecu($e), $c['code_hash'])) {
         if (noterEchec($cleTel, 5)) throw new ErreurApi('Trop d’essais : réessayez plus tard.', 429);
-        throw new ErreurApi('Code incorrect', 401);
+        throw new ErreurApi('Mot de passe incorrect', 401);
     }
     requete('UPDATE commandes_en_ligne SET client_id = NULL WHERE client_id = ?', [$c['id']]);
     requete('DELETE FROM jetons_client WHERE client_id = ?', [$c['id']]);

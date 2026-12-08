@@ -75,10 +75,10 @@ function routeClientReinitialiser(): never
 {
     exigerLivraison();
     $e = entree();
-    if (!verificationNumeroActive()) throw new ErreurApi('Code oublié ? Écrivez-nous sur WhatsApp : nous vous aiderons à retrouver votre compte.', 409);
+    if (!verificationNumeroActive()) throw new ErreurApi('Mot de passe oublié ? Écrivez-nous sur WhatsApp : nous vous aiderons à retrouver votre compte.', 409);
     $pays = codePaysValide($e['pays'] ?? null) ?? throw new ErreurApi('Choisissez votre pays');
     $tel = telephoneValide(texte($e, 'telephone', 'votre numéro', true, 40), $pays, 'votre numéro');
-    $code = codeClientValide($e['code'] ?? '');
+    $code = motDePasseClientValide(secretClientRecu($e));
     $c = requete('SELECT * FROM clients WHERE cle_telephone = ?', [$tel['cle']])->fetch();
     verifierCodeTelephone($tel['cle'], (string) ($e['codeVerif'] ?? ''));
     if (!$c) throw new ErreurApi('Aucun compte avec ce numéro : créez-en un.', 404);
