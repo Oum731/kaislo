@@ -8,7 +8,7 @@
 // ET écrire l'ALTER TABLE correspondant dans migrer() (bases déjà installées).
 // ------------------------------------------------------------
 
-const VERSION_BASE = 51;
+const VERSION_BASE = 52;
 
 // Types « neutres », traduits pour MySQL ou SQLite
 //   ID : identifiant texte · TEXTE : texte court · LONG : texte long (JSON) · ENTIER · MONTANT · DATE (texte ISO)
@@ -348,6 +348,11 @@ const STRUCTURE = [
         'colonnes' => ['id' => 'ID', 'telephone' => 'VARCHAR(40)', 'cle_telephone' => 'VARCHAR(40)', 'pays' => 'VARCHAR(4)', 'nom' => 'TEXTE', 'code_hash' => 'TEXTE', 'adresses' => 'LONG', 'favoris' => 'LONG', 'cree_le' => 'DATE', 'derniere_le' => 'DATE',
             'role_souhaite' => 'VARCHAR(12)', 'role_demande_le' => 'DATE', 'role_traite_le' => 'DATE'], // rôle demandé par le client (vendeur, livreur, commercial) : l'équipe le traite
         'cle' => ['id'], 'uniques' => [['cle_telephone']], 'index' => [],
+    ],
+    // Adresses déjà localisées (OpenStreetMap) : une adresse n'est cherchée qu'une fois (prix de la livraison, suivi). lat/lng vides = adresse introuvable.
+    'geocodes' => [
+        'colonnes' => ['cle' => 'VARCHAR(40)', 'lat' => 'DOUBLE', 'lng' => 'DOUBLE', 'cree_le' => 'DATE'],
+        'cle' => ['cle'], 'uniques' => [], 'index' => [],
     ],
     'jetons_client' => [
         'colonnes' => ['jeton_hash' => 'VARCHAR(64)', 'client_id' => 'ID', 'cree_le' => 'DATE', 'expire_le' => 'DATE'],

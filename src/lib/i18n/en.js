@@ -2672,6 +2672,7 @@ export const EN = {
   "Code de livraison": "Delivery code",
   "Livraison terminée": "Delivery completed",
   "Position du livreur": "Courier’s position",
+  "Proposer aux livreurs Kaislo après (minutes)": "Offer to Kaislo couriers after (minutes)",
   "Mot de passe oublié ?": "Forgot your password?",
   "Entrez votre mot de passe.": "Enter your password.",
   "Ce numéro a déjà un compte : entrez votre mot de passe pour continuer.": "This number already has an account: enter your password to continue.",

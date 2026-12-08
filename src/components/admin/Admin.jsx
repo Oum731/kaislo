@@ -190,7 +190,7 @@ function TableauAdmin({ admin, jeton, surDeconnexion }) {
   useEffect(() => { recharger(); const m = setInterval(recharger, 60000); return () => clearInterval(m); }, [recharger]);
 
   const estAdmin = admin.role === 'admin';
-  const liens = [['tableau', 'Accueil', 'accueil'], ['commerces', 'Commerces', 'produits'], ['messages', 'Messages', 'whatsapp', nonLus || null], ['paiements', 'Paiements', 'ventes', paiementsAttente || null], ['avis', 'Avis', 'etoile', avisAttente || null], ['retours', 'Retours', 'whatsapp'], ['livreurs', 'Livreurs', 'clients'], ['commissions', 'Commissions', 'ventes'], ['roles', 'Rôles', 'clients'], ['catalogue', 'Catalogue', 'produits'], ['clients-finaux', 'Clients', 'clients'],
+  const liens = [['tableau', 'Accueil', 'accueil'], ['commerces', 'Commerces', 'produits'], ['messages', 'Messages', 'whatsapp', nonLus || null], ['paiements', 'Paiements', 'ventes', paiementsAttente || null], ['avis', 'Avis', 'etoile', avisAttente || null], ['retours', 'Retours', 'whatsapp'], ['livreurs', 'Livreurs', 'clients'], ['commissions', 'Commissions', 'ventes'], ['roles', 'Rôles', 'clients'], ['tarif-livraison', 'Livraison', 'cible'], ['catalogue', 'Catalogue', 'produits'], ['clients-finaux', 'Clients', 'clients'],
     ...(estAdmin ? [['commerciaux', 'Commerciaux', 'hausse', commerciauxAttente || null], ['tarifs', 'Tarifs', 'remise'], ['equipe', 'Équipe', 'clients']] : [])];
   const fiche = donnees?.commerces.find((c) => c.id === ouvert);
   useRetourTelephone(!!fiche, () => setOuvert(null), annoncer);
@@ -245,6 +245,7 @@ function TableauAdmin({ admin, jeton, surDeconnexion }) {
             {ecran === 'commissions' && <VueCommissions ctx={ctx} />}
             {ecran === 'catalogue' && <VueCatalogue ctx={ctx} />}
             {ecran === 'roles' && <VueDemandesRole ctx={ctx} />}
+            {ecran === 'tarif-livraison' && <VueTarifsLivraison ctx={ctx} />}
             {ecran === 'clients-finaux' && <VueClientsFinaux ctx={ctx} />}
             {ecran === 'retours' && <VueRetours ctx={ctx} commerces={donnees.commerces} EnTeteAdmin={EnTeteAdmin} />}
             {ecran === 'tarifs' && <VueTarifs ctx={ctx} />}
@@ -712,6 +713,44 @@ function VueClientsFinaux({ ctx }) {
             <button className="btn danger petit" onClick={() => supprimer(c)}>Supprimer ce compte</button>
           </div>
         ))}
+      </div>
+    </>
+  );
+}
+
+// Prix de la livraison : un barème par devise (base + prix au kilomètre, minimum, maximum). Le prix de chaque commande en est calculé (distance boutique → client).
+const CHAMPS_TARIF = [['base', 'Base'], ['parKm', 'Par km'], ['minimum', 'Minimum'], ['maximum', 'Maximum']];
+function VueTarifsLivraison({ ctx }) {
+  const [donnees, setDonnees] = useState(null);
+  const [saisie, setSaisie] = useState({});
+  const [message, setMessage] = useState(null);
+  useEffect(() => { (async () => { try { const r = await ctx.api('GET', '/admin/tarifs-livraison'); setDonnees(r); setSaisie(Object.fromEntries(Object.entries(r.tarifs).map(([d, t]) => [d, Object.fromEntries(Object.entries(t).map(([k, v]) => [k, String(v)]))]))); } catch (e) { setMessage({ ok: false, texte: e.message }); } })(); }, [ctx]);
+  const enregistrer = async () => {
+    try {
+      const tarifs = Object.fromEntries(Object.entries(saisie).map(([d, t]) => [d, Object.fromEntries(Object.entries(t).map(([k, v]) => [k, Number(String(v).replace(',', '.'))]))]));
+      await ctx.api('POST', '/admin/tarifs-livraison', { tarifs });
+      setMessage({ ok: true, texte: 'Barème enregistré' });
+    } catch (e) { setMessage({ ok: false, texte: e.message }); }
+  };
+  return (
+    <>
+      <EnTeteAdmin surTitre="Prix calculé selon la distance" titre="Livraison" />
+      <div className="contenu pile" style={{ maxWidth: 760 }}>
+        <p className="petit muet">Prix = base + prix au km × distance (boutique → adresse du client, à vol d’oiseau × 1,35), entre le minimum et le maximum. Sans adresse localisée : course de 3 km. Personne ne saisit de prix de livraison.</p>
+        {message && <p className={message.ok ? 'info-verte' : 'alerte'}>{message.texte}</p>}
+        {!donnees ? <p className="muet petit">Chargement…</p> : Object.entries(saisie).map(([devise, t]) => (
+          <div key={devise} className="carte pile">
+            <b>{devise}</b>
+            <div className="grille-2">
+              {CHAMPS_TARIF.map(([k, nom]) => (
+                <label key={k} className="champ"><span>{nom}</span>
+                  <input inputMode="decimal" value={t[k]} disabled={!ctx.estAdmin} onChange={(e) => setSaisie({ ...saisie, [devise]: { ...t, [k]: e.target.value } })} /></label>
+              ))}
+            </div>
+            <p className="tres-petit muet">Exemple pour 5 km : {formatPrix(Math.min(Math.max(Number(t.base) + Number(t.parKm) * 5, Number(t.minimum)), Number(t.maximum) || Infinity), devise)}</p>
+          </div>
+        ))}
+        {ctx.estAdmin && donnees && <button className="btn" onClick={enregistrer}>Enregistrer le barème</button>}
       </div>
     </>
   );

@@ -17,11 +17,11 @@ export function FeuilleMesLivreurs() {
   const pays = s.d.commerce.pays;
   const [livreurs, setLivreurs] = useState(null);
   const [dispatch, setDispatch] = useState('tous');
-  const [reseau, setReseau] = useState({ possible: false, prix: '', delai: '5' }); // passage automatique au réseau Kaislo
+  const [reseau, setReseau] = useState({ possible: false, delai: '' }); // passage automatique au réseau Kaislo
   const [edition, setEdition] = useState(null); // { id?, nom, telephone, motDePasse } pendant la création ou le changement d'accès
   const [erreur, setErreur] = useState('');
   const [occupe, setOccupe] = useState(false);
-  const charger = () => appelApi('GET', '/livreurs', null, jeton).then((r) => { setLivreurs(r.livreurs); setDispatch(r.dispatch || 'tous'); setReseau((a) => (a.modifie ? { ...a, possible: !!r.reseauPossible } : { possible: !!r.reseauPossible, prix: r.reseauPrix ? String(r.reseauPrix) : '', delai: String(r.reseauDelai || 5) })); }).catch((e) => setErreur(e.horsLigne ? tr('Pas de connexion internet : réessayez quand le réseau est revenu.') : e.message));
+  const charger = () => appelApi('GET', '/livreurs', null, jeton).then((r) => { setLivreurs(r.livreurs); setDispatch(r.dispatch || 'tous'); setReseau((a) => (a.modifie ? { ...a, possible: !!r.reseauPossible } : { possible: !!r.reseauPossible, delai: r.reseauDelai ? String(r.reseauDelai) : '' })); }).catch((e) => setErreur(e.horsLigne ? tr('Pas de connexion internet : réessayez quand le réseau est revenu.') : e.message));
   useEffect(() => { charger(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEnDirect(charger, 8000);
   useEffect(() => undefined, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -38,7 +38,7 @@ export function FeuilleMesLivreurs() {
     if (!e.id && !e.motDePasse) return setErreur(tr('Choisissez un mot de passe pour que le livreur puisse se connecter'));
     agir(appelApi('POST', '/livreurs', { id: e.id, nom: e.nom.trim(), telephone: e.telephone, motDePasse: e.motDePasse || undefined, actif: true }, jeton));
   };
-  const enregistrerReseau = () => agir(appelApi('POST', '/livreurs/reglage', { reseauPrix: reseau.prix === '' ? 0 : Number(String(reseau.prix).replace(',', '.')), reseauDelai: Number(reseau.delai) || 5 }, jeton).then(() => setReseau((a) => ({ ...a, modifie: false }))));
+  const enregistrerReseau = () => agir(appelApi('POST', '/livreurs/reglage', { reseauDelai: Number(reseau.delai) || 0 }, jeton).then(() => setReseau((a) => ({ ...a, modifie: false }))));
   const choisirRegle = (d) => { setDispatch(d); agir(appelApi('POST', '/livreurs/reglage', { dispatch: d }, jeton)); };
 
   return (
@@ -56,13 +56,8 @@ export function FeuilleMesLivreurs() {
         {reseau.possible && (
           <div className="carte pile">
             <b>{tr('Si aucun de mes livreurs ne répond')}</b>
-            <p className="tres-petit muet">{tr('La course est proposée automatiquement aux livreurs indépendants de Kaislo, au prix que vous indiquez. Laissez le prix vide pour ne jamais le faire.')}</p>
-            <div className="grille-2">
-              <label className="champ"><span>{tr('Prix de la course')}</span>
-                <input inputMode="decimal" value={reseau.prix} placeholder={tr('Désactivé')} onChange={(e) => setReseau({ ...reseau, prix: e.target.value, modifie: true })} /></label>
-              <label className="champ"><span>{tr('Après (minutes)')}</span>
-                <input inputMode="numeric" value={reseau.delai} onChange={(e) => setReseau({ ...reseau, delai: e.target.value.replace(/\D/g, '').slice(0, 2), modifie: true })} /></label>
-            </div>
+            <label className="champ"><span>{tr('Proposer aux livreurs Kaislo après (minutes)')}</span>
+              <input inputMode="numeric" value={reseau.delai} placeholder={tr('Désactivé')} onChange={(e) => setReseau({ ...reseau, delai: e.target.value.replace(/\D/g, '').slice(0, 2), modifie: true })} /></label>
             <button className="btn secondaire petit" disabled={occupe || !reseau.modifie} onClick={enregistrerReseau}>{tr('Enregistrer')}</button>
           </div>
         )}

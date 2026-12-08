@@ -91,7 +91,7 @@ export function FeuilleBoutique() {
 
   const maj = (x) => setB({ ...b, ...x });
   // Ce qu'on envoie au serveur (le lien privé des grossistes : activé ou non ; « regenererPro » : nouvelle clé)
-  const donnees = (plus = {}) => ({ actif: b.actif, conditionsAcceptees: !!b.accord, publique: b.publique !== false, chat: b.chat !== false, pro: !!b.proActif, slug: b.slug, whatsapp: b.whatsapp, description: b.description, livraison: b.livraison, localisation: s.d.commerce.localisation || null, ...(l1 && b.commande ? { fraisLivraison: b.commande.fraisLivraison, minimumCommande: b.commande.minimumCommande, livre: b.commande.livre, retrait: b.commande.retrait, ...(pay ? { paiementEnLigne: b.commande.paiementEnLigne, reversement: b.commande.reversement } : {}) } : {}), ...plus });
+  const donnees = (plus = {}) => ({ actif: b.actif, conditionsAcceptees: !!b.accord, publique: b.publique !== false, chat: b.chat !== false, pro: !!b.proActif, slug: b.slug, whatsapp: b.whatsapp, description: b.description, livraison: b.livraison, localisation: s.d.commerce.localisation || null, ...(l1 && b.commande ? { minimumCommande: b.commande.minimumCommande, livre: b.commande.livre, retrait: b.commande.retrait, ...(pay ? { paiementEnLigne: b.commande.paiementEnLigne, reversement: b.commande.reversement } : {}) } : {}), ...plus });
   const changerLienPro = async () => {
     if (!confirm(tr('Changer le lien des grossistes ? L’ancien lien ne marchera plus : il faudra envoyer le nouveau à vos grossistes.'))) return;
     setErreur(''); setOccupe(true);
@@ -179,7 +179,6 @@ export function FeuilleBoutique() {
                 <p className="tres-petit muet">{tr('Vos clients commandent dans Kaislo et suivent leur commande. Vous restez payé directement : Kaislo n’encaisse rien.')}</p>
                 <label className="case-accord"><input type="checkbox" checked={b.commande.livre} onChange={(e) => maj({ commande: { ...b.commande, livre: e.target.checked } })} /><span>{tr('Livraison à domicile')}</span></label>
                 <label className="case-accord"><input type="checkbox" checked={b.commande.retrait} onChange={(e) => maj({ commande: { ...b.commande, retrait: e.target.checked } })} /><span>{tr('Retrait en boutique')}</span></label>
-                <label className="champ"><span>{tr('Frais de livraison (vide = livraison offerte)')}</span><input inputMode="decimal" value={b.commande.fraisLivraison ?? ''} onChange={(e) => maj({ commande: { ...b.commande, fraisLivraison: e.target.value === '' ? null : Number(e.target.value.replace(',', '.')) || 0 } })} /></label>
                 {pay && (
                   <>
                     <label className="case-accord"><input type="checkbox" checked={!!b.commande.paiementEnLigne} onChange={(e) => maj({ commande: { ...b.commande, paiementEnLigne: e.target.checked } })} /><span>{tr('Accepter le paiement en ligne')}<br /><span className="tres-petit muet">{tr('Le client paie chez notre prestataire de paiement agréé, qui vous reverse l’argent. Kaislo ne touche pas l’argent de vos clients.')}</span></span></label>

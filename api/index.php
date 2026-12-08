@@ -69,6 +69,7 @@ require __DIR__ . '/lib/chat.php';
 require __DIR__ . '/lib/boutique-page.php';
 require __DIR__ . '/lib/virement.php';
 require __DIR__ . '/lib/livraison.php';
+require __DIR__ . '/lib/livraison-tarif.php';
 require __DIR__ . '/lib/livreurs-independants.php';
 require __DIR__ . '/lib/evaluations.php';
 require __DIR__ . '/lib/commissions.php';
@@ -148,6 +149,9 @@ try {
         'GET /public/client/moi' => routeClientMoi(),
         'POST /public/client/profil' => routeClientProfil(),
         'POST /public/client/role' => routeClientRole(),
+        'POST /public/livraison/devis' => routeLivraisonDevis(),
+        'GET /admin/tarifs-livraison' => routeAdminTarifsLivraison(),
+        'POST /admin/tarifs-livraison' => routeAdminTarifsLivraisonEcrire(),
         'POST /public/client/rattacher' => routeClientRattacher(),
         'GET /public/client/commandes' => routeClientCommandes(),
         'POST /public/client/deconnexion' => routeClientDeconnexion(),
