@@ -2001,7 +2001,7 @@ button.tb-tr { cursor: pointer; }
 .admin-espace .menu .menu-lien.actif { background: var(--vert-clair); color: var(--vert); }
 
 /* =============== Espace équipe Kaislo : même style de cartes sur tous les écrans =============== */
-.admin-espace .barre-haut { background: transparent; border-bottom: 0; padding-top: 18px; padding-bottom: 6px; }
+.admin-espace .barre-haut { background: #f1f2ee; border-bottom: 0; padding-top: 18px; padding-bottom: 6px; }
 .admin-espace .barre-haut h1 { font-family: var(--marque); font-size: 28px; letter-spacing: -0.02em; }
 .admin-espace .carte,
 .admin-espace .carte-avis,
