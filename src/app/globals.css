@@ -1702,7 +1702,7 @@ html.natif .ecran-chargement > .carte .btn { min-height: 52px; font-size: 16px; 
 .acc-lieu .lien { color: var(--vert); text-decoration: underline; font-weight: 700; background: none; border: 0; padding: 0; }
 .acc-lieu select { border: 0; background: transparent; font: inherit; color: var(--vert); max-width: 160px; }
 .acc-cible { margin: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-weight: 700; }
-.acc-banniere { position: relative; overflow: hidden; display: flex; align-items: stretch; justify-content: space-between; gap: 8px; min-height: 160px; border-radius: 22px; background: linear-gradient(135deg, #04431a 0%, #0a6a2b 55%, #3f9a4d 100%); color: #fff; text-align: left; border: 0; padding: 0; width: 100%; box-shadow: 0 10px 28px rgba(5, 86, 31, 0.28); }
+.acc-banniere { position: relative; overflow: hidden; display: flex; align-items: stretch; justify-content: space-between; gap: 8px; height: 168px; border-radius: 22px; background: linear-gradient(135deg, #04431a 0%, #0a6a2b 55%, #3f9a4d 100%); color: #fff; text-align: left; border: 0; padding: 0; width: 100%; box-shadow: 0 10px 28px rgba(5, 86, 31, 0.28); }
 .acc-banniere-texte { display: grid; align-content: center; justify-items: start; gap: 8px; padding: 20px 8px 20px 20px; flex: 1 1 55%; min-width: 0; }
 .acc-banniere-texte b { font-family: var(--marque); font-size: clamp(20px, 5.4vw, 30px); line-height: 1.12; overflow-wrap: anywhere; }
 .acc-banniere-badge { background: var(--safran); color: #3b2a12; font-weight: 800; border-radius: 999px; padding: 3px 10px; font-size: 14px; }
@@ -1710,7 +1710,8 @@ html.natif .ecran-chargement > .carte .btn { min-height: 52px; font-size: 16px; 
 .acc-banniere-prix s { opacity: 0.65; font-weight: 500; margin-left: 6px; }
 .acc-banniere-go { display: inline-flex; align-items: center; gap: 6px; background: #c8f06a; color: #0b3d19; font-weight: 800; border-radius: 999px; padding: 9px 16px; font-size: 15px; }
 .acc-banniere-photo { flex: 0 0 42%; display: grid; place-items: center; font-size: 64px; }
-.acc-banniere-photo img { width: 100%; height: 100%; object-fit: cover; mask-image: linear-gradient(to right, transparent, #000 28%); -webkit-mask-image: linear-gradient(to right, transparent, #000 28%); }
+.acc-banniere-photo { min-width: 0; overflow: hidden; }
+.acc-banniere-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center; mask-image: linear-gradient(to right, transparent, #000 28%); -webkit-mask-image: linear-gradient(to right, transparent, #000 28%); }
 .acc-rayons { display: flex; gap: 14px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: none; }
 .acc-rayons::-webkit-scrollbar { display: none; }
 .acc-rayon { flex: none; display: grid; justify-items: center; align-content: start; gap: 6px; width: 82px; background: none; border: 0; padding: 0; font-size: 12px; font-weight: 600; color: var(--encre-2); text-align: center; }
@@ -1760,7 +1761,7 @@ html.natif .ecran-chargement > .carte .btn { min-height: 52px; font-size: 16px; 
 .acc-nav button.actif { color: #c8f06a; }
 .acc-nav .ic { width: 22px; height: 22px; }
 .acc-pastille { position: absolute; top: 0; left: calc(50% + 6px); background: #c8f06a; color: #0b3d19; font-style: normal; font-weight: 800; font-size: 10px; min-width: 16px; height: 16px; border-radius: 8px; display: grid; place-items: center; padding: 0 4px; }
-@media (min-width: 900px) { .acc-nav { display: none; } .acc { padding-bottom: 24px; } .acc-banniere { min-height: 200px; } }
+@media (min-width: 900px) { .acc-nav { display: none; } .acc { padding-bottom: 24px; } .acc-banniere { height: 220px; } }
 body:has(.acc-nav) .proposer-apk, body:has(.acc-nav) .proposer-install { bottom: calc(86px + env(safe-area-inset-bottom)); }
 .acc-squelette { background: linear-gradient(90deg, #ecebe5 25%, #f6f5f1 50%, #ecebe5 75%); background-size: 200% 100%; animation: acc-brille 1.3s infinite; }
 .acc-banniere.acc-squelette { box-shadow: none; }

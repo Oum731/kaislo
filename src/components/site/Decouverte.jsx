@@ -276,7 +276,7 @@ export default function Decouverte() {
           <div className="acc-banniere-texte">
             {promo ? <span className="acc-banniere-badge">-{pourcent} %</span> : null}
             <b>{promo ? vedette.e.nom : vedette.b.nom}</b>
-            <span className="acc-banniere-prix">{promo ? <>{formatPrix(vedette.e.promo, vedette.b.devise)} <s>{formatPrix(vedette.e.prix, vedette.b.devise)}</s></> : [distance(vedette.b.distanceKm)].filter(Boolean).join('')}</span>
+            {!promo && vedette.b.distanceKm != null && <span className="acc-banniere-prix">{distance(vedette.b.distanceKm)}</span>}
             <span className="acc-banniere-go">{tr('Commander')} <Icone nom="droite" taille="sm" /></span>
           </div>
           <div className="acc-banniere-photo">
