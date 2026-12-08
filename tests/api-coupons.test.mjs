@@ -92,3 +92,21 @@ test('menu du jour et offres affichées : visibles seulement le bon jour, offre 
   assert.equal((await commande(api, { coupon: 'LIVRE20', mode: 'retrait' })).statut, 400);
   assert.equal((await commande(api, { coupon: 'LIVRE20', mode: 'livraison' })).statut, 201);
 });
+
+test('un vendeur autorisé à faire des remises peut gérer les codes promo ; durée définie en jours', async () => {
+  const { api, jeton } = await demarrer();
+  const sans = await api('POST', '/utilisateurs', { nom: 'Sans droit', telephone: '0612350021', motDePasse: 'Vendeur5678x', peutFaireRemises: false }, jeton);
+  const avec = await api('POST', '/utilisateurs', { nom: 'Avec droit', telephone: '0612350022', motDePasse: 'Vendeur5678x', peutFaireRemises: true }, jeton);
+  assert.equal(sans.statut < 300 && avec.statut < 300, true, JSON.stringify([sans, avec]));
+  const vSans = (await api('POST', '/connexion', { telephone: '0612350021', pays: 'MA', motDePasse: 'Vendeur5678x' })).jeton;
+  const vAvec = (await api('POST', '/connexion', { telephone: '0612350022', pays: 'MA', motDePasse: 'Vendeur5678x' })).jeton;
+  assert.equal((await api('GET', '/coupons', null, vSans)).statut, 403);
+  assert.equal((await api('POST', '/coupons', { code: 'MIDI10', type: 'pourcentage', valeur: 10 }, vSans)).statut, 403);
+  const c = await api('POST', '/coupons', { code: 'MIDI10', type: 'pourcentage', valeur: 10, dureeJours: 3 }, vAvec);
+  assert.equal(c.ok, true, JSON.stringify(c));
+  const attendue = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
+  assert.equal(c.coupon.expire, attendue, 'valable aujourd’hui et les 2 jours suivants');
+  assert.equal((await api('GET', '/coupons', null, vAvec)).coupons.length, 1);
+  const auj = await api('POST', '/coupons', { code: 'AUJ', type: 'montant', valeur: 5, dureeJours: 1 }, vAvec);
+  assert.equal(auj.coupon.expire, new Date().toISOString().slice(0, 10));
+});

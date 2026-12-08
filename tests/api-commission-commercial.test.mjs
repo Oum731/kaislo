@@ -30,6 +30,7 @@ async function demarrer(extra, avecCommercial) {
   if (avecCommercial) assert.equal((await api('POST', '/admin/commercial', { nom: 'Awa Commerciale', telephone: '0712349501', pays: 'CI', code: 'AWA20', taux: 25, actif: true, motDePasse: 'Commercial123' }, adm.jeton)).ok, true);
   const g = await api('POST', '/inscription', { commerce: { nom: 'Maquis Chez Awa', type: 'restaurant', pays: 'MA', ville: 'Casablanca', quartier: 'Maarif', telephone: '0612340011' }, gerant: { nom: 'Hassan', telephone: '0612340012', pin: '1234' }, ...(avecCommercial ? { codeParrain: 'AWA20' } : {}), conditionsAcceptees: true });
   assert.equal(g.statut, 201, JSON.stringify(g));
+  sql(`UPDATE commerces SET cree_le = '${new Date(Date.now() - 20 * 86400000).toISOString()}'`); // plus de 15 jours : la commission s'applique
   await api('POST', '/donnees', { elements: [{ type: 'produits', id: 'p1', modifieLe: maintenant(), contenu: { id: 'p1', nom: 'Poulet', prix: 100, actif: true, enLigne: true, groupes: [] } }] }, g.jeton);
   assert.equal((await api('POST', '/boutique', { actif: true, slug: 'maquis-awa', whatsapp: '0612340011', conditionsAcceptees: true, fraisLivraison: 10 }, g.jeton)).ok, true);
   return { api, sql, jeton: g.jeton, admin: adm.jeton, commerceId: g.commerce.id };

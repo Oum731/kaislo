@@ -27,6 +27,8 @@ const messageErreur = (e) => (e.horsLigne ? tr('Pas de connexion internet : rée
 // Codes promo de la boutique : le commerçant les crée, le client les saisit dans son panier (le serveur calcule la remise)
 function CodesPromo() {
   const s = useKaislo();
+  const demo = s.estDemoActuel();
+  const [duree, setDuree] = useState(0); // durée choisie en jours (0 = date précise ou sans fin)
   const [liste, setListe] = useState(null);
   const [f, setF] = useState({ code: '', type: 'pourcentage', valeur: '', minimum: '', expire: '', max: '', publique: false, titre: '', modeCible: 'tous' });
   const jeton = s.jetonServeur();
@@ -35,8 +37,9 @@ function CodesPromo() {
   useEnDirect(() => { if (!demo) charger(); }, 8000); // nouvelles commandes, livreur trouvé, position : sans recharger
   const creer = async () => {
     try {
-      await appelApi('POST', '/coupons', { code: f.code, type: f.type, valeur: Number(String(f.valeur).replace(',', '.')) || 0, minimum: Number(String(f.minimum).replace(',', '.')) || 0, expire: f.expire, max: f.max === '' ? null : Number(f.max), publique: f.publique, titre: f.titre, modeCible: f.modeCible }, jeton);
+      await appelApi('POST', '/coupons', { code: f.code, type: f.type, valeur: Number(String(f.valeur).replace(',', '.')) || 0, minimum: Number(String(f.minimum).replace(',', '.')) || 0, expire: duree ? undefined : f.expire, dureeJours: duree || undefined, max: f.max === '' ? null : Number(f.max), publique: f.publique, titre: f.titre, modeCible: f.modeCible }, jeton);
       setF({ code: '', type: 'pourcentage', valeur: '', minimum: '', expire: '', max: '', publique: false, titre: '', modeCible: 'tous' });
+      setDuree(0);
       charger();
     } catch (e) { s.message(messageErreur(e), 'erreur'); }
   };
@@ -63,12 +66,18 @@ function CodesPromo() {
         </label>
         <label className="champ"><span>{f.type === 'pourcentage' ? tr('Pourcentage') : tr('Montant')}</span><input inputMode="decimal" value={f.valeur} onChange={(e) => setF({ ...f, valeur: e.target.value })} /></label>
         <label className="champ"><span>{tr('Commande minimum (facultatif)')}</span><input inputMode="decimal" value={f.minimum} onChange={(e) => setF({ ...f, minimum: e.target.value })} /></label>
-        <label className="champ"><span>{tr('Valable jusqu’au (facultatif)')}</span><input type="date" value={f.expire} onChange={(e) => setF({ ...f, expire: e.target.value })} /></label>
+        <label className="champ"><span>{tr('Valable jusqu’au (facultatif)')}</span><input type="date" value={f.expire} onChange={(e) => { setDuree(0); setF({ ...f, expire: e.target.value }); }} /></label>
         <label className="champ"><span>{tr('Utilisations maximum (facultatif)')}</span><input inputMode="numeric" value={f.max} onChange={(e) => setF({ ...f, max: e.target.value })} /></label>
         <label className="champ"><span>{tr('Réservé à (facultatif)')}</span>
           <select value={f.modeCible} onChange={(e) => setF({ ...f, modeCible: e.target.value })}><option value="tous">{tr('Toutes les commandes')}</option><option value="livraison">{tr('Commandes en livraison')}</option><option value="retrait">{tr('Commandes à emporter')}</option></select>
         </label>
         <label className="champ"><span>{tr('Titre de l’offre (facultatif)')}</span><input value={f.titre} onChange={(e) => setF({ ...f, titre: e.target.value })} placeholder={tr('Ex : -20 % le midi')} maxLength={60} /></label>
+      </div>
+      <div className="ligne" style={{ gap: 6, flexWrap: 'wrap' }}>
+        <span className="tres-petit muet">{tr('Durée :')}</span>
+        {[[1, tr('Aujourd’hui')], [3, tr('3 jours')], [7, tr('7 jours')], [30, tr('30 jours')]].map(([j, l]) => (
+          <button key={j} type="button" className={'puce' + (duree === j ? ' actif' : '')} onClick={() => { setDuree(duree === j ? 0 : j); setF({ ...f, expire: '' }); }}>{l}</button>
+        ))}
       </div>
       <label className="ligne" style={{ gap: 8 }}><input type="checkbox" checked={f.publique} onChange={(e) => setF({ ...f, publique: e.target.checked })} /><span className="petit">{tr('Afficher cette offre sur ma boutique et sur l’accueil Kaislo')}</span></label>
       <button type="button" className="btn secondaire bloc" onClick={creer} disabled={!f.code.trim() || !f.valeur}>{tr('Créer le code')}</button>
@@ -105,6 +114,16 @@ function MenuDuJour({ b, enregistrer }) {
         {m && <button type="button" className="btn secondaire petit" onClick={() => { setPlats([{ nom: '', prix: '' }]); setTitre(''); setPrix(''); enregistrer(null); }}>{tr('Retirer')}</button>}
       </div>
     </div>
+  );
+}
+
+// Codes promo : feuille à part, ouverte par le gérant et par les vendeurs autorisés à faire des remises
+export function FeuilleCodesPromo() {
+  const s = useKaislo();
+  return (
+    <Feuille titre={tr('Codes promo')} surFermer={s.fermer}>
+      <div className="pile"><CodesPromo /></div>
+    </Feuille>
   );
 }
 
