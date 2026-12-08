@@ -18,6 +18,12 @@ export function useOuvertureCompte(surOuverture) {
   useEffect(() => { window.addEventListener(OUVRIR_COMPTE, surOuverture); return () => window.removeEventListener(OUVRIR_COMPTE, surOuverture); }); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
+const OUVRIR_SUIVI = 'kaislo:ouvrir-suivi';
+export const demanderOuvertureSuivi = (cle) => window.dispatchEvent(new CustomEvent(OUVRIR_SUIVI, { detail: cle }));
+export function useOuvertureSuivi(surOuverture) {
+  useEffect(() => { const f = (e) => surOuverture(e.detail); window.addEventListener(OUVRIR_SUIVI, f); return () => window.removeEventListener(OUVRIR_SUIVI, f); }); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 // ---------- Filtres (bouton à côté de la recherche) ----------
 const FILTRES_DEFAUT = { tri: 'proche', promo: false, note: false };
 let filtres = { ...FILTRES_DEFAUT };

@@ -19,7 +19,8 @@ import { tr, tt, localeIntl } from '@/lib/i18n';
 import Boutique from '@/components/site/Boutique';
 import CompteClient, { CommandesClient } from '@/components/site/CompteClient';
 import { useCompteClient, actualiserCompte, basculerFavori, lireCompte as lireCompteLocal } from '@/lib/compte-client';
-import { useTexteRecherche, useOuvertureCompte, useFiltres, fixerFiltres, useOuverturePanier } from '@/lib/accueil-etat';
+import { useTexteRecherche, useOuvertureCompte, useFiltres, fixerFiltres, useOuverturePanier, useOuvertureSuivi } from '@/lib/accueil-etat';
+import { useNotifsClient, useSurveillanceCommandes, marquerNotificationsVues } from '@/lib/notifs-client';
 import NavClient from '@/components/site/NavClient';
 import CarrouselAccueil from '@/components/site/CarrouselAccueil';
 import { NoteMoyenne } from '@/components/site/NoteMoyenne';
@@ -112,6 +113,10 @@ export default function Decouverte() {
   const [comptes, setComptes] = useState(false); // comptes clients disponibles (même interrupteur que la commande dans Kaislo)
   const compte = useCompteClient();
   useOuvertureCompte(() => { setSuivie(''); setOuverte(''); setCompteOuvert(true); }); // icône de profil de l'en-tête
+  useOuvertureSuivi((cle) => { setOuverte(''); setCompteOuvert(false); setSuivie(cle); }); // notification touchée : on ouvre le suivi de la commande
+  const { nonLues } = useNotifsClient();
+  useSurveillanceCommandes(comptes);
+  useEffect(() => { if (ecran === 'commandes' || suivie) marquerNotificationsVues(); }, [ecran, suivie, nonLues]); // le client regarde ses commandes : les notifications passent en « lues »
   useOuverturePanier((slug) => { setOrigine('accueil'); setCompteOuvert(false); setSuivie(''); setPanierDepart(true); setOuverte(slug); }); // icône du panier de l'en-tête
   useEffect(() => { livraisonActive().then((a) => { setComptes(!!a); if (a && lireCompteLocal()) actualiserCompte().catch(() => {}); }); }, []);
   // Ouvre une boutique depuis l'accueil (client venu par Kaislo) ; le lien direct d'un commerçant est traité à part
@@ -223,7 +228,7 @@ export default function Decouverte() {
   const actifNav = compteOuvert ? 'compte' : suivie ? 'commandes' : ouverte ? 'boutiques' : ecran;
   const ouvrirCompteEcran = () => { setOuverte(''); setSuivie(''); setCompteOuvert(true); };
   const nav = (
-    <NavClient actif={actifNav} comptes={comptes} nbCommandes={commandes.length}
+    <NavClient actif={actifNav} comptes={comptes} nbCommandes={nonLues}
       surAccueil={versEcran('accueil')}
       surBoutiques={versEcran('boutiques')}
       surCommandes={versEcran('commandes')}
