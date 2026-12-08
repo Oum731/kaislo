@@ -128,7 +128,7 @@ function routeAdminDemandesRole(): never
     repondre(['ok' => true, 'demandes' => array_map(fn ($c) => ['id' => $c['id'], 'nom' => $c['nom'], 'telephone' => $c['telephone'], 'pays' => $c['pays'], 'role' => $c['role_souhaite'], 'demandeLe' => $c['role_demande_le'], 'traiteLe' => $c['role_traite_le']], $l)]);
 }
 
-// POST /api/admin/demandes-role { id, action: 'traite' | 'rouvrir' }
+// POST /api/admin/demandes-role { id, action: 'traite' | 'rouvrir' | 'annuler' }
 function routeAdminDemandesRoleAgir(): never
 {
     $admin = adminConnecte(true);
@@ -136,7 +136,12 @@ function routeAdminDemandesRoleAgir(): never
     $c = requete("SELECT * FROM clients WHERE id = ? AND role_souhaite IS NOT NULL AND role_souhaite <> ''", [(string) ($e['id'] ?? '')])->fetch();
     if (!$c) throw new ErreurApi('Demande introuvable', 404);
     $action = (string) ($e['action'] ?? '');
-    if (!in_array($action, ['traite', 'rouvrir'], true)) throw new ErreurApi('Action inconnue');
+    if (!in_array($action, ['traite', 'rouvrir', 'annuler'], true)) throw new ErreurApi('Action inconnue');
+    if ($action === 'annuler') { // la demande disparaît ; le client peut en refaire une
+        requete('UPDATE clients SET role_souhaite = NULL, role_demande_le = NULL, role_traite_le = NULL WHERE id = ?', [$c['id']]);
+        journaliser(null, $admin['id'], 'role-annule', ['client' => $c['id'], 'role' => $c['role_souhaite']]);
+        repondre(['ok' => true]);
+    }
     requete('UPDATE clients SET role_traite_le = ? WHERE id = ?', [$action === 'traite' ? maintenant() : null, $c['id']]);
     journaliser(null, $admin['id'], 'role-' . $action, ['client' => $c['id'], 'role' => $c['role_souhaite']]);
     repondre(['ok' => true]);
