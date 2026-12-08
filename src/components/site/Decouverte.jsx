@@ -202,7 +202,7 @@ export default function Decouverte() {
     for (const b of boutiques) { const s = slugSeo(b.ville); if (s && !villes.has(s)) villes.set(s, b.ville); }
     if (!villes.size || !pays || pays === 'XX') return null;
     return (
-      <nav className="acc-puces acc-villes" aria-label={tr('Boutiques par ville')}>
+      <nav className="acc-puces acc-villes" aria-label={tr('Commerces par ville')}>
         {[...villes].map(([s, nom]) => <a key={s} className="acc-puce" href={adresseDecouvrir(pays, s)}>{nom}</a>)}
       </nav>
     );
@@ -336,7 +336,7 @@ export default function Decouverte() {
     return (
       <div className="acc">
         {barreHaut}
-        <h1 className="acc-titre-ecran">{tr('Boutiques')} <span className="muet">({filtrees.length})</span></h1>
+        <h1 className="acc-titre-ecran">{tr('Commerces')} <span className="muet">({filtrees.length})</span></h1>
         {rangeeRayons}
         {!filtrees.length && <p className="acc-rien">{tr('Rien ne correspond à votre recherche.')}</p>}
         <div className="acc-liste">{filtrees.map((b) => <CarteBoutique key={b.slug} b={b} ouvrir={ouvrirBoutique} />)}</div>
@@ -413,7 +413,7 @@ export default function Decouverte() {
 
       {filtrees.length > 0 && (
         <section className="acc-section" id="acc-boutiques">
-          <h2>{position ? tr('Boutiques près de vous') : tr('Boutiques')}</h2>
+          <h2>{position ? tr('Boutiques près de vous') : tr('Commerces')}</h2>
           <div className="acc-liste">{filtrees.slice(0, 6).map((b) => <CarteBoutique key={b.slug} b={b} ouvrir={ouvrirBoutique} />)}</div>
           {filtrees.length > 6 && <button type="button" className="btn secondaire bloc" onClick={() => { setEcran('boutiques'); window.scrollTo({ top: 0 }); }}>{tr('Voir toutes les boutiques')} ({filtrees.length})</button>}
         </section>

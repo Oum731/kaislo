@@ -10,7 +10,7 @@ export default function NavClient({ actif, comptes, nbCommandes = 0, surAccueil,
   return (
     <nav className={'acc-nav' + (comptes ? '' : ' acc-nav-court')} aria-label={tr('Navigation')}>
       {onglet('accueil', 'maison', tr('Accueil'), surAccueil)}
-      {onglet('boutiques', 'produits', tr('Boutiques'), surBoutiques)}
+      {onglet('boutiques', 'produits', tr('Explorer'), surBoutiques)}
       {comptes && (
         <button type="button" className={'acc-nav-centre' + (actif === 'commandes' ? ' actif' : '')} aria-current={actif === 'commandes' ? 'page' : undefined} onClick={surCommandes}>
           <span className="acc-nav-bulle"><Icone nom="ventes" />{nbCommandes > 0 && <i className="acc-pastille">{nbCommandes}</i>}</span><span>{tr('Commandes')}</span>

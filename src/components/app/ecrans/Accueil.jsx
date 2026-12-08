@@ -15,6 +15,7 @@ import { EnTete } from '../EnTete';
 import InvitationAvis from '../InvitationAvis';
 import ResumeDuJour from '../ResumeDuJour';
 import CarteDueKaislo from '../CarteDueKaislo';
+import { BarreRecherche, Rayons, Populaires, RapportCommandes, CommandesEnLigne } from '../TableauSombre';
 import { BandeauFacture } from '../feuilles/FeuilleFactures';
 import { etatAbonnement } from '@/lib/donnees/abonnement';
 import { estServeur } from '@/lib/donnees/synchro';
@@ -31,6 +32,8 @@ export default function Accueil() {
     return d.ventes.some((v) => new Date(v.date) >= debut) || !d.ventes.length ? 'jour' : 'semaine';
   });
   const [barre, setBarre] = useState(null);
+  const [recherche, setRecherche] = useState('');
+  const [rayon, setRayon] = useState(null);
   const [detail, setDetail] = useState(null); // tuile dont le détail est affiché (toucher pour voir)
   const st = useMemo(() => calculerStats(d.ventes, periode, new Date(), d.depenses || []), [d.ventes, d.depenses, periode]);
   const credit = useMemo(() => totalCreditEnCours(d), [d]);
@@ -50,7 +53,7 @@ export default function Accueil() {
   return (
     <>
       <EnTete surTitre={formatJourLong(new Date()) + ' · ' + d.commerce.nom} titre={tr('Bonjour, {0}', [prenom])} avecLogo />
-      <div className="contenu">
+      <div className="contenu tb-sombre">
         <BandeauSuppression />
         <BandeauAbonnement />
         <BandeauFacture />
@@ -62,6 +65,9 @@ export default function Accueil() {
           </div>
           {s.utilisateur.role === 'gerant' && <button className="btn secondaire" onClick={() => s.ouvrir('rapport', { periode })} aria-label={tr('Exporter le rapport (Excel, PDF)')} style={{ flex: 'none' }}><Icone nom="carnet" /> <span className="masque-etroit">{tr('Exporter')}</span></button>}
         </div>
+
+        <BarreRecherche valeur={recherche} surChanger={setRecherche} />
+        <Rayons choix={rayon} surChoisir={setRayon} />
 
         <div className="grille-ecran deux" style={{ marginTop: 16 }}>
           {/* Colonne principale */}
@@ -125,28 +131,13 @@ export default function Accueil() {
               <div className="axe">{st.barres.map((b, i) => <span key={i}>{etiquette(i) ? b.label : ''}</span>)}</div>
             </div>
 
-            <div className="carte">
-              <h3>{tr('Meilleures ventes')}</h3>
-              <div style={{ marginTop: 14 }}>
-                {st.produits.slice(0, 6).map((e, i) => (
-                  <div key={e.nom} className="classement-ligne">
-                    <div className="ligne espace petit">
-                      <span className="tronque"><b>{i + 1}.</b> {e.nom} <span className="muet">× {e.quantite}</span></span>
-                      <span className="chiffre" style={{ textAlign: 'right' }}>
-                        <b>{s.prix(e.total)}</b>
-                        {e.coutConnu && <span className="tres-petit vert-texte bloc-texte">{tr('marge {0}', [s.prix(e.total - e.cout)])}</span>}
-                      </span>
-                    </div>
-                    <div className="jauge"><div style={{ width: (e.total / st.produits[0].total) * 100 + '%' }} /></div>
-                  </div>
-                ))}
-                {!st.produits.length && <p className="muet petit">{tr('Aucune vente sur cette période.')}</p>}
-              </div>
-            </div>
+            <Populaires st={st} categorie={rayon} recherche={recherche} />
+            <RapportCommandes recherche={recherche} />
           </div>
 
           {/* Colonne secondaire */}
           <div className="pile">
+            <CommandesEnLigne />
             {stockBas.length > 0 && (
               <div className="carte">
                 <div className="ligne"><Icone nom="alerte" style={{ color: 'var(--rouge)' }} /><h3 className="grandit">{tr('Stock bas')}</h3><span className="badge rouge">{stockBas.length}</span></div>

@@ -1912,3 +1912,52 @@ body:has(.acc-nav) .chat-bouton { bottom: calc(96px + env(safe-area-inset-bottom
 .sv-total { display: flex; justify-content: space-between; font-size: 18px; border-top: 1px solid var(--bordure); padding-top: 12px; }
 .sv-ecrire { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; border-radius: 999px; background: #25d366; color: #fff; font-weight: 800; text-decoration: none; box-shadow: 0 6px 16px rgba(37, 211, 102, 0.35); }
 body:has(.acc-nav) .sv-page { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+
+/* =============== Tableau de bord sombre du gérant (.tb-sombre) =============== */
+.tb-sombre {
+  --fond: #14171a; --surface: #1e2226; --surface-2: #252a2f; --encre: #f2f3ef; --encre-2: #c3c8c4; --encre-3: #8c948f;
+  --bordure: #2e353b; --bordure-forte: #3a434a; --vert: #3ecf6b; --vert-clair: #1d3a2a; --vert-tres-clair: #172b20;
+  --safran-clair: #3a2f14; --rouge-clair: #3b1f1a; --rouge: #ff7a66; --blanc: #f2f3ef;
+  background: var(--fond); color: var(--encre); border-radius: 14px; padding: 16px;
+}
+.tb-sombre .carte { background: var(--surface); border-color: var(--bordure); color: var(--encre); }
+.tb-sombre .btn.secondaire { background: var(--surface-2); color: var(--encre); border-color: var(--bordure); }
+.tb-sombre .muet, .tb-sombre .tb-muet { color: var(--encre-3); }
+.tb-sombre .lien { color: var(--vert); }
+.tb-recherche { display: flex; align-items: center; gap: 8px; margin-top: 14px; padding: 0 14px; height: 44px; border-radius: 12px; background: var(--surface); border: 1px solid var(--bordure); color: var(--encre-3); }
+.tb-recherche input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--encre); font: inherit; }
+.tb-bloc { margin-top: 18px; }
+.tb-bloc > .ligne { margin-bottom: 12px; }
+.tb-bloc h3 { margin: 0; }
+.tb-rayons { display: flex; gap: 14px; overflow-x: auto; padding: 8px 2px 4px; scrollbar-width: none; }
+.tb-rayon { flex: none; display: grid; justify-items: center; gap: 6px; width: 74px; background: none; border: 0; color: var(--encre-2); font-size: 12px; cursor: pointer; }
+.tb-rayon b { font-weight: 600; max-width: 74px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tb-rond { width: 58px; height: 58px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--surface-2); border: 2px solid var(--bordure); font-size: 24px; }
+.tb-rond img { width: 100%; height: 100%; object-fit: cover; }
+.tb-rayon.actif .tb-rond { border-color: var(--vert); box-shadow: 0 0 0 3px var(--vert-clair); }
+.tb-rayon.actif { color: var(--encre); }
+.tb-cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.tb-article { display: grid; gap: 4px; text-align: left; padding: 10px; border-radius: 14px; background: var(--surface); border: 1px solid var(--bordure); color: var(--encre); cursor: pointer; min-width: 0; }
+.tb-photo { aspect-ratio: 1 / 1; border-radius: 12px; overflow: hidden; display: grid; place-items: center; background: var(--surface-2); font-size: 38px; }
+.tb-photo img { width: 100%; height: 100%; object-fit: cover; }
+.tb-prix { color: var(--vert); font-weight: 700; }
+.tb-article .tres-petit { color: var(--encre-3); }
+.tb-table { border: 1px solid var(--bordure); border-radius: 14px; overflow: hidden; background: var(--surface); }
+.tb-tr { display: grid; grid-template-columns: 56px minmax(0, 1.4fr) 92px 1fr 84px; gap: 8px; align-items: center; width: 100%; padding: 11px 12px; background: none; border: 0; border-bottom: 1px solid var(--bordure); color: var(--encre); font-size: 13px; text-align: left; }
+button.tb-tr { cursor: pointer; }
+.tb-tr:last-child { border-bottom: 0; }
+.tb-th { color: var(--encre-3); font-size: 12px; background: var(--surface-2); }
+.tb-droite { text-align: right; }
+.tb-badge { font-style: normal; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap; display: inline-block; background: var(--vert-clair); color: var(--vert); }
+.tb-badge.rouge { background: var(--rouge-clair); color: var(--rouge); }
+.tb-badge.safran { background: var(--safran-clair); color: var(--safran); }
+.tb-cmd { display: grid; gap: 6px; padding: 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--bordure); }
+@media (max-width: 560px) {
+  .tb-tr { grid-template-columns: 46px minmax(0, 1fr) 1fr 74px; }
+  .tb-tr > :nth-child(3) { display: none; }
+}
+.tb-sombre .segment { background: var(--surface); border: 1px solid var(--bordure); }
+.tb-sombre .segment button { color: var(--encre-2); }
+.tb-sombre .segment button.actif { background: var(--vert); color: #0c1a12; }
+.tb-sombre .btn.sombre { background: var(--vert); color: #0c1a12; border-color: var(--vert); }
+.tb-sombre .btn:not(.secondaire):not(.sombre) { color: #0c1a12; }
