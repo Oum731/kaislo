@@ -76,6 +76,9 @@ export default function Application() {
   // Écran de lancement : visible dès l'ouverture, avant même le chargement du JavaScript
   if (!pret) return <Chargement texte={tr('Ouverture de votre commerce…')} />;
 
+  // Session ouverte dans un autre espace : l'écran de lancement reste affiché jusqu'au changement de page (pas de flash de l'écran de connexion)
+  if (!connecte && !siteVoulu() && espaceAvecSession()) return <Chargement texte={tr('Ouverture de votre espace…')} />;
+
   return (
     <div className="app" key={langue}>
       {connecte ? <Coque /> : <><Connexion /><BulleChat /></>}
