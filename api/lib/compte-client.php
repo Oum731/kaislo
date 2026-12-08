@@ -23,6 +23,7 @@ const FAVORIS_CLIENT_MAX = 50;
 function versClient(array $c): array
 {
     return ['nom' => $c['nom'], 'telephone' => $c['telephone'], 'pays' => $c['pays'],
+        'role' => ['souhaite' => $c['role_souhaite'] ?: null, 'traite' => !empty($c['role_traite_le'])],
         'adresses' => json_decode((string) ($c['adresses'] ?? '[]'), true) ?: [], 'favoris' => json_decode((string) ($c['favoris'] ?? '[]'), true) ?: []];
 }
 
@@ -81,7 +82,61 @@ function routeClientInscription(): never
     $id = nouvelId('cc');
     requete('INSERT INTO clients (id, telephone, cle_telephone, pays, nom, code_hash, adresses, favoris, cree_le, derniere_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         [$id, $tel['affichage'], $tel['cle'], $pays, $nom, password_hash($code, PASSWORD_DEFAULT), '[]', '[]', maintenant(), maintenant()]);
+    $role = roleSouhaiteValide($e['roleSouhaite'] ?? null); // facultatif : « je veux aussi être vendeur, livreur ou commercial »
+    if ($role) demanderRole($id, $role);
     repondre(ouvrirSessionClient(requete('SELECT * FROM clients WHERE id = ?', [$id])->fetch()), 201);
+}
+
+// ---------- Demande de rôle : vendeur, livreur ou commercial ----------
+// Le client le demande à la création de son compte ou plus tard depuis son profil. L'équipe Kaislo est prévenue, le contacte et lui donne le lien
+// pour compléter son profil selon son rôle (vendeur : son commerce ; livreur : son profil de livreur ; commercial : son compte commercial).
+const ROLES_DEMANDABLES = ['vendeur', 'livreur', 'commercial'];
+
+function roleSouhaiteValide(mixed $r): ?string
+{
+    $r = strtolower(trim((string) $r));
+    return in_array($r, ROLES_DEMANDABLES, true) ? $r : null;
+}
+
+function demanderRole(string $clientId, string $role): void
+{
+    $c = requete('SELECT * FROM clients WHERE id = ?', [$clientId])->fetch();
+    if (!$c) return;
+    requete('UPDATE clients SET role_souhaite = ?, role_demande_le = ?, role_traite_le = NULL WHERE id = ?', [$role, maintenant(), $clientId]);
+    try { alerterEquipe('role', 'Demande de rôle : ' . $role, $c['nom'] . ' (' . $c['telephone'] . ') souhaite devenir ' . $role . '.', 'Demande de rôle ' . $role . ' : ' . $c['nom'], $c['nom'] . ' (' . $c['telephone'] . ', ' . $c['pays'] . ") souhaite devenir $role.\nContactez-le puis donnez-lui le lien pour compléter son profil : " . lienAdmin()); } catch (Throwable) { /* l'équipe la verra dans l'espace Kaislo */ }
+}
+
+// POST /api/public/client/role { role } : { role: '' } annule la demande
+function routeClientRole(): never
+{
+    $c = clientConnecte();
+    $role = roleSouhaiteValide(entree()['role'] ?? null);
+    if ($role) demanderRole($c['id'], $role);
+    else requete('UPDATE clients SET role_souhaite = NULL, role_demande_le = NULL, role_traite_le = NULL WHERE id = ?', [$c['id']]);
+    repondre(['ok' => true, 'client' => versClient(requete('SELECT * FROM clients WHERE id = ?', [$c['id']])->fetch())]);
+}
+
+// GET /api/admin/demandes-role : les demandes en attente d'abord, puis les dernières traitées
+function routeAdminDemandesRole(): never
+{
+    adminConnecte();
+    $l = requete("SELECT id, nom, telephone, pays, role_souhaite, role_demande_le, role_traite_le FROM clients WHERE role_souhaite IS NOT NULL AND role_souhaite <> ''
+        ORDER BY CASE WHEN role_traite_le IS NULL THEN 0 ELSE 1 END, role_demande_le DESC LIMIT 100")->fetchAll();
+    repondre(['ok' => true, 'demandes' => array_map(fn ($c) => ['id' => $c['id'], 'nom' => $c['nom'], 'telephone' => $c['telephone'], 'pays' => $c['pays'], 'role' => $c['role_souhaite'], 'demandeLe' => $c['role_demande_le'], 'traiteLe' => $c['role_traite_le']], $l)]);
+}
+
+// POST /api/admin/demandes-role { id, action: 'traite' | 'rouvrir' }
+function routeAdminDemandesRoleAgir(): never
+{
+    $admin = adminConnecte(true);
+    $e = entree();
+    $c = requete("SELECT * FROM clients WHERE id = ? AND role_souhaite IS NOT NULL AND role_souhaite <> ''", [(string) ($e['id'] ?? '')])->fetch();
+    if (!$c) throw new ErreurApi('Demande introuvable', 404);
+    $action = (string) ($e['action'] ?? '');
+    if (!in_array($action, ['traite', 'rouvrir'], true)) throw new ErreurApi('Action inconnue');
+    requete('UPDATE clients SET role_traite_le = ? WHERE id = ?', [$action === 'traite' ? maintenant() : null, $c['id']]);
+    journaliser(null, $admin['id'], 'role-' . $action, ['client' => $c['id'], 'role' => $c['role_souhaite']]);
+    repondre(['ok' => true]);
 }
 
 // POST /api/public/client/connexion
