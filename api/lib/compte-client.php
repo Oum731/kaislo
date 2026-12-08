@@ -220,11 +220,17 @@ function routeClientRattacher(): never
 function routeClientCommandes(): never
 {
     $c = clientConnecte();
-    $l = requete('SELECT o.numero, o.statut, o.total, o.frais, o.devise, o.mode, o.suivi_cle, o.cree_le, m.nom AS boutique FROM commandes_en_ligne o JOIN commerces m ON m.id = o.commerce_id
-        WHERE o.client_id = ? ORDER BY o.cree_le DESC LIMIT 50', [$c['id']])->fetchAll();
+    $l = requete('SELECT o.numero, o.statut, o.total, o.frais, o.devise, o.mode, o.suivi_cle, o.cree_le, o.lignes, m.nom AS boutique, b.slug FROM commandes_en_ligne o JOIN commerces m ON m.id = o.commerce_id
+        LEFT JOIN boutiques b ON b.commerce_id = o.commerce_id WHERE o.client_id = ? ORDER BY o.cree_le DESC LIMIT 50', [$c['id']])->fetchAll();
     header('Cache-Control: private, no-store');
     repondre(['ok' => true, 'commandes' => array_map(fn ($x) => ['numero' => (int) $x['numero'], 'statut' => $x['statut'], 'total' => (float) $x['total'], 'devise' => $x['devise'], 'mode' => $x['mode'] ?: 'livraison',
-        'boutique' => $x['boutique'], 'cle' => $x['suivi_cle'], 'creeLe' => $x['cree_le']], $l)]);
+        'boutique' => $x['boutique'], 'slug' => (string) ($x['slug'] ?? ''), 'cle' => $x['suivi_cle'], 'creeLe' => $x['cree_le'], 'articles' => articlesDeCommande((string) $x['lignes'])], $l)]);
+}
+
+/** Articles d'une commande pour l'affichage du client : nom, quantité, photo (adresse complète quand elle existe). */
+function articlesDeCommande(string $lignesJson): array
+{
+    return array_map(fn ($x) => ['nom' => (string) ($x['nom'] ?? ''), 'quantite' => (int) ($x['quantite'] ?? 0), 'photo' => !empty($x['photo']) && is_string($x['photo']) ? $x['photo'] : null], json_decode($lignesJson, true) ?: []);
 }
 
 // POST /api/public/client/deconnexion
