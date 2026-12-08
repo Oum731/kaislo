@@ -11,7 +11,7 @@ import { etapesCommande } from '@/lib/commandes-client';
 import { activerPushSuivi, etatPush, iosNonInstalle } from '@/lib/push-client';
 import { tr, langueActive } from '@/lib/i18n';
 import { ChoixEtoiles } from '@/components/site/NoteMoyenne';
-import { ZoneMessage } from '@/components/ui';
+import { ZoneMessage, Icone } from '@/components/ui';
 import CarteSuivi from '@/components/site/CarteSuivi';
 
 // Noter la boutique (et le livreur) une fois la commande livrée ou retirée : une note par commande, modifiable 48 heures
@@ -93,63 +93,108 @@ export default function SuiviCommande({ cle, surFermer }) {
 
   const fini = c && (c.statut === 'livree' || c.statut === 'annulee');
   const peutPrevenir = c && !fini && clePublique && push.supporte && push.permission !== 'denied';
+  const retrait = c?.mode === 'retrait';
+  const etapes = c ? etapesCommande(c.statut, c.mode) : [];
+  const fait = etapes.filter((e) => e.etat === 'ok').length + (etapes.some((e) => e.etat === 'en-cours') ? 0.5 : 0);
+  const pourcent = etapes.length ? Math.round((fait / etapes.length) * 100) : 0;
+  // Ce que dit le gros titre selon le statut
+  const HERO = {
+    nouvelle: { titre: tr('Commande envoyée'), sous: tr('En attente de la boutique'), icone: 'horloge' },
+    confirmee: { titre: tr('Acceptée'), sous: tr('La boutique prépare votre commande'), icone: 'ok' },
+    prete: { titre: retrait ? tr('Prête à retirer') : tr('Prête'), sous: retrait ? tr('Vous pouvez passer la récupérer') : tr('Le livreur arrive la chercher'), icone: 'caisse' },
+    en_route: { titre: tr('En route'), sous: c?.position?.etaMin ? tr('Arrivée dans environ {0} min', [c.position.etaMin]) : tr('Votre commande arrive'), icone: 'livraison' },
+    livree: { titre: retrait ? tr('Retirée') : tr('Livrée'), sous: tr('Bon appétit, merci pour votre commande'), icone: 'ok' },
+    annulee: { titre: tr('Annulée'), sous: tr('La boutique a annulé cette commande'), icone: 'fermer' },
+  };
+  const h = c ? HERO[c.statut] || HERO.nouvelle : null;
   return (
     <div className="decouverte-boutique" role="dialog" aria-modal="true" aria-label={tr('Suivi de commande')}>
-      <div className="decouverte-boutique-barre"><button type="button" className="btn secondaire petit" onClick={surFermer}>← {tr('Retour aux boutiques')}</button></div>
-      <div className="vitrine-centre">
+      <div className="sv-barre">
+        <button type="button" className="sv-retour" onClick={surFermer} aria-label={tr('Retour')}><Icone nom="gauche" /></button>
+        <b>{c ? tr('Commande n° {0}', [c.numero]) : tr('Commande')}</b>
+        <span className="sv-barre-vide" />
+      </div>
+      <div className="sv-page">
         {erreur && <p className="alerte">{erreur}</p>}
-        {!c && !erreur && <p className="muet">{tr('Chargement…')}</p>}
+        {!c && !erreur && <div className="acc-squelette sv-squelette" aria-busy="true" />}
         {c && (
           <>
-            <h1>{tr('Commande n° {0}', [c.numero])}</h1>
-            <p className="muet">{c.boutique} · {c.mode === 'retrait' ? tr('Retrait en boutique') : tr('Livraison')}</p>
-            {c.statut === 'annulee' && <p className="alerte">{tr('La boutique a annulé cette commande. Écrivez-lui pour en savoir plus.')}</p>}
-            <ol className="suivi-etapes">
-              {etapesCommande(c.statut, c.mode).map((e) => <li key={e.id} className={'suivi-' + e.etat}><span aria-hidden="true">{e.etat === 'ok' ? '✓' : e.etat === 'en-cours' ? '●' : '○'}</span> {e.libelle}</li>)}
-            </ol>
+            <section className={'sv-hero ' + (c.statut === 'annulee' ? 'annulee' : c.statut === 'livree' ? 'livree' : '')}>
+              <div className="sv-hero-haut">
+                <span className="sv-puce">{retrait ? tr('Retrait en boutique') : tr('Livraison')}</span>
+                <span className="sv-boutique">{c.boutique}</span>
+              </div>
+              <div className="sv-hero-corps">
+                <span className={'sv-hero-icone' + (!fini ? ' pulse' : '')}><Icone nom={h.icone} /></span>
+                <div><h1>{h.titre}</h1><p>{h.sous}</p></div>
+              </div>
+              {c.statut !== 'annulee' && <div className="sv-progression" role="progressbar" aria-valuenow={pourcent} aria-valuemin={0} aria-valuemax={100}><i style={{ width: pourcent + '%' }} /></div>}
+            </section>
+
+            <section className="sv-carte">
+              <ol className="sv-etapes">
+                {etapes.map((e) => (
+                  <li key={e.id} className={'sv-etape ' + e.etat}>
+                    <span className="sv-point" aria-hidden="true">{e.etat === 'ok' ? <Icone nom="ok" taille="sm" /> : null}</span>
+                    <span className="sv-etape-texte">{e.libelle}</span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+
             {c.paiement?.mode === 'en_ligne' && (
-              <div className="carte pile">
-                <b>{c.paiement.statut === 'paye' ? tr('Payée en ligne') : c.paiement.statut === 'rembourse' ? tr('Remboursée') : c.paiement.statut === 'a_rembourser' ? tr('Remboursement en cours') : tr('Paiement en attente')}</b>
+              <section className="sv-carte">
+                <div className="ligne espace"><b>{c.paiement.statut === 'paye' ? tr('Payée en ligne') : c.paiement.statut === 'rembourse' ? tr('Remboursée') : c.paiement.statut === 'a_rembourser' ? tr('Remboursement en cours') : tr('Paiement en attente')}</b></div>
                 {['a_payer', 'echoue'].includes(c.paiement.statut) && c.statut !== 'annulee' && (
                   <>
-                    <p className="petit muet">{c.paiement.statut === 'echoue' ? tr('Le paiement n’a pas abouti. Vous pouvez réessayer.') : tr('La boutique recevra votre commande dès que le paiement est confirmé.')}</p>
-                    <button type="button" className="btn grand" onClick={payerMaintenant}>{tr('Payer maintenant')}</button>
+                    {c.paiement.statut === 'echoue' && <p className="petit muet">{tr('Le paiement n’a pas abouti. Vous pouvez réessayer.')}</p>}
+                    <button type="button" className="btn grand bloc" onClick={payerMaintenant}>{tr('Payer maintenant')}</button>
                   </>
                 )}
-              </div>
+              </section>
             )}
-            {c.livreur && !fini && <p className="petit">{tr('Livreur : {0}', [c.livreur])}</p>}
-            {c.statut === 'en_route' && (
-              c.position ? (
-                <div className="carte pile">
-                  <b>{c.position.etaMin ? tr('Arrivée dans environ {0} min', [c.position.etaMin]) : tr('Position du livreur')}</b>
-                  <CarteSuivi position={c.position} />
-                  {c.position.distanceKm != null && <p className="petit muet">{tr('À environ {0} km de chez vous', [c.position.distanceKm])}</p>}
-                  <p className="tres-petit muet">{c.position.ageSec < 90 ? tr('Position mise à jour à l’instant') : tr('Position mise à jour il y a {0} min', [Math.round(c.position.ageSec / 60)])}</p>
-                </div>
-              ) : c.livreur ? <p className="tres-petit muet">{tr('La position du livreur n’est pas disponible pour le moment.')}</p> : null
+
+            {c.livreur && !fini && (
+              <section className="sv-carte sv-livreur">
+                <span className="acc-avatar" aria-hidden="true">{c.livreur.trim().charAt(0).toUpperCase()}</span>
+                <div><b>{c.livreur}</b><p className="petit muet">{tr('Votre livreur')}</p></div>
+              </section>
             )}
+
+            {c.statut === 'en_route' && c.position && (
+              <section className="sv-carte sv-carte-map">
+                <CarteSuivi position={c.position} hauteur={220} />
+                <p className="tres-petit muet">{c.position.distanceKm != null ? tr('À environ {0} km de chez vous', [c.position.distanceKm]) + ' · ' : ''}{c.position.ageSec < 90 ? tr('Position mise à jour à l’instant') : tr('Position mise à jour il y a {0} min', [Math.round(c.position.ageSec / 60)])}</p>
+              </section>
+            )}
+
             {c.code && (
-              <div className="carte pile">
+              <section className="sv-carte sv-code">
                 <b>{tr('Votre code de livraison')}</b>
-                <p style={{ fontSize: '2rem', fontWeight: 800, letterSpacing: 6 }}>{c.code}</p>
-                <p className="petit muet">{tr('Donnez ce code au livreur quand il vous remet la commande. Ne le donnez à personne d’autre.')}</p>
-              </div>
+                <div className="sv-chiffres" aria-label={c.code}>{String(c.code).split('').map((d, i) => <span key={i}>{d}</span>)}</div>
+                <p className="tres-petit muet">{tr('Donnez ce code au livreur quand il vous remet la commande. Ne le donnez à personne d’autre.')}</p>
+              </section>
             )}
+
             {peutPrevenir && !push.abonne && (
-              <button type="button" className="btn grand" onClick={prevenir}>{tr('Me prévenir quand le statut change')}</button>
+              <button type="button" className="sv-notif" onClick={prevenir}>
+                <span className="sv-notif-icone"><Icone nom="cloche" /></span>
+                <span className="sv-notif-texte"><b>{tr('Me prévenir quand le statut change')}</b>{iosNonInstalle() && <span className="tres-petit muet">{tr('Sur iPhone, ajoutez d’abord Kaislo à l’écran d’accueil pour recevoir les notifications.')}</span>}</span>
+                <Icone nom="droite" className="muet" />
+              </button>
             )}
-            {peutPrevenir && iosNonInstalle() && <p className="tres-petit muet">{tr('Sur iPhone, ajoutez d’abord Kaislo à l’écran d’accueil pour recevoir les notifications.')}</p>}
-            {messagePush && <p className="petit">{messagePush}</p>}
-            <div className="carte pile">
-              {c.lignes.map((l, i) => <div key={i} className="ligne" style={{ justifyContent: 'space-between' }}><span>{l.quantite} × {l.nom}</span></div>)}
-              {c.frais > 0 && <div className="ligne" style={{ justifyContent: 'space-between' }}><span className="muet">{tr('Livraison')}</span><span>{formatPrix(c.frais, c.devise)}</span></div>}
-              <div className="ligne" style={{ justifyContent: 'space-between' }}><b>{tr('Total :').replace(/\s*:$/, '')}</b><b>{formatPrix(c.total, c.devise)}</b></div>
-              <p className="petit muet">{tr('Vous payez {0} directement, à la {1} ou comme convenu avec le vendeur.', [c.boutique, c.mode === 'retrait' ? tr('remise') : tr('livraison')])}</p>
-            </div>
+            {messagePush && <p className="petit sv-message">{messagePush}</p>}
+
+            <section className="sv-carte">
+              <b className="sv-titre-carte">{tr('Récapitulatif')}</b>
+              {c.lignes.map((l, i) => <div key={i} className="sv-ligne"><span className="sv-qte">{l.quantite}×</span><span>{l.nom}</span></div>)}
+              {c.frais > 0 && <div className="sv-ligne sv-ligne-fin"><span className="muet">{tr('Livraison')}</span><span>{formatPrix(c.frais, c.devise)}</span></div>}
+              <div className="sv-total"><b>{tr('Total :').replace(/\s*:$/, '')}</b><b>{formatPrix(c.total, c.devise)}</b></div>
+              <p className="tres-petit muet">{tr('Vous payez {0} directement, à la {1} ou comme convenu avec le vendeur.', [c.boutique, retrait ? tr('remise') : tr('livraison')])}</p>
+            </section>
+
             {c.statut === 'livree' && <BlocNote c={c} cle={cle} surMaj={(evaluation) => setC((x) => ({ ...x, evaluation }))} />}
-            {c.whatsapp && <a className="btn secondaire bloc" target="_blank" rel="noreferrer" href={'https://wa.me/' + c.whatsapp + '?text=' + encodeURIComponent(tr('Bonjour, à propos de ma commande n° {0}', [c.numero]))}>{tr('Écrire à la boutique sur WhatsApp')}</a>}
-            {!fini && <p className="tres-petit muet">{tr('Cette page se met à jour toute seule.')}</p>}
+            {c.whatsapp && <a className="sv-ecrire" target="_blank" rel="noreferrer" href={'https://wa.me/' + c.whatsapp + '?text=' + encodeURIComponent(tr('Bonjour, à propos de ma commande n° {0}', [c.numero]))}><Icone nom="whatsapp" /> {tr('Écrire à la boutique sur WhatsApp')}</a>}
           </>
         )}
       </div>
