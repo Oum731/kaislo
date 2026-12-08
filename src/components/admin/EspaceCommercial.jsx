@@ -11,6 +11,7 @@ import { quartiersExemples } from '@/lib/donnees/liste-pays';
 import { trouverPays } from '@/lib/pays-visiteur';
 import { useCallback, useEffect, useState } from 'react';
 import Chargement from '@/components/Chargement';
+import { NoterKaislo } from '@/components/AvisKaislo';
 import Marque from '@/components/Marque';
 import { API_ACTIVE, appelApi } from '@/lib/api';
 import { PAYS } from '@/lib/donnees/modeles';
@@ -275,6 +276,10 @@ function Tableau({ infos, sortir, actualiser }) {
               ))}
             </div>
             <ChangerPin />
+        <details className="carte">
+          <summary><b>Noter Kaislo</b></summary>
+          <div style={{ marginTop: 10 }}><NoterKaislo jeton={lireJeton()} services={['kaislo', 'support']} /></div>
+        </details>
           </div>
         </div>
       </div>

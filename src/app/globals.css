@@ -2114,3 +2114,7 @@ button.tb-tr { cursor: pointer; }
 .acc-commande-infos > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .acc-commande-infos .tres-petit { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .acc-commande-pied { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 16px 12px; border-top: 1px solid var(--bordure); }
+.vitrine-note { color: var(--safran-fonce); font-weight: 700; }
+
+/* Invitation discrète à noter Kaislo */
+.invite-avis { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-radius: 14px; background: var(--vert-tres-clair); border: 1px solid var(--vert-clair); margin: 0 0 12px; }

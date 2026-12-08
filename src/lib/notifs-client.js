@@ -24,6 +24,7 @@ const prevenir = () => window.dispatchEvent(new Event(EVENEMENT));
 const nonLue = (o, vues) => (vues[o.cle] === undefined ? o.statut !== 'nouvelle' : vues[o.cle] !== o.statut);
 
 export function texteNotification(o) {
+  if (o.type === 'note') return tr('Commande n° {0} · {1}', [o.numero, o.boutique]) + ' — ' + tr('Donnez votre avis sur vos articles');
   const retrait = o.mode === 'retrait';
   const t = {
     nouvelle: tr('Commande envoyée'),
@@ -40,10 +41,10 @@ export async function actualiserNotifications() {
   try {
     let liste;
     if (lireCompte()) {
-      liste = (await commandesDuCompte()).map((c) => ({ cle: c.cle, numero: c.numero, boutique: c.boutique, statut: c.statut, mode: c.mode })).filter((c) => c.cle);
+      liste = (await commandesDuCompte()).map((c) => ({ cle: c.cle, numero: c.numero, boutique: c.boutique, statut: c.statut, mode: c.mode, anoter: !!c.notation?.ouvert && !c.aNote })).filter((c) => c.cle);
     } else {
       liste = (await Promise.all(lireCommandesSuivies().slice(0, 10).map((l) => appelApi('GET', '/public/commande-suivi?cle=' + encodeURIComponent(l.cle))
-        .then((r) => ({ cle: l.cle, numero: l.numero, boutique: l.boutique, statut: r.commande?.statut, mode: r.commande?.mode })).catch(() => null)))).filter((x) => x && x.statut);
+        .then((r) => ({ cle: l.cle, numero: l.numero, boutique: l.boutique, statut: r.commande?.statut, mode: r.commande?.mode, anoter: !!r.commande?.notationArticles?.ouvert && !Object.keys(r.commande.notationArticles.notes || {}).length })).catch(() => null)))).filter((x) => x && x.statut);
     }
     items = liste.slice(0, 20);
     prevenir();
@@ -70,7 +71,9 @@ export function useNotifsClient() {
     return () => window.removeEventListener(EVENEMENT, f);
   }, []);
   const vues = typeof window === 'undefined' ? {} : lireVues();
-  const liste = items.map((o) => ({ ...o, nonLue: nonLue(o, vues) }));
+  // Une commande livrée depuis plus de 24 h et pas encore notée donne une notification de plus (une seule, jamais répétée une fois vue)
+  const notes = items.filter((o) => o.anoter).map((o) => ({ ...o, type: 'note', cle: o.cle, statut: 'a-noter', nonLue: vues[o.cle + ':note'] === undefined }));
+  const liste = [...notes, ...items.map((o) => ({ ...o, nonLue: nonLue(o, vues) }))];
   return { liste, nonLues: liste.filter((o) => o.nonLue).length };
 }
 
@@ -78,6 +81,9 @@ export function useNotifsClient() {
 export function marquerNotificationsVues() {
   const vues = lireVues();
   let change = false;
-  for (const o of items) if (vues[o.cle] !== o.statut) { vues[o.cle] = o.statut; change = true; }
+  for (const o of items) {
+    if (vues[o.cle] !== o.statut) { vues[o.cle] = o.statut; change = true; }
+    if (o.anoter && vues[o.cle + ':note'] === undefined) { vues[o.cle + ':note'] = 1; change = true; }
+  }
   if (change) { ecrireVues(vues); prevenir(); }
 }

@@ -5,6 +5,8 @@ Personne ne peut promettre une position : elle dépend de Google, de la concurre
 
 ## 1. Ce qui est en place dans le code
 - **Pages « Découvrir »** (`api/lib/decouvrir.php`) : un pays (`/decouvrir/ma/`), une ville (`/decouvrir/ma/casablanca/`), un produit ou un plat dans une ville (`/decouvrir/ma/casablanca/poulet-braise/`). Chaque page a son titre, sa description, son adresse canonique, son fil d'Ariane, ses données structurées (liste de commerces ; `Product` avec fourchette de prix `AggregateOffer`) et le même contenu en HTML pour Google. Elles se bâtissent seules à partir des boutiques **publiques, ouvertes, à jour de leur abonnement et avec au moins un article en ligne**. Une page sans contenu répond 404.
+- **Pages « catégorie dans une ville »** (nouveau) : `/decouvrir/ma/casablanca/categorie/restaurants/` (aussi épiceries-boulangeries, mode-beaute, telephonie, quincaillerie, librairie-papeterie). Elles visent ce que les gens tapent vraiment, sans le mot « Kaislo » : « restaurants à Casablanca », « épiceries à Abidjan »… Titre commençant par la recherche visée, liste des commerces, produits les plus demandés, questions fréquentes (FAQPage), liens vers les autres catégories de la ville. Une catégorie sans commerce répond 404.
+- **Notes affichées dans les données structurées** : une boutique ou un article avec au moins 3 avis reçoit `aggregateRating` (étoiles possibles dans Google) ; les notes viennent des vrais clients (article noté 24 h après la livraison, boutique notée après la livraison). Rien n'est affiché en dessous de 3 avis.
 - **Aucun lien propre à une boutique** : les pages donnent les noms, les quartiers et les prix, mais ne mènent qu'à l'accueil par proximité (décision du produit conservée).
 - **Plans du site** : `/sitemap.xml` (pages fixes) et `/sitemap-decouvrir.xml` (pays, villes, produits, mis à jour tout seul), tous deux dans `robots.txt`.
 - **Accueil** : titre « Kaislo — … », `WebSite` avec nom alternatif et champ de recherche (`/?q=…`), `Organization` (éditeur Amorac, profils sociaux), adresse canonique unique, versions FR/EN/AR reliées (hreflang), 430 mots de texte, titres dans l'ordre, images avec texte alternatif, UTF-8, temps de réponse court. Les liens « Boutiques par ville » mènent aux pages Découvrir.
@@ -27,3 +29,9 @@ Personne ne peut promettre une position : elle dépend de Google, de la concurre
 - Une boutique sans article en ligne, privée ou hors abonnement ne génère aucune page (voulu).
 - Les noms d'articles très courts, ou avec des chiffres seulement, sont ignorés.
 - Les adresses des pages ne changent plus une fois publiées : ne pas renommer les villes dans les listes sans redirection.
+
+## 5. Chercher au-delà de la marque (priorités hors « Kaislo »)
+- **Intention « logiciel »** (commerçants) : pages métiers et pays déjà en place (`docs/seo-mots-cles.md`). Prochaine étape utile : une page par grande ville (« logiciel de caisse Abidjan »), avec un contenu vraiment local (devise, moyens de paiement, exemples de commerces) pour éviter les pages en double.
+- **Intention « commander / trouver »** (clients) : pages Découvrir (pays, ville, catégorie, produit). Elles se remplissent avec les commerçants : plats nommés clairement, photos, prix, menu du jour, avis. Plus il y a d'articles notés, plus les pages sont riches.
+- **Mesure** : dans Search Console, filtrer les requêtes qui ne contiennent pas « kaislo » ; c'est le vrai indicateur de réussite hors marque.
+- **À ne pas faire** : acheter des liens, copier des textes d'autres sites, multiplier des pages quasi identiques (Google les ignore et peut pénaliser le site).

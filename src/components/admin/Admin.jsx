@@ -190,7 +190,7 @@ function TableauAdmin({ admin, jeton, surDeconnexion }) {
   useEffect(() => { recharger(); const m = setInterval(recharger, 60000); return () => clearInterval(m); }, [recharger]);
 
   const estAdmin = admin.role === 'admin';
-  const liens = [['tableau', 'Accueil', 'accueil'], ['commerces', 'Commerces', 'produits'], ['messages', 'Messages', 'whatsapp', nonLus || null], ['paiements', 'Paiements', 'ventes', paiementsAttente || null], ['avis', 'Avis', 'etoile', avisAttente || null], ['retours', 'Retours', 'whatsapp'], ['livreurs', 'Livreurs', 'clients'], ['commissions', 'Commissions', 'ventes'], ['utilisateurs', 'Utilisateurs', 'clients'], ['roles', 'Rôles', 'clients'], ['tarif-livraison', 'Livraison', 'cible'], ['catalogue', 'Catalogue', 'produits'],
+  const liens = [['tableau', 'Accueil', 'accueil'], ['commerces', 'Commerces', 'produits'], ['messages', 'Messages', 'whatsapp', nonLus || null], ['paiements', 'Paiements', 'ventes', paiementsAttente || null], ['avis', 'Avis', 'etoile', avisAttente || null], ['avis-kaislo', 'Avis Kaislo', 'etoile'], ['retours', 'Retours', 'whatsapp'], ['livreurs', 'Livreurs', 'clients'], ['commissions', 'Commissions', 'ventes'], ['utilisateurs', 'Utilisateurs', 'clients'], ['roles', 'Rôles', 'clients'], ['tarif-livraison', 'Livraison', 'cible'], ['catalogue', 'Catalogue', 'produits'],
     ...(estAdmin ? [['commerciaux', 'Commerciaux', 'hausse', commerciauxAttente || null], ['tarifs', 'Tarifs', 'remise'], ['equipe', 'Équipe', 'clients']] : [])];
   const fiche = donnees?.commerces.find((c) => c.id === ouvert);
   useRetourTelephone(!!fiche, () => setOuvert(null), annoncer);
@@ -244,6 +244,7 @@ function TableauAdmin({ admin, jeton, surDeconnexion }) {
             {ecran === 'livreurs' && <VueLivreurs ctx={ctx} />}
             {ecran === 'commissions' && <VueCommissions ctx={ctx} />}
             {ecran === 'catalogue' && <VueCatalogue ctx={ctx} />}
+            {ecran === 'avis-kaislo' && <VueAvisKaislo ctx={ctx} />}
             {ecran === 'utilisateurs' && <VueUtilisateurs ctx={ctx} />}
             {ecran === 'roles' && <VueDemandesRole ctx={ctx} />}
             {ecran === 'tarif-livraison' && <VueTarifsLivraison ctx={ctx} />}
@@ -762,6 +763,37 @@ function VueTarifsLivraison({ ctx }) {
 // L'équipe le contacte (WhatsApp avec le bon lien) pour qu'il complète son profil selon son rôle, puis marque la demande « traitée ».
 const LIEN_ROLE = { vendeur: 'https://kaislo.com/app/?inscription=1', livreur: 'https://kaislo.com/livreurs/', commercial: 'https://kaislo.com/commercial/' };
 const NOM_ROLE = { vendeur: 'Vendeur', livreur: 'Livreur', commercial: 'Commercial' };
+// Notes que les utilisateurs donnent à Kaislo et à ses services (application, commandes, livraison, aide)
+function VueAvisKaislo({ ctx }) {
+  const [d, setD] = useState(null);
+  useEffect(() => { ctx.api('GET', '/admin/avis-kaislo').then(setD).catch(() => setD({ services: {}, moyennes: {}, avis: [] })); }, [ctx]);
+  const DE = { client: 'Client', gerant: 'Gérant', vendeur: 'Vendeur', livreur: 'Livreur', commercial: 'Commercial' };
+  return (
+    <>
+      <EnTeteAdmin surTitre="Utilisateurs de Kaislo" titre="Avis sur Kaislo" />
+      <div className="contenu pile" style={{ maxWidth: 760 }}>
+        {!d ? <p className="muet petit">Chargement…</p> : (
+          <>
+            <div className="ad-kpis">
+              {Object.entries(d.services).map(([s, nom]) => (
+                <div key={s} className="ad-kpi"><span className="ad-kpi-t">{nom}</span><b>{d.moyennes[s] ? d.moyennes[s].moyenne.toLocaleString('fr-FR') + ' ★' : '—'}</b><span className="ad-kpi-s">{d.moyennes[s] ? d.moyennes[s].nombre + ' avis' : 'aucun avis'}</span></div>
+              ))}
+            </div>
+            <div className="liste">
+              {d.avis.map((a, i) => (
+                <div key={i} className="liste-item">
+                  <span className="texte-commerce"><b className="bloc-texte">{'★'.repeat(a.note)}{'☆'.repeat(5 - a.note)} · {d.services[a.service] || a.service}</b><span className="tres-petit muet bloc-texte">{DE[a.de] || a.de} · {String(a.le).slice(0, 10)}{a.texte ? ' · ' + a.texte : ''}</span></span>
+                </div>
+              ))}
+              {!d.avis.length && <p className="muet petit" style={{ padding: 16 }}>Aucun avis pour le moment.</p>}
+            </div>
+          </>
+        )}
+      </div>
+    </>
+  );
+}
+
 const TYPES_UTIL = [['', 'Tous'], ['client', 'Clients'], ['gerant', 'Gérants'], ['vendeur', 'Vendeurs'], ['livreur', 'Livreurs'], ['commercial', 'Commerciaux']];
 const NOM_TYPE_UTIL = { client: 'Client', gerant: 'Gérant', vendeur: 'Vendeur', livreur: 'Livreur', commercial: 'Commercial' };
 

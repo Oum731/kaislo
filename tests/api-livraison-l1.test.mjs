@@ -73,7 +73,7 @@ test('livraison ouverte : frais, minimum, retrait sans adresse et suivi par le c
   assert.equal(s1.commande.statut, 'nouvelle');
   assert.equal(s1.commande.numero, l.commande.numero);
   assert.equal(s1.commande.total, 43);
-  assert.deepEqual(s1.commande.lignes, [{ nom: 'Lait', quantite: 3, photo: null }]);
+  assert.deepEqual(s1.commande.lignes, [{ produitId: 'p1', nom: 'Lait', quantite: 3, photo: null }]);
   const liste = await api('GET', '/commandes-en-ligne', null, jeton);
   const cl = liste.commandes.find((x) => x.numero === l.commande.numero);
   assert.equal(cl.mode, 'livraison');

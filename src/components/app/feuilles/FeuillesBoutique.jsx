@@ -14,6 +14,7 @@ import { grosDisponible } from '@/lib/donnees/gros';
 import { tr } from '@/lib/i18n';
 import { TYPES_RESTAURATION } from '@/lib/donnees/restauration';
 import { preparerVideo } from '@/lib/stories';
+import { NoterKaislo } from '@/components/AvisKaislo';
 import { formatDate, formatHeure, formatPrix } from '@/lib/utils/format';
 import { lienWhatsApp } from '@/lib/donnees/whatsapp';
 import { choixDepuisCommande, STATUTS_COMMANDE, articlesAPublier, messageAnnuaire, venteDeCommande } from '@/lib/donnees/boutique';
@@ -160,6 +161,16 @@ function MenuDuJour({ b, enregistrer }) {
         {m && <button type="button" className="btn secondaire petit" onClick={() => { setPlats([{ nom: '', prix: '' }]); setTitre(''); setPrix(''); enregistrer(null); }}>{tr('Retirer')}</button>}
       </div>
     </div>
+  );
+}
+
+// Avis sur Kaislo : ouvert par le gérant et par les vendeurs (menu Compte)
+export function FeuilleAvisKaislo() {
+  const s = useKaislo();
+  return (
+    <Feuille titre={tr('Noter Kaislo')} surFermer={s.fermer}>
+      <div className="pile"><NoterKaislo jeton={s.jetonServeur()} services={['kaislo', 'commandes', 'livraison', 'support']} surEnvoye={() => {}} /></div>
+    </Feuille>
   );
 }
 
