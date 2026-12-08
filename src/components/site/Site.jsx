@@ -16,6 +16,7 @@ import ProposerInstallation from '@/components/site/ProposerInstallation';
 import { ACTIVITES } from './activites';
 import LangueSite from './LangueSite';
 import SelecteurLangueSite from './SelecteurLangueSite';
+import HautAccueil from './HautAccueil';
 import BoutonsEspace from './BoutonsEspace';
 import { lien } from '@/lib/site-routes';
 import ImageCapture from './ImageCapture';
@@ -67,17 +68,18 @@ export function EnTeteSite({ lang = 'fr' }) {
 }
 
 // En-tête de l'accueil (côté client) : seulement le logo, la langue et deux boutons pour les vendeurs et les livreurs
-export function EnTeteDecouverte({ lang = 'fr' }) {
+// accueil = true : la barre de recherche et l'icône de profil occupent l'en-tête (plus de boutons Vendeur / Livreur : ces rôles se demandent à la
+// création du compte, ou à l'équipe Kaislo qui donne ensuite le rôle). La langue passe dans le pied de page sur téléphone.
+export function EnTeteDecouverte({ lang = 'fr', accueil = false }) {
   choisirLangue(lang);
   return (
     <header className="site-entete">
       <LangueSite lang={lang} />
       <div className="site-largeur">
         <Logo />
-        <div className="actions">
+        {accueil && <HautAccueil />}
+        <div className={'actions' + (accueil ? ' acc-langue' : '')}>
           <SelecteurLangueSite lang={lang} />
-          <Link className="btn secondaire petit toujours" href={lien('/livreurs/')} aria-label={tr('Je suis livreur')}>{tr('Livreur')}</Link>
-          <Link className="btn petit" href={lien('/vendeurs/')} aria-label={tr('Je suis vendeur')}>{tr('Vendeur')}</Link>
         </div>
       </div>
     </header>
@@ -129,10 +131,8 @@ export function PiedSite({ cote = 'vendeur' }) {
           </div>
             </>
           ) : (
-            <div>
-              <h2>{tr('Kaislo')}</h2>
-              <Link href={lien('/vendeurs/')}>{tr('Je suis vendeur')}</Link>
-              <Link href={lien('/livreurs/')}>{tr('Je suis livreur')}</Link>
+            <div className="acc-langue-pied">
+              <SelecteurLangueSite lang={langueActive()} />
             </div>
           )}
           <div>

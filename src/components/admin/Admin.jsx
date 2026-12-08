@@ -190,7 +190,7 @@ function TableauAdmin({ admin, jeton, surDeconnexion }) {
   useEffect(() => { recharger(); const m = setInterval(recharger, 60000); return () => clearInterval(m); }, [recharger]);
 
   const estAdmin = admin.role === 'admin';
-  const liens = [['tableau', 'Accueil', 'accueil'], ['commerces', 'Commerces', 'produits'], ['messages', 'Messages', 'whatsapp', nonLus || null], ['paiements', 'Paiements', 'ventes', paiementsAttente || null], ['avis', 'Avis', 'etoile', avisAttente || null], ['retours', 'Retours', 'whatsapp'], ['livreurs', 'Livreurs', 'clients'], ['commissions', 'Commissions', 'ventes'], ['catalogue', 'Catalogue', 'produits'], ['clients-finaux', 'Clients', 'clients'],
+  const liens = [['tableau', 'Accueil', 'accueil'], ['commerces', 'Commerces', 'produits'], ['messages', 'Messages', 'whatsapp', nonLus || null], ['paiements', 'Paiements', 'ventes', paiementsAttente || null], ['avis', 'Avis', 'etoile', avisAttente || null], ['retours', 'Retours', 'whatsapp'], ['livreurs', 'Livreurs', 'clients'], ['commissions', 'Commissions', 'ventes'], ['roles', 'Rôles', 'clients'], ['catalogue', 'Catalogue', 'produits'], ['clients-finaux', 'Clients', 'clients'],
     ...(estAdmin ? [['commerciaux', 'Commerciaux', 'hausse', commerciauxAttente || null], ['tarifs', 'Tarifs', 'remise'], ['equipe', 'Équipe', 'clients']] : [])];
   const fiche = donnees?.commerces.find((c) => c.id === ouvert);
   useRetourTelephone(!!fiche, () => setOuvert(null), annoncer);
@@ -244,6 +244,7 @@ function TableauAdmin({ admin, jeton, surDeconnexion }) {
             {ecran === 'livreurs' && <VueLivreurs ctx={ctx} />}
             {ecran === 'commissions' && <VueCommissions ctx={ctx} />}
             {ecran === 'catalogue' && <VueCatalogue ctx={ctx} />}
+            {ecran === 'roles' && <VueDemandesRole ctx={ctx} />}
             {ecran === 'clients-finaux' && <VueClientsFinaux ctx={ctx} />}
             {ecran === 'retours' && <VueRetours ctx={ctx} commerces={donnees.commerces} EnTeteAdmin={EnTeteAdmin} />}
             {ecran === 'tarifs' && <VueTarifs ctx={ctx} />}
@@ -711,6 +712,51 @@ function VueClientsFinaux({ ctx }) {
             <button className="btn danger petit" onClick={() => supprimer(c)}>Supprimer ce compte</button>
           </div>
         ))}
+      </div>
+    </>
+  );
+}
+
+// Demandes de rôle : un client a demandé à devenir vendeur, livreur ou commercial (à la création de son compte ou depuis son profil).
+// L'équipe le contacte (WhatsApp avec le bon lien) pour qu'il complète son profil selon son rôle, puis marque la demande « traitée ».
+const LIEN_ROLE = { vendeur: 'https://kaislo.com/app/?inscription=1', livreur: 'https://kaislo.com/livreurs/', commercial: 'https://kaislo.com/commercial/' };
+const NOM_ROLE = { vendeur: 'Vendeur', livreur: 'Livreur', commercial: 'Commercial' };
+function VueDemandesRole({ ctx }) {
+  const [liste, setListe] = useState(null);
+  const [message, setMessage] = useState(null);
+  const recharger = useCallback(async () => { try { setListe((await ctx.api('GET', '/admin/demandes-role')).demandes); } catch (e) { setMessage(e.message); } }, [ctx]);
+  useEffect(() => { recharger(); const m = setInterval(recharger, 30000); return () => clearInterval(m); }, [recharger]);
+  const agir = async (d, action) => { try { await ctx.api('POST', '/admin/demandes-role', { id: d.id, action }); await recharger(); } catch (e) { setMessage(e.message); } };
+  const chiffres = (t) => String(t || '').replace(/\D/g, '');
+  const texteWa = (d) => 'Bonjour ' + d.nom.split(' ')[0] + ', merci pour votre demande pour devenir ' + NOM_ROLE[d.role].toLowerCase() + ' sur Kaislo. Voici le lien pour compléter votre profil : ' + LIEN_ROLE[d.role];
+  const enAttente = (liste || []).filter((d) => !d.traiteLe);
+  const traitees = (liste || []).filter((d) => d.traiteLe);
+  const carte = (d) => (
+    <div key={d.id} className="carte pile">
+      <div className="ligne espace" style={{ flexWrap: 'wrap', gap: 8 }}>
+        <b>{d.nom}</b>
+        <span className={'badge ' + (d.traiteLe ? 'gris' : 'safran')}>{NOM_ROLE[d.role]}{d.traiteLe ? ' · traitée' : ''}</span>
+      </div>
+      <p className="petit muet">{d.telephone} · {d.pays} · demandé le {String(d.demandeLe || '').slice(0, 10)}</p>
+      <div className="ligne" style={{ flexWrap: 'wrap', gap: 8 }}>
+        <a className="btn petit" href={'https://wa.me/' + chiffres(d.telephone) + '?text=' + encodeURIComponent(texteWa(d))} target="_blank" rel="noreferrer"><Icone nom="whatsapp" taille="sm" /> Envoyer le lien</a>
+        {ctx.estAdmin && (d.traiteLe ? <button className="btn secondaire petit" onClick={() => agir(d, 'rouvrir')}>Rouvrir</button> : <button className="btn secondaire petit" onClick={() => agir(d, 'traite')}>Marquer traitée</button>)}
+      </div>
+    </div>
+  );
+  return (
+    <>
+      <EnTeteAdmin surTitre="Vendeur, livreur, commercial" titre="Demandes de rôle" />
+      <div className="contenu pile" style={{ maxWidth: 760 }}>
+        {message && <p className="alerte">{message}</p>}
+        {!liste ? <p className="muet petit">Chargement…</p> : !liste.length ? <p className="muet petit">Aucune demande pour le moment.</p> : (
+          <>
+            {enAttente.length > 0 && <h3>En attente ({enAttente.length})</h3>}
+            {enAttente.map(carte)}
+            {traitees.length > 0 && <h3>Traitées</h3>}
+            {traitees.map(carte)}
+          </>
+        )}
       </div>
     </>
   );

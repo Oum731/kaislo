@@ -146,6 +146,14 @@ function ConnexionTelephone() {
   const [telephone, setTelephone] = useState(recents[0]?.telephone || '');
   // Pays du numéro (indicatif) : le dernier utilisé sur cet appareil, sinon celui du commerce ou du navigateur
   const [pays, setPays] = useState(s.prefs.paysConnexion || s.d?.commerce.pays || paysDuNavigateur());
+  // Pays par défaut : celui de la personne (position ou adresse IP), sauf s'il est connu (dernier pays utilisé, commerce de l'appareil) ou choisi à la main
+  const paysChoisiAMain = useRef(!!(s.prefs.paysConnexion || s.d?.commerce.pays));
+  useEffect(() => {
+    if (paysChoisiAMain.current) return undefined;
+    let actif = true;
+    trouverPays((p) => { if (actif && !paysChoisiAMain.current && p && p !== 'XX') setPays(p); });
+    return () => { actif = false; };
+  }, []);
   const [pin, setPin] = useState('');
   // Gérant : mot de passe ; vendeur : code PIN (les démos restent au code PIN)
   const [mode, setMode] = useState(demo ? 'pin' : 'mdp');
@@ -193,7 +201,7 @@ function ConnexionTelephone() {
       <form className="pile" onSubmit={(e) => { e.preventDefault(); valider(); }}>
         {!demo && (
           <label className="champ"><span>{tr('Pays du numéro')}</span>
-            <select value={pays} onChange={(e) => { setPays(e.target.value); setErreur(''); }}>
+            <select value={pays} onChange={(e) => { paysChoisiAMain.current = true; setPays(e.target.value); setErreur(''); }}>
               {PAYS.map((p) => <option key={p.id} value={p.id}>{tt(p.nom)}</option>)}
             </select>
           </label>

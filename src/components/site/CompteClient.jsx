@@ -10,14 +10,28 @@ import { CONTACT_WHATSAPP } from '@/config';
 import { formatPrix } from '@/lib/utils/format';
 import { lireCommandesSuivies } from '@/lib/commandes-client';
 import { tr, tt } from '@/lib/i18n';
-import { useCompteClient, ouvrirCompte, actualiserCompte, enregistrerProfil, commandesDuCompte, rattacherCommandes, fermerCompte, supprimerCompte, demanderVerification } from '@/lib/compte-client';
+import { useCompteClient, ouvrirCompte, actualiserCompte, enregistrerProfil, commandesDuCompte, rattacherCommandes, fermerCompte, supprimerCompte, demanderVerification, demanderRole } from '@/lib/compte-client';
 import { ChampCodeWhatsApp, OubliCode } from '@/components/site/VerificationNumero';
 
 const erreurTexte = (e) => (e.horsLigne ? tr('Pas de connexion internet : réessayez dans un instant.') : e.message);
 
+const ROLES = () => [['vendeur', tr('Vendeur')], ['livreur', tr('Livreur')], ['commercial', tr('Commercial')]];
+
+// Choix facultatif d'un rôle : l'équipe Kaislo contacte la personne et lui donne le rôle, qu'elle complète ensuite dans son profil
+function ChoixRole({ valeur, surChoix }) {
+  return (
+    <div className="pile" style={{ gap: 6 }}>
+      <b className="petit">{tr('Je veux aussi être')}</b>
+      <div className="acc-puces" style={{ justifyContent: 'flex-start' }}>
+        {ROLES().map(([id, nom]) => <button key={id} type="button" className={'acc-puce' + (valeur === id ? ' actif' : '')} aria-pressed={valeur === id} onClick={() => surChoix(valeur === id ? '' : id)}>{nom}</button>)}
+      </div>
+    </div>
+  );
+}
+
 function Formulaire({ pays: paysDepart }) {
   const [mode, setMode] = useState('connexion');
-  const [f, setF] = useState({ nom: '', telephone: '', pays: PAYS.some((p) => p.id === paysDepart && p.id !== 'XX') ? paysDepart : 'MA', code: '' });
+  const [f, setF] = useState({ nom: '', telephone: '', pays: PAYS.some((p) => p.id === paysDepart && p.id !== 'XX') ? paysDepart : 'MA', code: '', roleSouhaite: '' });
   const [erreur, setErreur] = useState('');
   const [occupe, setOccupe] = useState(false);
   const [verif, setVerif] = useState(null); // { numero } : code envoyé par WhatsApp, à saisir (le serveur ne le demande que si WhatsApp est configuré)
@@ -48,7 +62,6 @@ function Formulaire({ pays: paysDepart }) {
         <button type="button" role="tab" aria-selected={mode === 'connexion'} className={mode === 'connexion' ? 'actif' : ''} onClick={() => setMode('connexion')}>{tr('Me connecter')}</button>
         <button type="button" role="tab" aria-selected={mode === 'inscription'} className={mode === 'inscription' ? 'actif' : ''} onClick={() => setMode('inscription')}>{tr('Créer mon compte')}</button>
       </div>
-      <p className="petit muet">{tr('Retrouvez vos adresses, vos boutiques favorites et vos commandes sur tous vos appareils.')}</p>
       {mode === 'inscription' && <label className="champ"><span>{tr('Votre nom')}</span><input value={f.nom} onChange={(e) => setF({ ...f, nom: e.target.value })} maxLength={60} autoComplete="name" required /></label>}
       <label className="champ"><span>{tr('Pays')}</span>
         <select value={f.pays} onChange={(e) => setF({ ...f, pays: e.target.value })}>{PAYS.filter((p) => p.id !== 'XX').map((p) => <option key={p.id} value={p.id}>{tt(p.nom)}</option>)}</select>
@@ -58,6 +71,7 @@ function Formulaire({ pays: paysDepart }) {
         <input type="password" inputMode="numeric" pattern="\d{6}" maxLength={6} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.replace(/\D/g, '').slice(0, 6) })} autoComplete={mode === 'inscription' ? 'new-password' : 'current-password'} required />
       </label>
       {mode === 'inscription' && <p className="tres-petit muet">{tr('Évitez 123456, 111111 ou votre date de naissance. Ne partagez ce code avec personne : Kaislo ne vous le demandera jamais.')}</p>}
+      {mode === 'inscription' && <ChoixRole valeur={f.roleSouhaite} surChoix={(r) => setF({ ...f, roleSouhaite: r })} />}
       {mode === 'inscription' && verif && <ChampCodeWhatsApp numero={verif.numero} valeur={codeVerif} surChanger={setCodeVerif} renvoyer={envoyerCodeVerif} occupe={occupe} />}
       {erreur && <p className="alerte">{erreur}</p>}
       <button className="btn grand" disabled={occupe || f.code.length < 6 || (!!verif && codeVerif.length < 6)}>{mode === 'inscription' ? (verif ? tr('Valider et créer mon compte') : tr('Créer mon compte')) : tr('Me connecter')}</button>
@@ -74,6 +88,7 @@ function Connecte({ compte, boutiques, ouvrirBoutique, ouvrirSuivi }) {
   const [nom, setNom] = useState(c.nom);
   const [nouvelle, setNouvelle] = useState('');
   const [message, setMessage] = useState('');
+  const [roleChoisi, setRoleChoisi] = useState('');
   const [suppression, setSuppression] = useState(null); // code saisi pendant la suppression
   useEffect(() => { actualiserCompte().catch(() => {}); commandesDuCompte().then(setCommandes).catch(() => setCommandes([])); }, []);
   const agir = async (promesse, ok) => { setMessage(''); try { await promesse; if (ok) setMessage(ok); } catch (e) { setMessage(erreurTexte(e)); } };
@@ -120,6 +135,22 @@ function Connecte({ compte, boutiques, ouvrirBoutique, ouvrirSuivi }) {
             <span className="petit muet">{o.statut === 'livree' ? (o.mode === 'retrait' ? tr('Retirée') : tr('Livrée')) : ETAPE()[o.statut] || o.statut} · {formatPrix(o.total, o.devise)} · {new Date(o.creeLe).toLocaleDateString()}</span>
           </button>
         ))}
+      </div>
+      <div className="carte pile">
+        {c.role?.souhaite ? (
+          <>
+            <div className="ligne espace"><b>{tr('Ma demande')} : {Object.fromEntries(ROLES())[c.role.souhaite]}</b><span className={'badge' + (c.role.traite ? '' : ' safran')}>{c.role.traite ? tr('Traitée') : tr('En cours')}</span></div>
+            <div className="grille-2">
+              <a className="btn secondaire petit" href={'https://wa.me/' + CONTACT_WHATSAPP + '?text=' + encodeURIComponent(tr('Bonjour, je souhaite devenir {0} sur Kaislo. Mon numéro : {1}', [Object.fromEntries(ROLES())[c.role.souhaite], c.telephone]))} target="_blank" rel="noreferrer"><Icone nom="whatsapp" taille="sm" /> {tr('Nous écrire')}</a>
+              <button className="btn secondaire petit" onClick={() => agir(demanderRole(''))}>{tr('Annuler')}</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <ChoixRole valeur={roleChoisi} surChoix={setRoleChoisi} />
+            <button className="btn secondaire" disabled={!roleChoisi} onClick={() => agir(demanderRole(roleChoisi).then(() => setRoleChoisi('')))}>{tr('Envoyer ma demande')}</button>
+          </>
+        )}
       </div>
       {message && <p className="petit" role="status">{message}</p>}
       <button className="btn secondaire bloc" onClick={() => fermerCompte()}>{tr('Me déconnecter')}</button>
