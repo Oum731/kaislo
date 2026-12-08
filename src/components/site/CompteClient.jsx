@@ -80,104 +80,176 @@ function Formulaire({ pays: paysDepart }) {
 
 const ETAPE = () => ({ nouvelle: tr('Commande envoyée'), confirmee: tr('Acceptée par la boutique'), prete: tr('Prête'), en_route: tr('En route'), annulee: tr('Annulée') });
 
-function Connecte({ compte, boutiques, ouvrirBoutique, ouvrirSuivi }) {
-  const c = compte.client;
+const ETAPE_COURTE = () => ({ nouvelle: tr('Envoyée'), confirmee: tr('Acceptée'), prete: tr('Prête'), en_route: tr('En route'), annulee: tr('Annulée') });
+
+/** Écran « Commandes » (onglet du menu) : seulement les commandes, chacune ouvre son suivi. */
+export function CommandesClient({ ouvrirSuivi, surBoutiques, surCompte }) {
+  const compte = useCompteClient();
   const [commandes, setCommandes] = useState(null);
-  const [nom, setNom] = useState(c.nom);
-  const [nouvelle, setNouvelle] = useState('');
-  const [message, setMessage] = useState('');
-  const [roleChoisi, setRoleChoisi] = useState('');
-  const [suppression, setSuppression] = useState(null); // code saisi pendant la suppression
-  useEffect(() => { actualiserCompte().catch(() => {}); commandesDuCompte().then(setCommandes).catch(() => setCommandes([])); }, []);
-  const agir = async (promesse, ok) => { setMessage(''); try { await promesse; if (ok) setMessage(ok); } catch (e) { setMessage(erreurTexte(e)); } };
-  const nomBoutique = (slug) => boutiques.find((b) => b.slug === slug)?.nom || slug;
+  const locales = typeof window === 'undefined' ? [] : lireCommandesSuivies();
+  useEffect(() => {
+    if (!compte) { setCommandes([]); return; }
+    commandesDuCompte().then(setCommandes).catch(() => setCommandes([]));
+  }, [!!compte]); // eslint-disable-line react-hooks/exhaustive-deps
+  const liste = compte ? commandes : locales.map((c) => ({ cle: c.cle, numero: c.numero, boutique: c.boutique, statut: null }));
   return (
-    <div className="pile">
-      <div className="carte pile">
-        <b>{tr('Mon profil')}</b>
-        <p className="petit muet">{c.telephone}</p>
-        <label className="champ"><span>{tr('Votre nom')}</span><input value={nom} onChange={(e) => setNom(e.target.value)} maxLength={60} /></label>
-        {nom.trim() !== c.nom && nom.trim().length > 1 && <button className="btn secondaire" onClick={() => agir(enregistrerProfil({ nom }), tr('Nom enregistré.'))}>{tr('Enregistrer')}</button>}
-      </div>
-      <div className="carte pile">
-        <b>{tr('Mes adresses')}</b>
-        {c.adresses.length === 0 && <p className="petit muet">{tr('Aucune adresse enregistrée : la prochaine adresse de livraison sera gardée ici.')}</p>}
-        {c.adresses.map((a) => (
-          <div key={a.adresse} className="ligne espace petit">
-            <span>{a.adresse}</span>
-            <button className="lien petit" onClick={() => agir(enregistrerProfil({ adresses: c.adresses.filter((x) => x.adresse !== a.adresse) }))}>{tr('Supprimer')}</button>
-          </div>
-        ))}
-        <div className="ligne" style={{ gap: 8 }}>
-          <input className="saisie grandit" value={nouvelle} onChange={(e) => setNouvelle(e.target.value)} placeholder={tr('Quartier, rue ou repère')} maxLength={200} aria-label={tr('Nouvelle adresse')} />
-          <button className="btn secondaire" disabled={nouvelle.trim().length < 3} onClick={() => agir(enregistrerProfil({ adresses: [...c.adresses, { libelle: tr('Adresse'), adresse: nouvelle }] }).then(() => setNouvelle('')))}>{tr('Ajouter')}</button>
+    <div className="acc">
+      <h1 className="acc-titre-ecran">{tr('Commandes')}</h1>
+      {liste === null && <p className="acc-rien">{tr('Chargement…')}</p>}
+      {liste?.length === 0 && (
+        <div className="acc-vide">
+          <span className="acc-vide-icone"><Icone nom="ventes" /></span>
+          <h2>{tr('Aucune commande')}</h2>
+          <button type="button" className="btn" onClick={surBoutiques}>{tr('Voir les boutiques')}</button>
+          {!compte && <button type="button" className="btn secondaire" onClick={surCompte}>{tr('Me connecter')}</button>}
         </div>
-      </div>
-      <div className="carte pile">
-        <b>{tr('Mes boutiques favorites')}</b>
-        {c.favoris.length === 0 && <p className="petit muet">{tr('Touchez le cœur sur la page d’une boutique pour la retrouver ici.')}</p>}
-        {c.favoris.map((slug) => (
-          <div key={slug} className="ligne espace">
-            <button className="lien" onClick={() => ouvrirBoutique(slug)}><Icone nom="coeur" taille="sm" style={{ fill: 'currentColor', verticalAlign: '-2px' }} /> {nomBoutique(slug)}</button>
-            <button className="lien petit" onClick={() => agir(enregistrerProfil({ favoris: c.favoris.filter((s) => s !== slug) }))}>{tr('Retirer')}</button>
-          </div>
-        ))}
-      </div>
-      <div className="carte pile">
-        <b>{tr('Mes commandes')}</b>
-        {commandes === null && <p className="petit muet">{tr('Chargement…')}</p>}
-        {commandes?.length === 0 && <p className="petit muet">{tr('Vos prochaines commandes apparaîtront ici.')}</p>}
-        {commandes?.map((o) => (
-          <button key={o.cle} type="button" className="annuaire-carte decouverte-carte" onClick={() => ouvrirSuivi(o.cle)}>
-            <b>{tr('Commande n° {0}', [o.numero])} · {o.boutique}</b>
-            <span className="petit muet">{o.statut === 'livree' ? (o.mode === 'retrait' ? tr('Retirée') : tr('Livrée')) : ETAPE()[o.statut] || o.statut} · {formatPrix(o.total, o.devise)} · {new Date(o.creeLe).toLocaleDateString()}</span>
+      )}
+      <div className="acc-liste">
+        {liste?.map((o) => (
+          <button key={o.cle} type="button" className="acc-commande-ligne" onClick={() => ouvrirSuivi(o.cle)}>
+            <span className="acc-commande-icone"><Icone nom="ventes" /></span>
+            <span className="acc-commande-infos">
+              <b>{o.boutique}</b>
+              <span className="tres-petit muet">n° {o.numero}{o.creeLe ? ' · ' + new Date(o.creeLe).toLocaleDateString() : ''}{o.total != null ? ' · ' + formatPrix(o.total, o.devise) : ''}</span>
+            </span>
+            {o.statut && <span className={'badge' + (o.statut === 'livree' ? '' : o.statut === 'annulee' ? ' gris' : ' safran')}>{o.statut === 'livree' ? (o.mode === 'retrait' ? tr('Retirée') : tr('Livrée')) : ETAPE_COURTE()[o.statut] || o.statut}</span>}
           </button>
         ))}
       </div>
-      <div className="carte pile">
-        {c.role?.souhaite ? (
-          <>
-            <div className="ligne espace"><b>{tr('Ma demande')} : {Object.fromEntries(ROLES())[c.role.souhaite]}</b><span className={'badge' + (c.role.traite ? '' : ' safran')}>{c.role.traite ? tr('Traitée') : tr('En cours')}</span></div>
-            <div className="grille-2">
-              <a className="btn secondaire petit" href={'https://wa.me/' + CONTACT_WHATSAPP + '?text=' + encodeURIComponent(tr('Bonjour, je souhaite devenir {0} sur Kaislo. Mon numéro : {1}', [Object.fromEntries(ROLES())[c.role.souhaite], c.telephone]))} target="_blank" rel="noreferrer"><Icone nom="whatsapp" taille="sm" /> {tr('Nous écrire')}</a>
-              <button className="btn secondaire petit" onClick={() => agir(demanderRole(''))}>{tr('Annuler')}</button>
-            </div>
-          </>
-        ) : (
-          <>
-            <ChoixRole valeur={roleChoisi} surChoix={setRoleChoisi} />
-            <button className="btn secondaire" disabled={!roleChoisi} onClick={() => agir(demanderRole(roleChoisi).then(() => setRoleChoisi('')))}>{tr('Envoyer ma demande')}</button>
-          </>
-        )}
-      </div>
-      {message && <p className="petit" role="status">{message}</p>}
-      <button className="btn secondaire bloc" onClick={() => fermerCompte()}>{tr('Me déconnecter')}</button>
-      {suppression === null ? (
-        <button className="lien petit" onClick={() => setSuppression('')}>{tr('Supprimer mon compte')}</button>
-      ) : (
-        <div className="carte pile">
-          <p className="petit">{tr('Entrez votre mot de passe pour supprimer définitivement votre compte (adresses, favoris, historique). Les boutiques gardent leurs commandes.')}</p>
-          <input className="saisie" type="password" autoComplete="current-password" value={suppression} onChange={(e) => setSuppression(e.target.value)} aria-label={tr('Mot de passe')} />
-          <div className="grille-2">
-            <button className="btn secondaire" onClick={() => setSuppression(null)}>{tr('Annuler')}</button>
-            <button className="btn danger" disabled={suppression.length < 4} onClick={() => agir(supprimerCompte(suppression))}>{tr('Supprimer')}</button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
 
-export default function CompteClient({ pays, boutiques = [], surFermer, ouvrirBoutique, ouvrirSuivi }) {
+function Rangee({ icone, titre, sous, surClic, danger }) {
+  return (
+    <button type="button" className={'acc-rangee' + (danger ? ' danger' : '')} onClick={surClic}>
+      <span className="acc-rangee-icone"><Icone nom={icone} /></span>
+      <span className="acc-rangee-texte"><b>{titre}</b>{sous && <span className="tres-petit muet">{sous}</span>}</span>
+      <Icone nom="droite" className="muet" />
+    </button>
+  );
+}
+
+/** Écran « Compte » : un menu de rubriques (profil, adresses, favoris, rôle, à propos), chacune sur son écran. Les commandes ont leur propre onglet. */
+function Connecte({ compte, boutiques, ouvrirBoutique }) {
+  const c = compte.client;
+  const [section, setSection] = useState(null); // null = le menu
+  const [nom, setNom] = useState(c.nom);
+  const [nouvelle, setNouvelle] = useState('');
+  const [message, setMessage] = useState('');
+  const [roleChoisi, setRoleChoisi] = useState('');
+  const [suppression, setSuppression] = useState(null); // mot de passe saisi pendant la suppression
+  useEffect(() => { actualiserCompte().catch(() => {}); }, []);
+  const agir = async (promesse, ok) => { setMessage(''); try { await promesse; if (ok) setMessage(ok); } catch (e) { setMessage(erreurTexte(e)); } };
+  const nomBoutique = (slug) => boutiques.find((b) => b.slug === slug)?.nom || slug;
+  const roleNom = (id) => Object.fromEntries(ROLES())[id];
+
+  const TITRES = { profil: tr('Mon profil'), adresses: tr('Mes adresses'), favoris: tr('Mes boutiques favorites'), role: tr('Devenir vendeur, livreur ou commercial'), apropos: tr('À propos') };
+  if (section) {
+    return (
+      <div className="pile">
+        <div className="ligne" style={{ gap: 8 }}>
+          <button type="button" className="btn secondaire petit" onClick={() => { setSection(null); setMessage(''); }}>← {tr('Compte')}</button>
+          <h3 style={{ margin: 0 }}>{TITRES[section]}</h3>
+        </div>
+        {section === 'profil' && (
+          <>
+            <div className="carte pile">
+              <p className="petit muet">{c.telephone}</p>
+              <label className="champ"><span>{tr('Votre nom')}</span><input value={nom} onChange={(e) => setNom(e.target.value)} maxLength={60} /></label>
+              {nom.trim() !== c.nom && nom.trim().length > 1 && <button className="btn secondaire" onClick={() => agir(enregistrerProfil({ nom }), tr('Nom enregistré.'))}>{tr('Enregistrer')}</button>}
+            </div>
+            {suppression === null ? (
+              <button className="lien petit" onClick={() => setSuppression('')}>{tr('Supprimer mon compte')}</button>
+            ) : (
+              <div className="carte pile">
+                <p className="petit">{tr('Entrez votre mot de passe pour supprimer définitivement votre compte (adresses, favoris, historique). Les boutiques gardent leurs commandes.')}</p>
+                <input className="saisie" type="password" autoComplete="current-password" value={suppression} onChange={(e) => setSuppression(e.target.value)} aria-label={tr('Mot de passe')} />
+                <div className="grille-2">
+                  <button className="btn secondaire" onClick={() => setSuppression(null)}>{tr('Annuler')}</button>
+                  <button className="btn danger" disabled={suppression.length < 4} onClick={() => agir(supprimerCompte(suppression))}>{tr('Supprimer')}</button>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+        {section === 'adresses' && (
+          <div className="carte pile">
+            {c.adresses.length === 0 && <p className="petit muet">{tr('Aucune adresse enregistrée : la prochaine adresse de livraison sera gardée ici.')}</p>}
+            {c.adresses.map((a) => (
+              <div key={a.adresse} className="ligne espace petit">
+                <span>{a.adresse}</span>
+                <button className="lien petit" onClick={() => agir(enregistrerProfil({ adresses: c.adresses.filter((x) => x.adresse !== a.adresse) }))}>{tr('Supprimer')}</button>
+              </div>
+            ))}
+            <div className="ligne" style={{ gap: 8 }}>
+              <input className="saisie grandit" value={nouvelle} onChange={(e) => setNouvelle(e.target.value)} placeholder={tr('Quartier, rue ou repère')} maxLength={200} aria-label={tr('Nouvelle adresse')} />
+              <button className="btn secondaire" disabled={nouvelle.trim().length < 3} onClick={() => agir(enregistrerProfil({ adresses: [...c.adresses, { libelle: tr('Adresse'), adresse: nouvelle }] }).then(() => setNouvelle('')))}>{tr('Ajouter')}</button>
+            </div>
+          </div>
+        )}
+        {section === 'favoris' && (
+          <div className="carte pile">
+            {c.favoris.length === 0 && <p className="petit muet">{tr('Touchez le cœur sur un produit ou une boutique pour la retrouver ici.')}</p>}
+            {c.favoris.map((slug) => (
+              <div key={slug} className="ligne espace">
+                <button className="lien" onClick={() => ouvrirBoutique(slug)}><Icone nom="coeur" taille="sm" style={{ fill: 'currentColor', verticalAlign: '-2px' }} /> {nomBoutique(slug)}</button>
+                <button className="lien petit" onClick={() => agir(enregistrerProfil({ favoris: c.favoris.filter((s) => s !== slug) }))}>{tr('Retirer')}</button>
+              </div>
+            ))}
+          </div>
+        )}
+        {section === 'role' && (
+          <div className="carte pile">
+            {c.role?.souhaite ? (
+              <>
+                <div className="ligne espace"><b>{tr('Ma demande')} : {roleNom(c.role.souhaite)}</b><span className={'badge' + (c.role.traite ? '' : ' safran')}>{c.role.traite ? tr('Traitée') : tr('En cours')}</span></div>
+                <div className="grille-2">
+                  <a className="btn secondaire petit" href={'https://wa.me/' + CONTACT_WHATSAPP + '?text=' + encodeURIComponent(tr('Bonjour, je souhaite devenir {0} sur Kaislo. Mon numéro : {1}', [roleNom(c.role.souhaite), c.telephone]))} target="_blank" rel="noreferrer"><Icone nom="whatsapp" taille="sm" /> {tr('Nous écrire')}</a>
+                  <button className="btn secondaire petit" onClick={() => agir(demanderRole(''))}>{tr('Annuler')}</button>
+                </div>
+              </>
+            ) : (
+              <>
+                <ChoixRole valeur={roleChoisi} surChoix={setRoleChoisi} />
+                <button className="btn secondaire" disabled={!roleChoisi} onClick={() => agir(demanderRole(roleChoisi).then(() => setRoleChoisi('')))}>{tr('Envoyer ma demande')}</button>
+              </>
+            )}
+          </div>
+        )}
+        {section === 'apropos' && <APropos toujours />}
+        {message && <p className="petit" role="status">{message}</p>}
+      </div>
+    );
+  }
+
+  return (
+    <div className="pile">
+      <div className="carte acc-profil-tete">
+        <span className="acc-avatar" aria-hidden="true">{(c.nom || '?').trim().charAt(0).toUpperCase()}</span>
+        <div><b>{c.nom}</b><p className="petit muet">{c.telephone}</p></div>
+      </div>
+      <div className="acc-rangees">
+        <Rangee icone="utilisateur" titre={tr('Mon profil')} surClic={() => setSection('profil')} />
+        <Rangee icone="pin" titre={tr('Mes adresses')} sous={c.adresses.length ? String(c.adresses.length) : null} surClic={() => setSection('adresses')} />
+        <Rangee icone="coeur" titre={tr('Mes boutiques favorites')} sous={c.favoris.length ? String(c.favoris.length) : null} surClic={() => setSection('favoris')} />
+        <Rangee icone="clients" titre={tr('Devenir vendeur, livreur ou commercial')} sous={c.role?.souhaite ? roleNom(c.role.souhaite) + ' · ' + (c.role.traite ? tr('Traitée') : tr('En cours')) : null} surClic={() => setSection('role')} />
+        <Rangee icone="carnet" titre={tr('À propos')} surClic={() => setSection('apropos')} />
+        <Rangee icone="sortie" titre={tr('Me déconnecter')} danger surClic={() => fermerCompte()} />
+      </div>
+    </div>
+  );
+}
+
+export default function CompteClient({ pays, boutiques = [], surFermer, ouvrirBoutique }) {
   const compte = useCompteClient();
   return (
     <div className="annuaire">
       <div className="ligne" style={{ gap: 8 }}>
         <button type="button" className="btn secondaire petit" onClick={surFermer}>← {tr('Retour aux boutiques')}</button>
-        <h2 style={{ margin: 0 }}>{tr('Mon compte')}</h2>
+        <h2 style={{ margin: 0 }}>{tr('Compte')}</h2>
       </div>
-      {compte ? <Connecte compte={compte} boutiques={boutiques} ouvrirBoutique={ouvrirBoutique} ouvrirSuivi={ouvrirSuivi} /> : <Formulaire pays={pays} />}
-      <APropos />
+      {compte ? <Connecte compte={compte} boutiques={boutiques} ouvrirBoutique={ouvrirBoutique} /> : <><Formulaire pays={pays} /><APropos /></>}
     </div>
   );
 }
