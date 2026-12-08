@@ -8,16 +8,16 @@ import { produitPourMode } from './gros.js';
 import { choixDepuisCommande } from './boutique.js';
 import { arrondir } from '../utils/format.js';
 
-// Les commandes livrées avant cette date ne sont pas reprises : le commerçant a pu les encaisser à la main (évite de compter deux fois)
-export const DEBUT_ENREGISTREMENT_AUTO = '2026-12-09T00:00:00.000Z';
+// Les commandes livrées depuis plus de 90 jours ne sont plus reprises (ancien historique). Une commande déjà encaissée à la caisse porte un lien (commandeEnLigne) : elle n'est jamais comptée deux fois.
+export const FENETRE_ENREGISTREMENT_JOURS = 90;
 
 export const PAIEMENT_EN_LIGNE = 'Paiement en ligne';
 export const PAIEMENT_A_LA_LIVRAISON = 'À la livraison';
 
 /** Les commandes livrées qui ne sont pas encore dans les ventes (ni encaissées à la caisse, ni déjà répertoriées). */
-export function commandesARepertorier(d, commandes) {
+export function commandesARepertorier(d, commandes, maintenant = Date.now()) {
   return (commandes || []).filter((c) => c.statut === 'livree'
-    && String(c.modifieLe || '') >= DEBUT_ENREGISTREMENT_AUTO
+    && Date.parse(c.modifieLe || '') >= maintenant - FENETRE_ENREGISTREMENT_JOURS * 86400000
     && !(d.ventes || []).some((v) => v.id === 'vo_' + c.id || v.commandeEnLigne?.id === c.id));
 }
 

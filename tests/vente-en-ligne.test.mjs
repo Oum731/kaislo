@@ -35,13 +35,14 @@ test('une commande livrée devient une vente : articles seulement (sans la livra
   assert.equal(promo.remise, 1000);
 });
 
-test('à répertorier : livrées seulement, une seule fois, pas celles déjà encaissées à la caisse, pas avant la date de mise en service', () => {
+test('à répertorier : livrées seulement, une seule fois, pas celles déjà encaissées à la caisse, pas l’ancien historique', () => {
   const base = d();
-  assert.equal(commandesARepertorier(base, [commande()]).length, 1);
-  assert.equal(commandesARepertorier(base, [commande({ statut: 'prete' }), commande({ statut: 'annulee' })]).length, 0);
-  assert.equal(commandesARepertorier(base, [commande({ modifieLe: '2026-11-01T10:00:00.000Z' })]).length, 0, 'ancienne : le commerçant a pu l’encaisser à la main');
-  assert.equal(commandesARepertorier({ ...base, ventes: [{ id: 'vo_cmd1' }] }, [commande()]).length, 0, 'déjà répertoriée');
-  assert.equal(commandesARepertorier({ ...base, ventes: [{ id: 'v9', commandeEnLigne: { id: 'cmd1' } }] }, [commande()]).length, 0, 'encaissée à la caisse');
+  assert.equal(commandesARepertorier(base, [commande()], maintenant.getTime()).length, 1);
+  assert.equal(commandesARepertorier(base, [commande({ statut: 'prete' }), commande({ statut: 'annulee' })], maintenant.getTime()).length, 0);
+  assert.equal(commandesARepertorier(base, [commande({ modifieLe: '2026-08-01T10:00:00.000Z' })], maintenant.getTime()).length, 0, 'plus de 90 jours : ancien historique');
+  assert.equal(commandesARepertorier(base, [commande({ modifieLe: '2026-12-08T10:00:00.000Z' })], maintenant.getTime()).length, 1, 'livrée il y a 12 jours : reprise');
+  assert.equal(commandesARepertorier({ ...base, ventes: [{ id: 'vo_cmd1' }] }, [commande()], maintenant.getTime()).length, 0, 'déjà répertoriée');
+  assert.equal(commandesARepertorier({ ...base, ventes: [{ id: 'v9', commandeEnLigne: { id: 'cmd1' } }] }, [commande()], maintenant.getTime()).length, 0, 'encaissée à la caisse');
 });
 
 test('les ventes en ligne entrent dans les chiffres du tableau de bord', () => {

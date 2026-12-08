@@ -17,6 +17,7 @@ import { preparerVideo } from '@/lib/stories';
 import { NoterKaislo } from '@/components/AvisKaislo';
 import { formatDate, formatHeure, formatPrix } from '@/lib/utils/format';
 import { lienWhatsApp } from '@/lib/donnees/whatsapp';
+import { Etapes, actionSuivante, PreveniClient } from '../EtapesCommande';
 import { choixDepuisCommande, STATUTS_COMMANDE, articlesAPublier, messageAnnuaire, venteDeCommande } from '@/lib/donnees/boutique';
 import { chemin } from '@/config';
 import { livraisonActive, paiementEnLigneActif } from '@/lib/livraison';
@@ -589,9 +590,20 @@ export function FeuilleCommandesEnLigne() {
                 )}
                 {c.paiement?.mode === 'en_ligne' && !demo && <BlocPaiement commande={c} jeton={s.jetonServeur()} surChange={(x) => setListe((l) => l.map((y) => (y.id === x.id ? x : y)))} surErreur={setErreur} />}
                 {l2 && !demo && <BlocLivraison commande={c} jeton={s.jetonServeur()} pays={s.d.commerce.pays} surChange={(x) => setListe((l) => l.map((y) => (y.id === x.id ? x : y)))} surErreur={setErreur} />}
-                <div className="puces enveloppe">
-                  {STATUTS_COMMANDE.filter(([id]) => id !== 'en_route' || (l2 && !demo && c.mode === 'livraison')).map(([id]) => <button key={id} className={'puce' + (c.statut === id ? ' actif' : '')} onClick={() => c.statut !== id && changer(c, id)}>{libelleStatut(id)}</button>)}
-                </div>
+                <Etapes c={c} avecEnRoute={l2 && !demo} />
+                {actionSuivante(c, l2 && !demo) && (
+                  <div className="etape-suivante">
+                    <button className="btn grand bloc" onClick={() => changer(c, actionSuivante(c, l2 && !demo).statut)}>{actionSuivante(c, l2 && !demo).titre}</button>
+                    <span className="tres-petit muet">{actionSuivante(c, l2 && !demo).aide}</span>
+                  </div>
+                )}
+                <PreveniClient c={c} boutique={nom} pays={pays} />
+                <details>
+                  <summary className="petit muet">{tr('Changer l’étape à la main')}</summary>
+                  <div className="puces enveloppe" style={{ marginTop: 8 }}>
+                    {STATUTS_COMMANDE.filter(([id]) => id !== 'en_route' || (l2 && !demo && c.mode === 'livraison')).map(([id]) => <button key={id} className={'puce' + (c.statut === id ? ' actif' : '')} onClick={() => c.statut !== id && changer(c, id)}>{libelleStatut(id)}</button>)}
+                  </div>
+                </details>
               </>
             )}
           </div>

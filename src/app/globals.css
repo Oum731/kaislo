@@ -2118,3 +2118,18 @@ button.tb-tr { cursor: pointer; }
 
 /* Invitation discrète à noter Kaislo */
 .invite-avis { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-radius: 14px; background: var(--vert-tres-clair); border: 1px solid var(--vert-clair); margin: 0 0 12px; }
+
+/* Étapes d'une commande en ligne (côté commerçant) */
+.etapes-cmd { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; align-items: flex-start; }
+.etapes-cmd li { flex: 1; display: grid; justify-items: center; gap: 4px; text-align: center; font-size: 11px; color: var(--encre-3); position: relative; }
+.etapes-cmd li i { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 12px; background: var(--surface-2, #eee); border: 2px solid var(--bordure-forte); z-index: 1; }
+.etapes-cmd li:not(:last-child)::after { content: ''; position: absolute; top: 12px; left: 50%; width: 100%; height: 2px; background: var(--bordure-forte); }
+.etapes-cmd li.fait i { background: var(--vert); border-color: var(--vert); color: #fff; }
+.etapes-cmd li.fait::after { background: var(--vert); }
+.etapes-cmd li.en-cours i { border-color: var(--safran); background: var(--safran-clair); color: var(--safran-fonce); }
+.etapes-cmd li.en-cours, .etapes-cmd li.fait { color: var(--encre); font-weight: 600; }
+.etape-suivante { display: grid; gap: 4px; }
+.etape-suivante .btn { white-space: normal; }
+.prevenir-client { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 10px; border-radius: 12px; background: var(--safran-clair); color: var(--safran-fonce); }
+.tb-articles { margin: 0; padding-left: 18px; font-size: 13px; display: grid; gap: 2px; }
+.tb-cmd { display: grid; gap: 8px; }
