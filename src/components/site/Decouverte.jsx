@@ -19,6 +19,7 @@ import { tr, tt, localeIntl } from '@/lib/i18n';
 import Boutique from '@/components/site/Boutique';
 import CompteClient from '@/components/site/CompteClient';
 import { useCompteClient, actualiserCompte, lireCompte as lireCompteLocal } from '@/lib/compte-client';
+import { useTexteRecherche, useOuvertureCompte } from '@/lib/accueil-etat';
 import { slugSeo, adresseDecouvrir, lireAdresseDecouvrir } from '@/lib/donnees/seo';
 import SuiviCommande from '@/components/site/SuiviCommande';
 import { livraisonActive } from '@/lib/livraison';
@@ -95,7 +96,7 @@ export default function Decouverte() {
   const [message, setMessage] = useState('');
   const [donnees, setDonnees] = useState(null);
   const [erreur, setErreur] = useState('');
-  const [texte, setTexte] = useState('');
+  const [texte, setTexte] = useTexteRecherche(); // la barre de recherche est dans l'en-tête de la page (HautAccueil)
   const [rayon, setRayon] = useState('');
   const [ouverte, setOuverte] = useState('');
   const [origine, setOrigine] = useState('accueil'); // 'direct' : le client est venu par le lien direct d'un commerçant (kaislo.com/?b=nom)
@@ -104,6 +105,7 @@ export default function Decouverte() {
   const [compteOuvert, setCompteOuvert] = useState(false);
   const [comptes, setComptes] = useState(false); // comptes clients disponibles (même interrupteur que la commande dans Kaislo)
   const compte = useCompteClient();
+  useOuvertureCompte(() => setCompteOuvert(true)); // icône de profil de l'en-tête
   useEffect(() => { livraisonActive().then((a) => { setComptes(!!a); if (a && lireCompteLocal()) actualiserCompte().catch(() => {}); }); }, []);
   // Ouvre une boutique depuis l'accueil (client venu par Kaislo) ; le lien direct d'un commerçant est traité à part
   const ouvrirBoutique = (slug) => { setOrigine('accueil'); setCompteOuvert(false); setOuverte(slug); };
@@ -215,22 +217,7 @@ export default function Decouverte() {
   const favorites = compte ? boutiques.filter((b) => compte.client.favoris.includes(b.slug)) : [];
   const versBoutiques = () => document.getElementById('acc-boutiques')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const ouvrirCommandes = () => (commandes.length === 1 ? setSuivie(commandes[0].cle) : setCompteOuvert(true));
-  const barreHaut = (
-    <>
-    <div className="acc-haut">
-      <label className="acc-recherche">
-        <Icone nom="recherche" />
-        <input type="search" value={texte} onChange={(e) => setTexte(e.target.value)} placeholder={tr('Produit, boutique, ville…')} aria-label={tr('Chercher un produit, une boutique, une ville…')} />
-      </label>
-      {comptes && (
-        <button type="button" className="acc-compte" onClick={() => setCompteOuvert(true)} aria-label={tr('Mon compte')}>
-          {compte ? <span>{initiale(compte.client.nom)}</span> : <Icone nom="utilisateur" />}
-        </button>
-      )}
-    </div>
-    {message && <p className="acc-statut" role="status">{message}</p>}
-    </>
-  );
+  const barreHaut = message ? <p className="acc-statut" role="status">{message}</p> : null;
   const navBas = comptes && (
     <nav className="acc-nav" aria-label={tr('Navigation')}>
       <button type="button" className="actif" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}><Icone nom="maison" /><span>{tr('Accueil')}</span></button>

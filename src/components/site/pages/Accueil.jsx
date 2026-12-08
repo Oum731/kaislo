@@ -23,7 +23,7 @@ export default function Accueil({ lang }) {
   choisirLangue(lang);
   return (
     <div className="site">
-      <EnTeteDecouverte lang={lang} />
+      <EnTeteDecouverte lang={lang} accueil />
       <main>
         <section className="section decouverte-section">
           <div className="site-largeur">

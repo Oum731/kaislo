@@ -65,6 +65,13 @@ export async function enregistrerProfil(modif) {
   return r.client;
 }
 
+/** Demande un rôle (vendeur, livreur, commercial) à l'équipe Kaislo ; role = '' annule la demande. */
+export async function demanderRole(role) {
+  const r = await appel('POST', '/role', { role });
+  ecrireCompte({ jeton: lireCompte().jeton, client: r.client });
+  return r.client;
+}
+
 export const commandesDuCompte = () => appel('GET', '/commandes').then((r) => r.commandes);
 export const rattacherCommandes = (cles) => appel('POST', '/rattacher', { cles });
 

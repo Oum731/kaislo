@@ -1748,6 +1748,7 @@ html.natif .ecran-chargement > .carte .btn { min-height: 52px; font-size: 16px; 
 .acc-commande-icone { color: var(--vert); }
 .acc-puces { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .acc-villes { justify-content: flex-start; margin-top: 4px; }
+.acc-puce.actif { background: var(--vert); color: #fff; border-color: var(--vert); }
 .acc-puce { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--bordure); color: var(--encre-2); font-size: 13px; font-weight: 600; text-decoration: none; }
 .acc-rien { text-align: center; color: var(--encre-3); margin: 8px 0; }
 .acc-vide { display: grid; justify-items: center; gap: 14px; text-align: center; padding: 30px 0; }
@@ -1771,3 +1772,13 @@ body:has(.acc-nav) .proposer-apk, body:has(.acc-nav) .proposer-install { bottom:
 .acc-apropos { max-width: 720px; margin: 18px auto 0; }
 .acc-apropos > summary { cursor: pointer; font-size: 13px; color: var(--encre-3); list-style: none; text-align: center; }
 .acc-apropos > summary::-webkit-details-marker { display: none; }
+
+/* En-tête de l'accueil client : logo, barre de recherche, profil ; la langue reste à droite sur ordinateur, dans le pied de page sur téléphone */
+.site-entete .acc-haut { flex: 1 1 auto; min-width: 0; }
+.site-entete .acc-recherche { height: 44px; box-shadow: none; }
+.site-entete .acc-compte { width: 44px; height: 44px; }
+.site-entete .site-largeur:has(.acc-haut) { gap: 16px; }
+@media (max-width: 639px) { .site-entete .acc-langue { display: none; } .site-entete .site-largeur:has(.acc-haut) { gap: 10px; } .site-entete .logo { font-size: 0; gap: 0; } }
+@media (min-width: 640px) { .acc-langue-pied { display: none; } }
+.acc-langue-pied .liens-langue { color: rgba(255, 255, 255, 0.85); }
+.acc-langue-pied .lien-langue { color: #fff; }

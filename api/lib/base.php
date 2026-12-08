@@ -8,7 +8,7 @@
 // ET écrire l'ALTER TABLE correspondant dans migrer() (bases déjà installées).
 // ------------------------------------------------------------
 
-const VERSION_BASE = 50;
+const VERSION_BASE = 51;
 
 // Types « neutres », traduits pour MySQL ou SQLite
 //   ID : identifiant texte · TEXTE : texte court · LONG : texte long (JSON) · ENTIER · MONTANT · DATE (texte ISO)
@@ -345,7 +345,8 @@ const STRUCTURE = [
     ],
     // Comptes clients (numéro + code à 6 chiffres) : adresses et boutiques favorites en JSON, historique par commandes_en_ligne.client_id
     'clients' => [
-        'colonnes' => ['id' => 'ID', 'telephone' => 'VARCHAR(40)', 'cle_telephone' => 'VARCHAR(40)', 'pays' => 'VARCHAR(4)', 'nom' => 'TEXTE', 'code_hash' => 'TEXTE', 'adresses' => 'LONG', 'favoris' => 'LONG', 'cree_le' => 'DATE', 'derniere_le' => 'DATE'],
+        'colonnes' => ['id' => 'ID', 'telephone' => 'VARCHAR(40)', 'cle_telephone' => 'VARCHAR(40)', 'pays' => 'VARCHAR(4)', 'nom' => 'TEXTE', 'code_hash' => 'TEXTE', 'adresses' => 'LONG', 'favoris' => 'LONG', 'cree_le' => 'DATE', 'derniere_le' => 'DATE',
+            'role_souhaite' => 'VARCHAR(12)', 'role_demande_le' => 'DATE', 'role_traite_le' => 'DATE'], // rôle demandé par le client (vendeur, livreur, commercial) : l'équipe le traite
         'cle' => ['id'], 'uniques' => [['cle_telephone']], 'index' => [],
     ],
     'jetons_client' => [
@@ -493,6 +494,13 @@ function migrer(PDO $pdo, string $driver): void
     // Bases en version 1 à 17 : confirmation « outil de gestion » pour la restauration
     if ($version >= 1 && $version < 18) {
         $essayer('ALTER TABLE commerces ADD COLUMN avis_restauration_le VARCHAR(30) NULL');
+    }
+
+    // Bases en version 1 à 50 : rôle demandé par un client (vendeur, livreur, commercial)
+    if ($version >= 1 && $version < 51) {
+        $essayer('ALTER TABLE clients ADD COLUMN role_souhaite VARCHAR(12) NULL');
+        $essayer('ALTER TABLE clients ADD COLUMN role_demande_le VARCHAR(30) NULL');
+        $essayer('ALTER TABLE clients ADD COLUMN role_traite_le VARCHAR(30) NULL');
     }
 
     // Bases en version 1 à 49 : nombre de propositions au réseau Kaislo
