@@ -34,18 +34,24 @@ function offresPubliques(string $commerceId): array
     return $liste;
 }
 
-function routeCouponsLire(): never
+/** Le gérant, ou un vendeur autorisé à faire des remises (même droit que pour les remises en caisse), gère les codes promo. */
+function utilisateurCodesPromo(): array
 {
     $u = utilisateurConnecte();
-    if ($u['role'] !== 'gerant') throw new ErreurApi('Réservé au gérant', 403);
+    if ($u['role'] !== 'gerant' && !($u['role'] === 'vendeur' && !empty($u['peut_faire_remises']))) throw new ErreurApi('Réservé au gérant et aux vendeurs autorisés à faire des remises', 403);
+    return $u;
+}
+
+function routeCouponsLire(): never
+{
+    $u = utilisateurCodesPromo();
     $l = requete('SELECT * FROM coupons WHERE commerce_id = ? ORDER BY cree_le DESC', [$u['commerce_id']])->fetchAll();
     repondre(['ok' => true, 'coupons' => array_map('couponVersApi', $l)]);
 }
 
 function routeCouponsEcrire(): never
 {
-    $u = utilisateurConnecte();
-    if ($u['role'] !== 'gerant') throw new ErreurApi('Réservé au gérant', 403);
+    $u = utilisateurCodesPromo();
     $e = entree();
     $id = (string) ($e['id'] ?? '');
     if ($id !== '') {
@@ -64,6 +70,11 @@ function routeCouponsEcrire(): never
     if ($type === 'pourcentage' && $valeur > 100) throw new ErreurApi('Un pourcentage ne peut pas dépasser 100');
     $minimum = max(0.0, (float) ($e['minimum'] ?? ($ancien['minimum'] ?? 0)));
     $expire = (string) ($e['expire'] ?? ($ancien['expire_le'] ?? ''));
+    // Durée définie : « dureeJours » = valable aujourd'hui et les jours suivants (1 = jusqu'à ce soir), à la place d'une date
+    if (isset($e['dureeJours']) && is_numeric($e['dureeJours']) && (int) $e['dureeJours'] >= 1) {
+        $jours = min(365, (int) $e['dureeJours']);
+        $expire = gmdate('Y-m-d', time() + ($jours - 1) * 86400);
+    }
     if ($expire !== '' && !preg_match('/^\d{4}-\d\d-\d\d$/', $expire)) throw new ErreurApi('Date de fin invalide');
     $max = array_key_exists('max', $e) ? ($e['max'] === null || $e['max'] === '' ? null : max(1, (int) $e['max'])) : ($ancien ? $ancien['max_utilisations'] : null);
     $actif = array_key_exists('actif', $e) ? (!empty($e['actif']) ? 1 : 0) : ($ancien ? (int) $ancien['actif'] : 1);

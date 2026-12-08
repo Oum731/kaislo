@@ -11,7 +11,7 @@
 //   - commande remboursée (paiement en ligne) : aucune commission
 // Le commercial qui a apporté un restaurant à la commission touche une part (20 % par défaut) de ce que Kaislo gagne sur ses commandes :
 // voir synchroniserCommissionsRestaurants() dans commerciaux.php.
-// Réglages du .env : ModeleRestaurant=commission (les NOUVEAUX restaurants prennent la commission ; absent = abonnement), CommissionKaislo, CommissionDirecte, CommissionPlafond.
+// Réglages du .env : ModeleRestaurant=commission (les NOUVEAUX restaurants prennent la commission, après 15 jours sans commission ; absent = abonnement), CommissionKaislo, CommissionDirecte, CommissionPlafond.
 // L'équipe peut changer le modèle d'un commerce à la main (espace Kaislo). La commission est réglée par le commerçant à Kaislo, une fois par mois :
 // relevé dans l'application, suivi et « réglé » dans l'espace Kaislo. Kaislo ne touche pas l'argent des clients.
 //
@@ -58,10 +58,12 @@ function modeleNouveauCommerce(string $type): string
 function fixerCommissionCommande(array $c): void
 {
     if (!empty($c['commission_plateforme_le'])) return;
-    $commerce = requete('SELECT modele_tarif FROM commerces WHERE id = ?', [$c['commerce_id']])->fetch();
+    $commerce = requete('SELECT modele_tarif, cree_le FROM commerces WHERE id = ?', [$c['commerce_id']])->fetch();
     if (!$commerce || modeleTarif($commerce) !== 'commission') return;
     $origine = in_array($c['origine'] ?? '', ORIGINES_COMMANDE, true) ? $c['origine'] : 'accueil';
     $taux = tauxCommission($origine);
+    // Les 15 premiers jours qui suivent l'inscription (la période d'essai), le restaurant ne paie aucune commission
+    if (!empty($commerce['cree_le']) && strtotime((string) ($c['cree_le'] ?? maintenant())) < strtotime((string) $commerce['cree_le']) + DUREE_ESSAI_JOURS * 86400) $taux = 0.0;
     $base = max(0.0, (float) $c['total'] - (float) ($c['frais'] ?? 0)); // les frais de livraison ne portent pas de commission
     requete('UPDATE commandes_en_ligne SET commission_plateforme = ?, commission_taux = ?, commission_plateforme_le = ? WHERE id = ? AND commission_plateforme_le IS NULL',
         [arrondirMontant($base * $taux / 100, $c['devise']), $taux, maintenant(), $c['id']]);
