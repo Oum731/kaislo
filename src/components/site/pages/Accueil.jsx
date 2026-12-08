@@ -29,7 +29,9 @@ export default function Accueil({ lang }) {
           <div className="site-largeur">
             <h1 className="sr-only">{tr('Kaislo : boutiques et produits près de chez vous')}</h1>
             <Decouverte />
-            <div className="decouverte-texte" style={{ maxWidth: 720, margin: '28px auto 0' }}>
+            <details className="acc-apropos">
+              <summary>{tr('À propos de Kaislo')}</summary>
+            <div className="decouverte-texte" style={{ maxWidth: 720, margin: '14px auto 0' }}>
               <h2>{tr('Comment trouver les boutiques et produits près de chez vous')}</h2>
               <p>{tr('Kaislo classe les boutiques de votre quartier de la plus proche à la plus lointaine. Autorisez votre position, ou choisissez votre ville, et vous voyez tout de suite ce qui se vend autour de vous : épiceries, boulangeries, restaurants, boutiques de vêtements, de téléphones, de cosmétiques et bien d’autres.')}</p>
               <p>{tr('Chaque boutique est tenue par un commerçant indépendant. Vous consultez ses produits et ses prix, puis vous commandez directement auprès d’elle, en retrait en boutique ou en livraison quand elle la propose. Le commerçant confirme sa disponibilité et vous suivez l’état de votre commande.')}</p>
@@ -45,6 +47,7 @@ export default function Accueil({ lang }) {
               <h2>{tr('Questions fréquentes')}</h2>
               <p>{tr("Kaislo est-il gratuit pour les clients ? Oui, consulter les boutiques et passer commande ne coûte rien de plus que le prix des articles et, le cas échéant, la livraison. Qui est responsable de ma commande ? La boutique prépare et vend les articles : Kaislo met en relation et n’encaisse aucun paiement à la place du commerçant. Que faire si un article manque ? Contactez la boutique depuis le suivi de commande pour convenir d’un remplacement ou d’un remboursement.")}</p>
             </div>
+            </details>
             <p className="tres-petit muet annuaire-avertissement">{tr('Les boutiques sont tenues par des commerçants indépendants. Kaislo est un outil qui relie les boutiques et leurs clients : il n’est pas le vendeur et n’encaisse aucun paiement. Confirmez le prix et la disponibilité avec la boutique.')}</p>
           </div>
         </section>

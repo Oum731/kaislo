@@ -9,10 +9,10 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { appelApi } from '@/lib/api';
 import { Icone } from '@/components/ui';
+const ICONE_RAYON = { restauration: 'cuisine', alimentation: 'caisse', mode: 'utilisateur', telephonie: 'telephone', maison: 'reglages', papeterie: 'carnet', autres: 'etoile' };
 import { chemin } from '@/config';
 import { formatPrix } from '@/lib/utils/format';
 import { PAYS } from '@/lib/donnees/modeles';
-import { NoteMoyenne } from '@/components/site/NoteMoyenne';
 import { trouverPays, choisirPays, lirePaysChoisi, paysDePosition } from '@/lib/pays-visiteur';
 import { CATEGORIES_ANNUAIRE, categorieAnnuaire } from '@/lib/donnees/boutique';
 import { tr, tt, localeIntl } from '@/lib/i18n';
@@ -50,25 +50,23 @@ function Vignette({ b, e }) {
 function CarteBoutique({ b, ouvrir }) {
   const lieu = [b.quartier, b.ville].filter(Boolean).join(', ');
   return (
-    <button type="button" className="annuaire-carte decouverte-carte" onClick={() => ouvrir(b.slug)}>
-      <div className="annuaire-entete">
-        {logo(b) ? <img className="annuaire-logo" src={logo(b)} alt="" width="44" height="44" loading="lazy" /> : <span className="annuaire-logo annuaire-initiale" aria-hidden="true">{initiale(b.nom)}</span>}
-        <div className="annuaire-identite">
+    <button type="button" className="acc-boutique" onClick={() => ouvrir(b.slug)} aria-label={b.nom}>
+      <div className="acc-boutique-tete">
+        {logo(b) ? <img className="acc-logo" src={logo(b)} alt="" width="48" height="48" loading="lazy" /> : <span className="acc-logo acc-initiale" aria-hidden="true">{initiale(b.nom)}</span>}
+        <div className="acc-boutique-nom">
           <b>{b.nom}</b>
-          <span className="petit muet">{[distance(b.distanceKm), lieu].filter(Boolean).join(' · ')}</span>
-          {b.note && <NoteMoyenne note={b.note} />}
+          <span className="tres-petit muet">{[distance(b.distanceKm), lieu].filter(Boolean).join(' · ')}</span>
         </div>
+        {b.note && <span className="acc-note"><Icone nom="etoile" taille="sm" /> {Number(b.note.moyenne ?? b.note).toLocaleString(localeIntl(), { maximumFractionDigits: 1 })}</span>}
       </div>
-      <div className="annuaire-exemples">
-        {b.exemples.map((e, i) => (
-          <div key={i} className="annuaire-exemple">
+      <div className="acc-boutique-photos">
+        {b.exemples.slice(0, 4).map((e, i) => (
+          <div key={i} className="acc-mini">
             <Vignette b={b} e={e} />
-            <span className="tres-petit annuaire-nom">{e.nom}</span>
             <b className="tres-petit">{formatPrix(e.promo ?? e.prix, b.devise)}</b>
           </div>
         ))}
       </div>
-      <span className="guide-lire">{tr('{0} article(s)', [b.nbArticles])} · {tr('Voir la boutique →')}</span>
     </button>
   );
 }
@@ -79,8 +77,8 @@ function LieuVisiteur({ pays, disponibles, changer, ouvertDebut = false }) {
   const actuel = PAYS.find((p) => p.id === pays);
   const connu = actuel && actuel.id !== 'XX';
   return (
-    <p className="decouverte-lieu petit muet">
-      {connu ? <><Icone nom="pin" taille="sm" style={{ verticalAlign: '-3px' }} /> {tt(actuel.nom)}{' · '}</> : <>{tr('Pays non détecté')}{' · '}</>}
+    <p className="acc-lieu">
+      {connu ? <><Icone nom="pin" taille="sm" /> {tt(actuel.nom)}{' · '}</> : <>{tr('Pays non détecté')}{' · '}</>}
       {ouvert ? (
         <select className="decouverte-lieu-liste" autoFocus value={connu ? pays : ''} aria-label={tr('Changer de pays')} onChange={(e) => { if (e.target.value) { changer(e.target.value); setOuvert(false); } }} onBlur={() => connu && setOuvert(false)}>
           <option value="">—</option>
@@ -191,9 +189,8 @@ export default function Decouverte() {
     for (const b of boutiques) { const s = slugSeo(b.ville); if (s && !villes.has(s)) villes.set(s, b.ville); }
     if (!villes.size || !pays || pays === 'XX') return null;
     return (
-      <nav className="annuaire-villes petit" aria-label={tr('Boutiques par ville')}>
-        <b>{tr('Boutiques par ville')} : </b>
-        {[...villes].map(([s, nom], i) => <span key={s}>{i ? ' · ' : ''}<a href={adresseDecouvrir(pays, s)}>{nom}</a></span>)}
+      <nav className="acc-puces acc-villes" aria-label={tr('Boutiques par ville')}>
+        {[...villes].map(([s, nom]) => <a key={s} className="acc-puce" href={adresseDecouvrir(pays, s)}>{nom}</a>)}
       </nav>
     );
   })();
@@ -215,94 +212,155 @@ export default function Decouverte() {
     );
   }
 
-  const boutonCompte = comptes && (
-    <p className="decouverte-compte">
-      <button type="button" className="btn secondaire petit" onClick={() => setCompteOuvert(true)}>{compte ? <><Icone nom="utilisateur" taille="sm" /> {compte.client.nom.split(' ')[0]}</> : tr('Mon compte')}</button>
-    </p>
-  );
   const favorites = compte ? boutiques.filter((b) => compte.client.favoris.includes(b.slug)) : [];
-  const mesFavoris = favorites.length > 0 && (
-    <section className="annuaire-rayon">
-      <h2>{tr('Mes boutiques favorites')}</h2>
-      <div className="annuaire-grille">{favorites.slice(0, 4).map((b) => <CarteBoutique key={b.slug} b={b} ouvrir={ouvrirBoutique} />)}</div>
-    </section>
-  );
-  const mesCommandes = commandes.length > 0 && (
-    <section className="annuaire-rayon">
-      <h2>{tr('Mes commandes')}</h2>
-      {commandes.slice(0, 3).map((c) => (
-        <button key={c.cle} type="button" className="annuaire-carte decouverte-carte" onClick={() => setSuivie(c.cle)}>
-          <b>{tr('Commande n° {0}', [c.numero])} · {c.boutique}</b>
-          <span className="guide-lire">{tr('Suivre ma commande')} →</span>
+  const versBoutiques = () => document.getElementById('acc-boutiques')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const ouvrirCommandes = () => (commandes.length === 1 ? setSuivie(commandes[0].cle) : setCompteOuvert(true));
+  const barreHaut = (
+    <>
+    <div className="acc-haut">
+      <label className="acc-recherche">
+        <Icone nom="recherche" />
+        <input type="search" value={texte} onChange={(e) => setTexte(e.target.value)} placeholder={tr('Produit, boutique, ville…')} aria-label={tr('Chercher un produit, une boutique, une ville…')} />
+      </label>
+      {comptes && (
+        <button type="button" className="acc-compte" onClick={() => setCompteOuvert(true)} aria-label={tr('Mon compte')}>
+          {compte ? <span>{initiale(compte.client.nom)}</span> : <Icone nom="utilisateur" />}
         </button>
-      ))}
-    </section>
+      )}
+    </div>
+    {message && <p className="acc-statut" role="status">{message}</p>}
+    </>
+  );
+  const navBas = comptes && (
+    <nav className="acc-nav" aria-label={tr('Navigation')}>
+      <button type="button" className="actif" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}><Icone nom="maison" /><span>{tr('Accueil')}</span></button>
+      <button type="button" onClick={versBoutiques}><Icone nom="produits" /><span>{tr('Boutiques')}</span></button>
+      <button type="button" onClick={ouvrirCommandes}><Icone nom="ventes" />{commandes.length > 0 && <i className="acc-pastille">{commandes.length}</i>}<span>{tr('Commandes')}</span></button>
+      <button type="button" onClick={() => setCompteOuvert(true)}><Icone nom="utilisateur" /><span>{tr('Compte')}</span></button>
+    </nav>
   );
 
-  if (erreur) return <>{barre}{boutonCompte}{mesCommandes}<p className="alerte">{erreur}</p></>;
-  if (!pays || !donnees) return <>{barre}{boutonCompte}<p className="muet">{tr('Chargement des boutiques…')}</p></>;
-  if (!boutiques.length) {
-    const autres = disponibles.map((id) => PAYS.find((p) => p.id === id)).filter(Boolean);
+  if (erreur) return <div className="acc">{barreHaut}<p className="alerte">{erreur}</p>{navBas}</div>;
+  if (!pays || !donnees) {
     return (
-      <div className="annuaire">
-        {barre}
-        {boutonCompte}
-        {mesCommandes}
-        <LieuVisiteur pays={pays} disponibles={disponibles} changer={changerPays} ouvertDebut={!paysActuel || paysActuel.id === 'XX'} />
-        <div className="annuaire-vide">
-          <h2>{paysActuel && paysActuel.id !== 'XX' ? tr('Pas encore de boutique ici ({0})', [tt(paysActuel.nom)]) : tr('Pas encore de boutique près de vous')}</h2>
-          <p className="muet">{tr('Les commerçants qui utilisent Kaislo ouvrent leur boutique : elles apparaîtront ici dès qu’elles seront prêtes.')}</p>
-          {autres.length > 0 && <p className="petit muet">{tr('Boutiques disponibles :')} {autres.map((p, i) => <span key={p.id}>{i ? ', ' : ''}<button type="button" className="lien" onClick={() => changerPays(p.id)}>{tt(p.nom)}</button></span>)}</p>}
-          <p><Link prefetch={false} className="btn" href="/app/?inscription=1">{tr('Vous êtes commerçant ? Ouvrez votre boutique')}</Link></p>
-        </div>
+      <div className="acc" aria-busy="true">
+        {barreHaut}
+        <div className="acc-squelette acc-banniere" />
+        <div className="acc-squelette-ligne">{[0, 1, 2, 3, 4].map((i) => <span key={i} className="acc-squelette acc-rond" />)}</div>
+        <div className="acc-squelette-ligne">{[0, 1, 2].map((i) => <span key={i} className="acc-squelette acc-carte-sq" />)}</div>
+        {navBas}
       </div>
     );
   }
+  if (!boutiques.length) {
+    const autres = disponibles.map((id) => PAYS.find((p) => p.id === id)).filter(Boolean);
+    return (
+      <div className="acc">
+        {barreHaut}
+        <LieuVisiteur pays={pays} disponibles={disponibles} changer={changerPays} ouvertDebut={!paysActuel || paysActuel.id === 'XX'} />
+        <div className="acc-vide">
+          <span className="acc-vide-icone"><Icone nom="produits" /></span>
+          <h2>{paysActuel && paysActuel.id !== 'XX' ? tr('Pas encore de boutique ici ({0})', [tt(paysActuel.nom)]) : tr('Pas encore de boutique près de vous')}</h2>
+          {autres.length > 0 && <div className="acc-puces">{autres.map((p) => <button key={p.id} type="button" className="acc-puce" onClick={() => changerPays(p.id)}>{tt(p.nom)}</button>)}</div>}
+          <Link prefetch={false} className="btn" href="/app/?inscription=1">{tr('Vous êtes commerçant ? Ouvrez votre boutique')}</Link>
+        </div>
+        {navBas}
+      </div>
+    );
+  }
+
+  // Bannière : un produit en promotion s'il y en a, sinon la boutique la plus proche
+  const promo = filtrees.flatMap((b) => b.exemples.filter((e) => e.promo != null && e.promo < e.prix).map((e) => ({ b, e }))).sort((x, y) => (y.e.prix - y.e.promo) / y.e.prix - (x.e.prix - x.e.promo) / x.e.prix)[0];
+  const vedette = promo || (filtrees[0] ? { b: filtrees[0], e: filtrees[0].exemples[0] } : null);
+  const pourcent = promo ? Math.round((1 - promo.e.promo / promo.e.prix) * 100) : 0;
   return (
-    <div className="annuaire">
-      {barre}
-      {boutonCompte}
-      {mesCommandes}
-      {mesFavoris}
+    <div className="acc">
+      {barreHaut}
+      <LieuVisiteur pays={pays} disponibles={disponibles} changer={changerPays} />
       {cible && (
-        <p className="petit muet" role="status">
-          {cible.produit ? tr('Résultats pour « {0} »', [boutiques.flatMap((b) => b.exemples).find((e) => slugSeo(e.nom) === cible.produit)?.nom || cible.produit.replace(/-/g, ' ')]) : cible.ville ? tr('Boutiques à {0}', [boutiques.find((b) => slugSeo(b.ville) === cible.ville)?.ville || cible.ville.replace(/-/g, ' ')]) : ''}
-          {' · '}<button type="button" className="lien" onClick={() => { setCible(null); window.history.replaceState(null, '', '/'); }}>{tr('Voir toutes les boutiques')}</button>
+        <p className="acc-cible" role="status">
+          {cible.produit ? boutiques.flatMap((b) => b.exemples).find((e) => slugSeo(e.nom) === cible.produit)?.nom || cible.produit.replace(/-/g, ' ') : cible.ville ? boutiques.find((b) => slugSeo(b.ville) === cible.ville)?.ville || cible.ville.replace(/-/g, ' ') : ''}
+          <button type="button" className="acc-puce" onClick={() => { setCible(null); window.history.replaceState(null, '', '/'); }}>{tr('Tout voir')} <Icone nom="fermer" taille="sm" /></button>
         </p>
       )}
-      <LieuVisiteur pays={pays} disponibles={disponibles} changer={changerPays} />
-      <div className="annuaire-filtres">
-        <input type="search" className="saisie" value={texte} onChange={(e) => setTexte(e.target.value)} placeholder={tr('Chercher un produit, une boutique, une ville…')} aria-label={tr('Chercher un produit, une boutique, une ville…')} />
-      </div>
+
+      {vedette && !texte && (
+        <button type="button" className="acc-banniere acc-banniere-bouton" onClick={() => ouvrirBoutique(vedette.b.slug)}>
+          <div className="acc-banniere-texte">
+            {promo ? <span className="acc-banniere-badge">-{pourcent} %</span> : null}
+            <b>{promo ? vedette.e.nom : vedette.b.nom}</b>
+            <span className="acc-banniere-prix">{promo ? <>{formatPrix(vedette.e.promo, vedette.b.devise)} <s>{formatPrix(vedette.e.prix, vedette.b.devise)}</s></> : [distance(vedette.b.distanceKm)].filter(Boolean).join('')}</span>
+            <span className="acc-banniere-go">{tr('Commander')} <Icone nom="droite" taille="sm" /></span>
+          </div>
+          <div className="acc-banniere-photo">
+            {vedette.e && photo(vedette.b, vedette.e) ? <img src={photo(vedette.b, vedette.e)} alt="" /> : <span aria-hidden="true">{vedette.e?.emoji || initiale(vedette.b.nom)}</span>}
+          </div>
+        </button>
+      )}
+
       {rayonsPresents.length > 1 && (
-        <div className="vitrine-categories">
-          <button className={'puce' + (!rayon ? ' actif' : '')} onClick={() => setRayon('')}>{tr('Tout')}</button>
-          {rayonsPresents.map((c) => <button key={c.id} className={'puce' + (rayon === c.id ? ' actif' : '')} onClick={() => setRayon(c.id)}>{tt(c.nom)}</button>)}
+        <div className="acc-rayons" role="tablist" aria-label={tr('Catégories')}>
+          <button type="button" className={'acc-rayon' + (!rayon ? ' actif' : '')} onClick={() => setRayon('')}><span className="acc-rayon-rond"><Icone nom="produits" /></span><span>{tr('Tout')}</span></button>
+          {rayonsPresents.map((c) => (
+            <button key={c.id} type="button" className={'acc-rayon' + (rayon === c.id ? ' actif' : '')} onClick={() => setRayon(rayon === c.id ? '' : c.id)}>
+              <span className="acc-rayon-rond"><Icone nom={ICONE_RAYON[c.id] || 'produits'} /></span><span>{tt(c.nom).split(/,| et /)[0]}</span>
+            </button>
+          ))}
         </div>
       )}
-      {!filtrees.length && <p className="muet">{tr('Rien ne correspond à votre recherche.')}</p>}
-      {villesAvecBoutiques}
-      {produits.length > 0 && (
-        <section className="annuaire-rayon">
-          <h2>{position ? tr('Produits près de vous') : tr('Produits en vedette')}</h2>
-          <div className="decouverte-produits">
-            {produits.map(({ b, e }, i) => (
-              <button key={b.slug + i} type="button" className="decouverte-produit" onClick={() => ouvrirBoutique(b.slug)}>
-                <Vignette b={b} e={e} />
-                <b className="petit">{e.nom}</b>
-                <span className="petit">{formatPrix(e.promo ?? e.prix, b.devise)}</span>
-                <span className="tres-petit muet">{b.nom}{b.distanceKm !== null && b.distanceKm !== undefined ? ' · ' + distance(b.distanceKm) : ''}</span>
+
+      {!filtrees.length && <p className="acc-rien">{tr('Rien ne correspond à votre recherche.')}</p>}
+
+      {commandes.length > 0 && (
+        <section className="acc-section">
+          <h2>{tr('Mes commandes')}</h2>
+          <div className="acc-defile">
+            {commandes.slice(0, 5).map((c) => (
+              <button key={c.cle} type="button" className="acc-commande" onClick={() => setSuivie(c.cle)}>
+                <span className="acc-commande-icone"><Icone nom="ventes" /></span>
+                <b>n° {c.numero}</b><span className="tres-petit muet">{c.boutique}</span>
               </button>
             ))}
           </div>
         </section>
       )}
-      {filtrees.length > 0 && (
-        <section className="annuaire-rayon">
-          <h2>{position ? tr('Boutiques près de vous') : tr('Boutiques')} <span className="petit muet">({filtrees.length})</span></h2>
-                    <div className="annuaire-grille">{filtrees.map((b) => <CarteBoutique key={b.slug} b={b} ouvrir={ouvrirBoutique} />)}</div>
+
+      {favorites.length > 0 && (
+        <section className="acc-section">
+          <h2>{tr('Mes boutiques favorites')}</h2>
+          <div className="acc-liste">{favorites.slice(0, 4).map((b) => <CarteBoutique key={b.slug} b={b} ouvrir={ouvrirBoutique} />)}</div>
         </section>
       )}
+
+      {produits.length > 0 && (
+        <section className="acc-section">
+          <h2>{position ? tr('Produits près de vous') : tr('Produits en vedette')}</h2>
+          <div className="acc-defile">
+            {produits.map(({ b, e }, i) => (
+              <button key={b.slug + i} type="button" className="acc-produit" onClick={() => ouvrirBoutique(b.slug)} aria-label={e.nom + ' · ' + b.nom}>
+                <Vignette b={b} e={e} />
+                {e.promo != null && e.promo < e.prix && <span className="acc-produit-promo">-{Math.round((1 - e.promo / e.prix) * 100)} %</span>}
+                <b className="acc-produit-nom">{e.nom}</b>
+                <span className="tres-petit muet acc-produit-boutique">{b.nom}</span>
+                <span className="acc-produit-bas">
+                  <b>{formatPrix(e.promo ?? e.prix, b.devise)}</b>
+                  <span className="acc-plus" aria-hidden="true"><Icone nom="plus" /></span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {filtrees.length > 0 && (
+        <section className="acc-section" id="acc-boutiques">
+          <h2>{position ? tr('Boutiques près de vous') : tr('Boutiques')}</h2>
+          <div className="acc-liste">{filtrees.map((b) => <CarteBoutique key={b.slug} b={b} ouvrir={ouvrirBoutique} />)}</div>
+        </section>
+      )}
+
+      {villesAvecBoutiques}
+      {navBas}
     </div>
   );
 }
