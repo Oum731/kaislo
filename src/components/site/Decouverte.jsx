@@ -105,6 +105,7 @@ export default function Decouverte() {
   const [origine, setOrigine] = useState('accueil'); // 'direct' : le client est venu par le lien direct d'un commerçant (kaislo.com/?b=nom)
   const [commandes, setCommandes] = useState([]); // commandes passées depuis cet appareil (commande dans Kaislo, quand le chantier est activé)
   const [suivie, setSuivie] = useState('');
+  const [ecran, setEcran] = useState('accueil'); // 'accueil' | 'boutiques' | 'promos' : chaque onglet du menu est un écran
   const [panierDepart, setPanierDepart] = useState(false); // la boutique s'ouvre avec son panier (icône du panier de l'en-tête)
   const filtres = useFiltres();
   const [compteOuvert, setCompteOuvert] = useState(false);
@@ -216,14 +217,14 @@ export default function Decouverte() {
     const reste = () => { toutFermer(); setOuverte(''); setTimeout(action, 60); };
     if (ouverte && window.history.state?.boutique) { window.history.back(); setTimeout(reste, 80); } else reste();
   };
-  const defiler = (id) => () => allerAccueil(() => (id ? document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) : window.scrollTo({ top: 0, behavior: 'smooth' })));
-  const actifNav = compteOuvert ? 'compte' : suivie ? 'commandes' : ouverte ? 'boutiques' : filtres.promo ? 'promos' : 'accueil';
+  const versEcran = (nom) => () => allerAccueil(() => { setEcran(nom); window.scrollTo({ top: 0 }); });
+  const actifNav = compteOuvert ? 'compte' : suivie ? 'commandes' : ouverte ? 'boutiques' : ecran;
   const nav = (
     <NavClient actif={actifNav} comptes={comptes} nbCommandes={commandes.length}
-      surAccueil={() => { fixerFiltres({ promo: false }); defiler(null)(); }}
-      surBoutiques={() => { fixerFiltres({ promo: false }); defiler('acc-boutiques')(); }}
+      surAccueil={versEcran('accueil')}
+      surBoutiques={versEcran('boutiques')}
       surCommandes={() => (commandes.length === 1 ? (toutFermer(), setOuverte(''), setSuivie(commandes[0].cle)) : (setOuverte(''), setSuivie(''), setCompteOuvert(true)))}
-      surPromos={() => { fixerFiltres({ promo: true }); defiler('acc-boutiques')(); }}
+      surPromos={versEcran('promos')}
       surCompte={() => { setOuverte(''); setSuivie(''); setCompteOuvert(true); }} />
   );
 
@@ -295,6 +296,63 @@ export default function Decouverte() {
     if (!compte) return setCompteOuvert(true);
     try { await basculerFavori(b.slug); } catch { /* hors ligne : le cœur ne change pas */ }
   };
+  const carteProduit = ({ b, e }, i) => {
+    const fav = !!compte?.client.favoris.includes(b.slug);
+    const bg = badges(b, e)[0];
+    return (
+      <div key={b.slug + e.nom + i} className="acc-produit">
+        <button type="button" className="acc-produit-ouvrir" onClick={() => ouvrirBoutique(b.slug)} aria-label={e.nom + ' · ' + b.nom}>
+          <Vignette b={b} e={e} />
+          <b className="acc-produit-nom">{e.nom}</b>
+          <span className="tres-petit muet acc-produit-boutique">{b.nom}</span>
+          {b.note ? <span className="acc-produit-note"><NoteMoyenne note={b.note} /></span> : <span className="acc-produit-note" />}
+          <span className="acc-produit-bas">
+            <b>{formatPrix(e.promo ?? e.prix, b.devise)}</b>
+            <span className="acc-plus" aria-hidden="true"><Icone nom="plus" /></span>
+          </span>
+        </button>
+        {bg && <span className={'acc-badge ' + bg.c}>{bg.t}</span>}
+        {comptes && <button type="button" className={'acc-coeur' + (fav ? ' actif' : '')} onClick={(ev) => coeur(ev, b)} aria-pressed={fav} aria-label={fav ? tr('Retirer des favoris') : tr('Ajouter aux favoris')}><Icone nom="coeur" /></button>}
+      </div>
+    );
+  };
+  const rangeeRayons = rayonsPresents.length > 1 && (
+    <div className="acc-rayons" role="tablist" aria-label={tr('Catégories')}>
+      <button type="button" className={'acc-rayon' + (!rayon ? ' actif' : '')} onClick={() => setRayon('')}><span className="acc-rayon-rond"><Icone nom="produits" /></span><span>{tr('Tout')}</span></button>
+      {rayonsPresents.map((c) => (
+        <button key={c.id} type="button" className={'acc-rayon' + (rayon === c.id ? ' actif' : '')} onClick={() => setRayon(rayon === c.id ? '' : c.id)}>
+          <span className="acc-rayon-rond">{photoRayon(c.id) ? <img src={photoRayon(c.id)} alt="" loading="lazy" /> : <Icone nom={ICONE_RAYON[c.id] || 'produits'} />}</span><span>{tt(c.nom).split(/,| et /)[0]}</span>
+        </button>
+      ))}
+    </div>
+  );
+
+  // ----- Écran « Boutiques » (onglet du menu) -----
+  if (ecran === 'boutiques') {
+    return (
+      <div className="acc">
+        {barreHaut}
+        <h1 className="acc-titre-ecran">{tr('Boutiques')} <span className="muet">({filtrees.length})</span></h1>
+        {rangeeRayons}
+        {!filtrees.length && <p className="acc-rien">{tr('Rien ne correspond à votre recherche.')}</p>}
+        <div className="acc-liste">{filtrees.map((b) => <CarteBoutique key={b.slug} b={b} ouvrir={ouvrirBoutique} />)}</div>
+        {villesAvecBoutiques}
+      </div>
+    );
+  }
+  // ----- Écran « Promos » (onglet du menu) : tous les articles en promotion, les plus fortes d'abord -----
+  if (ecran === 'promos') {
+    return (
+      <div className="acc">
+        {barreHaut}
+        <h1 className="acc-titre-ecran">{tr('Promos')} <span className="muet">({promos.length})</span></h1>
+        {rangeeRayons}
+        {!promos.length && <p className="acc-rien">{tr('Aucune promotion pour le moment.')}</p>}
+        <div className="acc-grille-produits">{promos.map(carteProduit)}</div>
+      </div>
+    );
+  }
+
   return (
     <div className="acc">
       {barreHaut}
@@ -308,16 +366,7 @@ export default function Decouverte() {
 
       {diapos.length > 0 && !texte && <CarrouselAccueil diapos={diapos} surOuvrir={ouvrirBoutique} />}
 
-      {rayonsPresents.length > 1 && (
-        <div className="acc-rayons" role="tablist" aria-label={tr('Catégories')}>
-          <button type="button" className={'acc-rayon' + (!rayon ? ' actif' : '')} onClick={() => setRayon('')}><span className="acc-rayon-rond"><Icone nom="produits" /></span><span>{tr('Tout')}</span></button>
-          {rayonsPresents.map((c) => (
-            <button key={c.id} type="button" className={'acc-rayon' + (rayon === c.id ? ' actif' : '')} onClick={() => setRayon(rayon === c.id ? '' : c.id)}>
-              <span className="acc-rayon-rond">{photoRayon(c.id) ? <img src={photoRayon(c.id)} alt="" loading="lazy" /> : <Icone nom={ICONE_RAYON[c.id] || 'produits'} />}</span><span>{tt(c.nom).split(/,| et /)[0]}</span>
-            </button>
-          ))}
-        </div>
-      )}
+      {rangeeRayons}
 
       {!filtrees.length && <p className="acc-rien">{tr('Rien ne correspond à votre recherche.')}</p>}
 
@@ -346,32 +395,13 @@ export default function Decouverte() {
         <section className="acc-section">
           <h2>{position ? tr('Produits près de vous') : tr('Produits en vedette')}</h2>
           <div className="acc-defile">
-            {produits.map(({ b, e }, i) => {
-              const fav = !!compte?.client.favoris.includes(b.slug);
-              const bg = badges(b, e)[0];
-              return (
-                <div key={b.slug + i} className="acc-produit">
-                  <button type="button" className="acc-produit-ouvrir" onClick={() => ouvrirBoutique(b.slug)} aria-label={e.nom + ' · ' + b.nom}>
-                    <Vignette b={b} e={e} />
-                    <b className="acc-produit-nom">{e.nom}</b>
-                    <span className="tres-petit muet acc-produit-boutique">{b.nom}</span>
-                    {b.note ? <span className="acc-produit-note"><NoteMoyenne note={b.note} /></span> : <span className="acc-produit-note" />}
-                    <span className="acc-produit-bas">
-                      <b>{formatPrix(e.promo ?? e.prix, b.devise)}</b>
-                      <span className="acc-plus" aria-hidden="true"><Icone nom="plus" /></span>
-                    </span>
-                  </button>
-                  {bg && <span className={'acc-badge ' + bg.c}>{bg.t}</span>}
-                  {comptes && <button type="button" className={'acc-coeur' + (fav ? ' actif' : '')} onClick={(ev) => coeur(ev, b)} aria-pressed={fav} aria-label={fav ? tr('Retirer des favoris') : tr('Ajouter aux favoris')}><Icone nom="coeur" /></button>}
-                </div>
-              );
-            })}
+            {produits.map(carteProduit)}
           </div>
         </section>
       )}
 
       {plusFortePromo > 0 && (
-        <button type="button" className="acc-promo-bandeau" onClick={() => { fixerFiltres({ promo: true }); setTimeout(() => document.getElementById('acc-boutiques')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120); }}>
+        <button type="button" className="acc-promo-bandeau" onClick={() => { setEcran('promos'); window.scrollTo({ top: 0 }); }}>
           <div className="acc-promo-texte"><b>{tr('Promos')}</b><span className="acc-banniere-go">{tr('Voir')} <Icone nom="droite" taille="sm" /></span></div>
           <span className="acc-promo-rond">−{plusFortePromo}<small>%</small></span>
         </button>
@@ -380,7 +410,8 @@ export default function Decouverte() {
       {filtrees.length > 0 && (
         <section className="acc-section" id="acc-boutiques">
           <h2>{position ? tr('Boutiques près de vous') : tr('Boutiques')}</h2>
-          <div className="acc-liste">{filtrees.map((b) => <CarteBoutique key={b.slug} b={b} ouvrir={ouvrirBoutique} />)}</div>
+          <div className="acc-liste">{filtrees.slice(0, 6).map((b) => <CarteBoutique key={b.slug} b={b} ouvrir={ouvrirBoutique} />)}</div>
+          {filtrees.length > 6 && <button type="button" className="btn secondaire bloc" onClick={() => { setEcran('boutiques'); window.scrollTo({ top: 0 }); }}>{tr('Voir toutes les boutiques')} ({filtrees.length})</button>}
         </section>
       )}
 
