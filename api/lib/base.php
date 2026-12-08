@@ -8,7 +8,7 @@
 // ET écrire l'ALTER TABLE correspondant dans migrer() (bases déjà installées).
 // ------------------------------------------------------------
 
-const VERSION_BASE = 52;
+const VERSION_BASE = 53;
 
 // Types « neutres », traduits pour MySQL ou SQLite
 //   ID : identifiant texte · TEXTE : texte court · LONG : texte long (JSON) · ENTIER · MONTANT · DATE (texte ISO)
@@ -303,6 +303,7 @@ const STRUCTURE = [
             'reseau_prix' => 'MONTANT', 'reseau_delai' => 'ENTIER', // passage automatique au réseau de livreurs Kaislo : prix de la course proposé et délai (minutes) sans livreur du restaurant
             'paiement_en_ligne' => 'ENTIER', 'reversement' => 'TEXTE', // lot L4 : la boutique accepte le paiement en ligne, et où le prestataire lui reverse l'argent
             'frais_livraison' => 'MONTANT', 'minimum_commande' => 'MONTANT', 'livraison_off' => 'ENTIER', 'retrait_off' => 'ENTIER', // commande dans Kaislo (lot L1)
+            'menu_jour' => 'LONG', // menu du jour (JSON : jour, titre, prix, plats), affiché seulement le jour indiqué
             'lat' => 'DOUBLE', 'lng' => 'DOUBLE', // position de la boutique (sert seulement à classer par distance ; jamais montrée telle quelle)
             'description' => 'LONG', 'livraison' => 'LONG', 'cree_le' => 'DATE', 'modifie_le' => 'DATE',
         ],
@@ -365,7 +366,8 @@ const STRUCTURE = [
     ],
     // Codes promo des boutiques : pourcentage ou montant, minimum de commande, date de fin, nombre d'utilisations
     'coupons' => [
-        'colonnes' => ['id' => 'ID', 'commerce_id' => 'ID', 'code' => 'VARCHAR(20)', 'type' => 'VARCHAR(12)', 'valeur' => 'MONTANT', 'minimum' => 'MONTANT', 'expire_le' => 'VARCHAR(10)', 'max_utilisations' => 'ENTIER', 'utilisations' => 'ENTIER', 'actif' => 'ENTIER', 'cree_le' => 'DATE'],
+        'colonnes' => ['id' => 'ID', 'commerce_id' => 'ID', 'code' => 'VARCHAR(20)', 'type' => 'VARCHAR(12)', 'valeur' => 'MONTANT', 'minimum' => 'MONTANT', 'expire_le' => 'VARCHAR(10)', 'max_utilisations' => 'ENTIER', 'utilisations' => 'ENTIER', 'actif' => 'ENTIER', 'cree_le' => 'DATE',
+            'publique' => 'ENTIER', 'titre' => 'VARCHAR(60)', 'mode_cible' => 'VARCHAR(10)'], // offre affichée sur la boutique, son titre, et le mode de commande visé (tous | livraison | retrait)
         'cle' => ['id'], 'uniques' => [['commerce_id', 'code']], 'index' => [],
     ],
     // Notes des clients après la livraison : une par commande (boutique, et livreur s'il y en a un)
@@ -531,6 +533,14 @@ function migrer(PDO $pdo, string $driver): void
         $essayer('ALTER TABLE livreurs ADD COLUMN en_service INTEGER NULL');
         $essayer('ALTER TABLE livreurs ADD COLUMN vu_le VARCHAR(30) NULL');
         $essayer('ALTER TABLE boutiques ADD COLUMN dispatch VARCHAR(8) NULL');
+    }
+
+    // Bases en version 1 à 52 : menu du jour et offres affichées sur la boutique
+    if ($version >= 1 && $version < 53) {
+        $essayer('ALTER TABLE boutiques ADD COLUMN menu_jour TEXT NULL');
+        $essayer('ALTER TABLE coupons ADD COLUMN publique INTEGER NULL');
+        $essayer('ALTER TABLE coupons ADD COLUMN titre VARCHAR(60) NULL');
+        $essayer('ALTER TABLE coupons ADD COLUMN mode_cible VARCHAR(10) NULL');
     }
 
     // Bases en version 1 à 44 : type et pays saisis librement (les tables du catalogue sont créées plus bas)

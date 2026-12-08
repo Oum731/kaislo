@@ -59,3 +59,21 @@ test('l’équipe voit les demandes en attente, les traite et peut les rouvrir ;
   assert.equal((await api('POST', '/admin/demandes-role', { id: koffi.id, action: 'rouvrir' }, admin)).ok, true);
   assert.equal((await api('POST', '/admin/demandes-role', { id: 'inconnu', action: 'traite' }, admin)).statut, 404);
 });
+
+test('l’équipe peut annuler une demande de rôle, et voit la liste complète des utilisateurs', async () => {
+  const l = (await api('GET', '/admin/demandes-role', null, admin)).demandes;
+  const sans = l.find((d) => d.nom === 'Sans Rôle');
+  assert.equal((await api('POST', '/admin/demandes-role', { id: sans.id, action: 'annuler' }, admin)).ok, true);
+  assert.equal((await api('GET', '/admin/demandes-role', null, admin)).demandes.some((d) => d.nom === 'Sans Rôle'), false, 'la demande annulée disparaît');
+  // Liste des utilisateurs : réservée à l'équipe, filtrable
+  assert.equal((await api('GET', '/admin/utilisateurs')).statut, 401);
+  assert.equal((await api('GET', '/admin/utilisateurs', null, a)).statut, 401);
+  const tous = await api('GET', '/admin/utilisateurs', null, admin);
+  assert.equal(tous.ok, true);
+  assert.equal(tous.utilisateurs.some((u) => u.type === 'client' && u.nom === 'Sans Rôle'), true);
+  assert.equal(tous.utilisateurs.find((u) => u.nom === 'Koffi Livreur').demandeRole, true);
+  const seulsClients = await api('GET', '/admin/utilisateurs?type=client&q=koffi', null, admin);
+  assert.deepEqual(seulsClients.utilisateurs.map((u) => u.nom), ['Koffi Livreur']);
+  assert.equal((await api('GET', '/admin/utilisateurs?type=inconnu', null, admin)).statut, 400);
+  assert.equal((await api('POST', '/admin/utilisateurs', { type: 'client', id: 'x', actif: false }, admin)).statut, 400, 'un client ne se désactive pas ici');
+});

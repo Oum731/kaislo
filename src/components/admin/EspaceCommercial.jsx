@@ -219,13 +219,13 @@ function Tableau({ infos, sortir, actualiser }) {
 
         {(() => { // ce que Kaislo doit au commercial : à recevoir maintenant + en attente de validation (par devise)
           const dus = {};
-          const v = (t) => (totalDevises(t) === '—' ? '0' : totalDevises(t));
+          const v = (t) => totalDevises(t);
           for (const t of [c.totaux.a_payer, c.totaux.attente]) for (const [dev, m] of Object.entries(t || {})) dus[dev] = (dus[dev] || 0) + m;
           return (
             <div className="carte pile" style={{ marginTop: 14 }}>
               <div className="ligne espace" style={{ flexWrap: 'wrap', gap: 8 }}>
                 <h3>Kaislo vous doit</h3>
-                <b className="vert-texte" style={{ fontSize: '1.3rem' }}>{Object.keys(dus).length ? totalDevises(dus) : '0'}</b>
+                <b className="vert-texte" style={{ fontSize: '1.3rem' }}>{Object.keys(dus).length ? totalDevises(dus) : '0,00'}</b>
               </div>
               <p className="petit">dont <b>{v(c.totaux.a_payer)}</b> payable au prochain versement, et <b>{v(c.totaux.attente)}</b> en attente (validation du client, ou règlement du mois par le restaurant). Déjà reçu : {v(c.totaux.payee)}.</p>
               {Object.keys(c.totaux.encours || {}).length > 0 && (
@@ -266,7 +266,7 @@ function Tableau({ infos, sortir, actualiser }) {
               {primes.map((p) => (
                 <div key={p.clients} className="pile" style={{ gap: 4 }}>
                   <div className="ligne espace petit">
-                    <span>{p.clients} clients validés{totalDevises(p.montant) !== '—' ? ' · ' + totalDevises(p.montant) : ''}</span>
+                    <span>{p.clients} clients validés{totalDevises(p.montant) !== '0,00' ? ' · ' + totalDevises(p.montant) : ''}</span>
                     {p.payeeLe ? <span className="badge gris">reçue</span> : p.atteint ? <span className="badge">atteint</span> : <span className="badge safran">{c.clientsValides}/{p.clients}</span>}
                   </div>
                   <div className="jauge"><div style={{ width: Math.min(100, (c.clientsValides / p.clients) * 100) + '%' }} /></div>

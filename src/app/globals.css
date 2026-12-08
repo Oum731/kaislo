@@ -1126,7 +1126,7 @@ body:has(.menu-site-voile) .chat-bouton { display: none; }
 .vitrine-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 .vitrine-article { background: var(--surface); border: 1px solid var(--bordure); border-radius: 8px; padding: 10px; display: grid; gap: 6px; align-content: start; min-width: 0; }
 .vitrine-article b { overflow-wrap: anywhere; }
-.vitrine-photo { aspect-ratio: 1; border-radius: 6px; background: var(--vert-tres-clair); display: grid; place-items: center; overflow: hidden; font-size: 44px; }
+.vitrine-photo { aspect-ratio: 1; border-radius: 50%; background: var(--vert-tres-clair); display: grid; place-items: center; overflow: hidden; font-size: 44px; }
 .vitrine-photo img { width: 100%; height: 100%; object-fit: cover; }
 .vitrine-prix { font-weight: 700; color: var(--vert); }
 .vitrine-pied { display: flex; gap: 6px; align-items: center; justify-content: center; margin: 28px 0 8px; }
@@ -1792,7 +1792,7 @@ body:has(.acc-nav) .proposer-apk, body:has(.acc-nav) .proposer-install { bottom:
 .acc-rayon-rond img { width: 100%; height: 100%; object-fit: cover; }
 .acc-produit { position: relative; flex: 0 0 160px; background: var(--surface); border: 1px solid var(--bordure); border-radius: 18px; box-shadow: 0 3px 12px rgba(20, 33, 28, 0.07); scroll-snap-align: start; }
 .acc-produit-ouvrir { width: 100%; display: grid; gap: 4px; text-align: left; background: none; border: 0; padding: 8px 8px 10px; align-content: start; }
-.acc-produit-ouvrir .annuaire-vignette { width: 100%; aspect-ratio: 1; border-radius: 12px; }
+.acc-produit-ouvrir .annuaire-vignette { width: 100%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; }
 .acc-produit-note { min-height: 16px; font-size: 12px; }
 .acc-produit .note-moyenne { color: var(--safran-fonce); font-weight: 700; }
 .acc-badge { position: absolute; top: 14px; left: 14px; font-weight: 800; font-size: 12px; border-radius: 999px; padding: 2px 9px; background: var(--vert); color: #fff; }
@@ -1938,7 +1938,7 @@ body:has(.acc-nav) .sv-page { padding-bottom: calc(110px + env(safe-area-inset-b
 .tb-rayon.actif { color: var(--encre); }
 .tb-cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
 .tb-article { display: grid; gap: 4px; text-align: left; padding: 10px; border-radius: 14px; background: var(--surface); border: 1px solid var(--bordure); color: var(--encre); cursor: pointer; min-width: 0; }
-.tb-photo { aspect-ratio: 1 / 1; border-radius: 12px; overflow: hidden; display: grid; place-items: center; background: var(--surface-2); font-size: 38px; }
+.tb-photo { aspect-ratio: 1 / 1; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--surface-2); font-size: 38px; }
 .tb-photo img { width: 100%; height: 100%; object-fit: cover; }
 .tb-prix { color: var(--vert); font-weight: 700; }
 .tb-article .tres-petit { color: var(--encre-3); }
@@ -2029,3 +2029,17 @@ button.tb-tr { cursor: pointer; }
 .admin-espace input:not([type=checkbox]):not([type=radio]), .admin-espace select, .admin-espace textarea { border-radius: 12px; }
 .admin-espace .menu { border-radius: 0 20px 20px 0; }
 @media (min-width: 900px) { .admin-espace .principal { padding-bottom: 32px; } }
+
+/* Menu du jour et offres sur l'accueil client */
+.acc-menujour, .acc-offre { flex: 0 0 220px; display: grid; gap: 6px; text-align: left; padding: 14px; border-radius: 18px; background: var(--surface); border: 1px solid var(--bordure); box-shadow: 0 3px 12px rgba(20, 33, 28, 0.07); scroll-snap-align: start; align-content: start; color: var(--encre); }
+.acc-menujour-tete { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.acc-menujour-titre { color: var(--vert); }
+.acc-menujour .tres-petit, .acc-offre .tres-petit { color: var(--encre-3); }
+.acc-offre { background: linear-gradient(145deg, #fdf1d3, #fff); border-color: #f1d58b; }
+.acc-offre > b { font-size: 20px; color: var(--safran-fonce); }
+.acc-offre-code { justify-self: start; font-weight: 800; font-size: 12px; letter-spacing: .06em; padding: 3px 10px; border-radius: 999px; border: 1px dashed var(--safran-fonce); color: var(--safran-fonce); }
+.vitrine-menujour { margin-top: 12px; padding: 12px 14px; border-radius: 16px; background: var(--vert-tres-clair); border: 1px solid var(--vert-clair); }
+.vitrine-menujour ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 2px; }
+.vitrine-offres { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.vitrine-offre { display: grid; gap: 2px; text-align: left; padding: 10px 14px; border-radius: 14px; background: linear-gradient(145deg, #fdf1d3, #fff); border: 1px dashed var(--safran-fonce); color: var(--encre); cursor: pointer; }
+.vitrine-offre b { color: var(--safran-fonce); }

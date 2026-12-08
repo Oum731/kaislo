@@ -18,7 +18,7 @@ const LIBELLES = { attente: 'En attente', a_payer: 'À payer', payee: 'Payée', 
 const CLASSES = { attente: 'safran', a_payer: '', payee: 'gris', annulee: 'rouge' };
 
 // Montants groupés par devise : { FCFA: 21000, MAD: 150 } -> « 21 000 FCFA · 150 DH »
-export const totalDevises = (t) => Object.entries(t || {}).filter(([, m]) => m).map(([dev, m]) => formatPrix(m, dev)).join(' · ') || '—';
+export const totalDevises = (t) => Object.entries(t || {}).filter(([, m]) => m).map(([dev, m]) => formatPrix(m, dev)).join(' · ') || '0,00';
 
 export default function VueCommerciaux({ ctx, EnTeteAdmin }) {
   const [donnees, setDonnees] = useState(null);
@@ -207,7 +207,7 @@ function FicheCommercial({ id, ctx, fermer, modifier }) {
             <h3>Primes par palier</h3>
             {primes.map((p) => (
               <div key={p.clients} className="ligne espace petit">
-                <span>{p.clients} clients validés · {totalDevises(p.montant) === '—' ? 'montant à définir' : totalDevises(p.montant)}</span>
+                <span>{p.clients} clients validés · {totalDevises(p.montant) === '0,00' ? 'montant à définir' : totalDevises(p.montant)}</span>
                 {p.payeeLe ? <span className="badge gris">versée le {formatDate(p.payeeLe)}</span>
                   : p.atteint ? <button className="btn petit" onClick={() => setPrime({ palier: p.clients, montant: Object.values(p.montant)[0] || null, devise: Object.keys(p.montant)[0] || 'FCFA' })}>Verser</button>
                   : <span className="badge safran">{c.clientsValides}/{p.clients}</span>}

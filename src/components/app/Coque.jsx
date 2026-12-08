@@ -21,6 +21,7 @@ import Produits from './ecrans/Produits';
 import Stock from './ecrans/Stock';
 import Aide, { Messagerie } from './ecrans/Aide';
 import Discussions from './ecrans/Discussions';
+import CommandesLigne from './ecrans/CommandesLigne';
 import BulleChat from '@/components/BulleChat';
 import { estServeur } from '@/lib/donnees/synchro';
 import Reglages, { BlocImprimante } from './ecrans/Reglages';
@@ -37,6 +38,8 @@ export function liensMenu(s) {
   const liens = [];
   if (gerant) liens.push(['accueil', tr('Accueil'), 'accueil']);
   liens.push(['caisse', tr('Vendre'), 'caisse']);
+  // Commandes passées sur la boutique en ligne : le gérant et les vendeurs les traitent (pastille : nouvelles commandes)
+  if (estServeur(s.d) && !s.estDemoActuel()) liens.push(['commandes', tr('Commandes en ligne'), 'ventes', s.commandesLigneNouvelles || null]);
   if (s.aTables()) liens.push(['tables', tr('Tables'), 'tables', (s.d.commandes || []).filter((c) => c.lignes.length).length || null]);
   if (s.aTables() || TYPES_RESTAURATION.includes(s.d.commerce.type)) liens.push(['cuisine', tr('Cuisine'), 'cuisine', (s.d.ticketsCuisine || []).filter((t) => t.statut !== 'servi').length || null]);
   liens.push(['ventes', gerant ? tr('Ventes') : tr('Mes ventes'), 'ventes']);
@@ -53,7 +56,7 @@ export function liensMenu(s) {
   return liens;
 }
 
-const ECRANS = { accueil: Accueil, caisse: Caisse, tables: Tables, cuisine: Cuisine, ventes: Ventes, clients: Clients, produits: Produits, stock: Stock, reglages: Reglages, imprimante: EcranImprimante, aide: Aide, discussions: Discussions };
+const ECRANS = { accueil: Accueil, caisse: Caisse, tables: Tables, cuisine: Cuisine, ventes: Ventes, clients: Clients, produits: Produits, stock: Stock, reglages: Reglages, imprimante: EcranImprimante, aide: Aide, discussions: Discussions, commandes: CommandesLigne };
 
 export default function Coque() {
   const s = useKaislo();
@@ -63,8 +66,8 @@ export default function Coque() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Nouvelle commande en ligne pendant que l'application est ouverte : bip, vibration et message à l'écran (le gérant n'a pas à guetter la liste)
   const nouvellesVues = useRef(null);
-  useEnDirect(() => {
-    if (!s.estGerant() || !estServeur(s.d) || s.estDemoActuel()) return;
+  const veiller = () => {
+    if (!estServeur(s.d) || s.estDemoActuel()) return;
     appelApi('GET', '/commandes-en-ligne', null, s.jetonServeur()).then((r) => {
       const n = r.nouvelles || 0;
       if (nouvellesVues.current !== null && n > nouvellesVues.current) {
@@ -72,8 +75,11 @@ export default function Coque() {
         s.message(tr('Nouvelle commande en ligne ({0} à traiter)', [n]), 'info');
       }
       nouvellesVues.current = n;
+      if (s.commandesLigneNouvelles !== n) useKaislo.setState({ commandesLigneNouvelles: n });
     }).catch(() => {});
-  }, 15000);
+  };
+  useEffect(() => { veiller(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEnDirect(veiller, 15000);
   // Son et vibration : nouveau billet venu d'un autre appareil, ou plat prêt pour ce serveur (réglable sur l'écran Cuisine)
   const vusCuisine = useRef(new Map());
   const cuisineLue = useRef(false);

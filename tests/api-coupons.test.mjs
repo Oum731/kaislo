@@ -11,10 +11,13 @@ const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'kaislo-cp-'));
 let serveur;
 after(() => { serveur?.kill(); fs.rmSync(dossier, { recursive: true, force: true }); });
 
+let compteur = 0;
 async function demarrer() {
+  serveur?.kill();
+  compteur++;
   const port = await portLibre();
   const env = path.join(dossier, 'env');
-  fs.writeFileSync(env, `DbDriver=sqlite\nDbFichier=${path.join(dossier, 't.sqlite')}\nCleAdmin=cle-de-test-0123456789\nDefi=non\nNotificationsMode=test\nLivraisonActive=oui\nCompteClientObligatoire=non\n`);
+  fs.writeFileSync(env, `DbDriver=sqlite\nDbFichier=${path.join(dossier, 't' + compteur + '.sqlite')}\nCleAdmin=cle-de-test-0123456789\nDefi=non\nNotificationsMode=test\nLivraisonActive=oui\nCompteClientObligatoire=non\n`);
   serveur = spawn('php', ['-S', `127.0.0.1:${port}`, 'api/index.php'], { env: { ...process.env, KAISLO_ENV_FICHIER: env }, stdio: 'ignore' });
   const U = `http://127.0.0.1:${port}/api`;
   for (let i = 0; i < 50; i++) { try { if ((await fetch(U + '/sante')).ok) break; } catch { /* démarrage */ } await new Promise((r) => setTimeout(r, 100)); }
@@ -60,4 +63,32 @@ test('codes promo : création, remise en pourcentage sur les articles seulement,
   assert.equal((await commande(api, { coupon: 'OFF' })).statut, 400);
   assert.equal((await api('POST', '/coupons', { id: off.id, supprimer: true }, jeton)).ok, true);
   assert.equal((await api('GET', '/coupons')).statut, 401);
+});
+
+test('menu du jour et offres affichées : visibles seulement le bon jour, offre réservée à un mode de commande', async () => {
+  const { api, jeton } = await demarrer();
+  const aujourdhui = new Date().toISOString().slice(0, 10);
+  // Menu : un jour et au moins un plat
+  assert.equal((await api('POST', '/boutique', { actif: true, slug: 'epicerie-promo', whatsapp: '0612350001', menuJour: { jour: 'demain', plats: [{ nom: 'Tajine' }] } }, jeton)).statut, 400);
+  assert.equal((await api('POST', '/boutique', { actif: true, slug: 'epicerie-promo', whatsapp: '0612350001', menuJour: { jour: aujourdhui, plats: [{ nom: '   ' }] } }, jeton)).statut, 400);
+  const m = await api('POST', '/boutique', { actif: true, slug: 'epicerie-promo', whatsapp: '0612350001', menuJour: { jour: aujourdhui, titre: 'Menu du jour', prix: 50, plats: [{ nom: 'Tajine poulet' }, { nom: 'Thé', prix: 5 }] } }, jeton);
+  assert.equal(m.ok, true, JSON.stringify(m));
+  assert.equal(m.boutique.menuJour.plats.length, 2);
+  const pub = await api('GET', '/public/boutique?b=epicerie-promo');
+  assert.equal(pub.boutique?.menuJour?.prix ?? pub.menuJour?.prix, 50);
+  // Un menu d'un autre jour n'est pas affiché
+  await api('POST', '/boutique', { actif: true, slug: 'epicerie-promo', whatsapp: '0612350001', menuJour: { jour: '2020-01-01', plats: [{ nom: 'Vieux' }] } }, jeton);
+  const vieux = await api('GET', '/public/boutique?b=epicerie-promo');
+  assert.equal((vieux.boutique ?? vieux).menuJour, null);
+  // Offre affichée, réservée à la livraison, avec condition
+  await api('POST', '/coupons', { code: 'LIVRE20', type: 'pourcentage', valeur: 20, minimum: 100, publique: true, titre: '-20 % en livraison', modeCible: 'livraison' }, jeton);
+  await api('POST', '/coupons', { code: 'CACHE', type: 'montant', valeur: 5 }, jeton);
+  const offres = (await api('GET', '/public/boutique?b=epicerie-promo'));
+  const liste = (offres.boutique ?? offres).offres;
+  assert.deepEqual(liste.map((o) => o.code), ['LIVRE20']);
+  assert.equal(liste[0].modeCible, 'livraison');
+  assert.equal((await api('GET', '/public/coupon?b=epicerie-promo&code=LIVRE20&total=200&mode=retrait')).statut, 400);
+  assert.equal((await api('GET', '/public/coupon?b=epicerie-promo&code=LIVRE20&total=200&mode=livraison')).remise, 40);
+  assert.equal((await commande(api, { coupon: 'LIVRE20', mode: 'retrait' })).statut, 400);
+  assert.equal((await commande(api, { coupon: 'LIVRE20', mode: 'livraison' })).statut, 201);
 });

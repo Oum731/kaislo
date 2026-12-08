@@ -180,6 +180,8 @@ export default function Decouverte() {
   const fermer = () => { setPanierDepart(false); if (window.history.state?.boutique) window.history.back(); else setOuverte(''); };
 
   const boutiques = donnees?.boutiques || [];
+  const menusDuJour = boutiques.filter((b) => b.menuJour?.plats?.length).slice(0, 10);
+  const offres = boutiques.flatMap((b) => (b.offres || []).map((o) => ({ b, o }))).slice(0, 10);
   const normalise = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   const filtrees = useMemo(() => {
     const q = normalise(texte).trim();
@@ -374,20 +376,36 @@ export default function Decouverte() {
 
       {!filtrees.length && <p className="acc-rien">{tr('Rien ne correspond à votre recherche.')}</p>}
 
-      {commandes.length > 0 && (
+      {menusDuJour.length > 0 && (
         <section className="acc-section">
-          <h2>{tr('Mes commandes')}</h2>
+          <h2>{tr('Menu du jour')}</h2>
           <div className="acc-defile">
-            {commandes.slice(0, 5).map((c) => (
-              <button key={c.cle} type="button" className="acc-commande" onClick={() => setSuivie(c.cle)}>
-                <span className="acc-commande-icone"><Icone nom="ventes" /></span>
-                <b>n° {c.numero}</b><span className="tres-petit muet">{c.boutique}</span>
+            {menusDuJour.map((b) => (
+              <button key={b.slug} type="button" className="acc-menujour" onClick={() => ouvrirBoutique(b.slug)}>
+                <span className="acc-menujour-tete">{logo(b) ? <img className="acc-logo" src={logo(b)} alt="" width="40" height="40" loading="lazy" /> : <span className="acc-logo acc-initiale" aria-hidden="true">{initiale(b.nom)}</span>}<b className="tronque">{b.nom}</b></span>
+                <b className="acc-menujour-titre">{b.menuJour.titre || tr('Menu du jour')}{b.menuJour.prix ? ' · ' + formatPrix(b.menuJour.prix, b.devise) : ''}</b>
+                <span className="tres-petit">{b.menuJour.plats.slice(0, 4).map((x) => x.nom).join(' · ')}</span>
               </button>
             ))}
           </div>
         </section>
       )}
 
+      {offres.length > 0 && (
+        <section className="acc-section">
+          <h2>{tr('Offres du moment')}</h2>
+          <div className="acc-defile">
+            {offres.map(({ b, o }) => (
+              <button key={b.slug + o.code} type="button" className="acc-offre" onClick={() => ouvrirBoutique(b.slug)}>
+                <b>{o.titre || (o.type === 'montant' ? '-' + formatPrix(o.valeur, b.devise) : '-' + o.valeur + ' %')}</b>
+                <span className="tres-petit">{b.nom}</span>
+                <span className="tres-petit">{[o.minimum > 0 ? tr('dès {0}', [formatPrix(o.minimum, b.devise)]) : tr('sans minimum'), o.modeCible === 'livraison' ? tr('en livraison') : o.modeCible === 'retrait' ? tr('à emporter') : null].filter(Boolean).join(' · ')}</span>
+                <span className="acc-offre-code">{tr('Code {0}', [o.code])}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
       {favorites.length > 0 && (
         <section className="acc-section">
           <h2>{tr('Mes boutiques favorites')}</h2>
