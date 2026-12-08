@@ -21,6 +21,8 @@ import { appelApi } from '@/lib/api';
 import { signalerPanier } from '@/lib/accueil-etat';
 import { chemin } from '@/config';
 import { formatPrix } from '@/lib/utils/format';
+import { TYPES_RESTAURATION } from '@/lib/donnees/restauration';
+import VisionneuseStories from '@/components/site/VisionneuseStories';
 import { normaliserTelephone } from '@/lib/donnees/telephone';
 import { prixArticleBoutique, nomsOptions, cleLignePanier, totalPanier, nombreArticles, erreurOptions, lienCommandeWhatsApp, photosCommande } from '@/lib/donnees/boutique';
 
@@ -46,6 +48,7 @@ export default function Boutique({ slugFixe = '', origine = 'accueil', panierOuv
   const [boutique, setBoutique] = useState(null);
   const [erreur, setErreur] = useState('');
   const [categorie, setCategorie] = useState('');
+  const [storiesOuvertes, setStoriesOuvertes] = useState(false);
   const [panier, setPanier] = useState([]);
   const [choix, setChoix] = useState(null); // { produit, options: [ids] } : article dont on choisit les options
   const [panierOuvert, setPanierOuvert] = useState(false);
@@ -306,8 +309,11 @@ export default function Boutique({ slugFixe = '', origine = 'accueil', panierOuv
   const logo = !boutique.logo ? null : boutique.logo.startsWith('/') ? chemin(boutique.logo) : demo ? null : chemin('/api/public/boutique-image?b=' + encodeURIComponent(slug) + '&i=' + encodeURIComponent(boutique.logo));
   const image = (p) => (!p.image ? null : p.image.startsWith('/') ? chemin(p.image) : demo ? null : chemin('/api/public/boutique-image?b=' + encodeURIComponent(slug) + '&i=' + encodeURIComponent(p.image)));
 
+  const resto = TYPES_RESTAURATION.includes(boutique.type); // restaurants : page sombre, avec bandeau et rayons en pastilles
+  const photoHero = resto ? image(boutique.produits.find((p) => image(p)) || {}) : null;
+  const photoRayon = (c) => { const p = boutique.produits.find((x) => x.categorieId === c.id && image(x)); return p ? image(p) : null; };
   return (
-    <div className="vitrine">
+    <div className={'vitrine' + (resto ? ' vitrine-resto' : '')}>
       {demo && <p className="vitrine-demo petit">{tr('Boutique de démonstration : votre commande reste sur cet appareil. Vous la retrouvez dans l’application de démo, menu Compte → Commandes en ligne.')}</p>}
       {pro && boutique.gros && <p className="vitrine-demo petit"><b>{tr('Espace grossistes')}</b>{tr(' : prix de gros, vente au carton. Ce lien est réservé aux professionnels qui l’ont reçu de {0}.', [boutique.nom])}</p>}
       <header className="vitrine-tete">
@@ -323,6 +329,9 @@ export default function Boutique({ slugFixe = '', origine = 'accueil', panierOuv
           </div>
           {boutique.description && <p style={{ whiteSpace: 'pre-line' }}>{boutique.description}</p>}
           {boutique.livraison && <p className="petit" style={{ whiteSpace: 'pre-line' }}><b>{tr('Livraison :')}</b> {boutique.livraison}</p>}
+          {boutique.stories?.length > 0 && (
+            <button type="button" className="vitrine-stories" onClick={() => setStoriesOuvertes(true)}>▶ {tr('Voir les stories ({0})', [boutique.stories.length])}</button>
+          )}
           {boutique.menuJour?.plats?.length > 0 && (
             <div className="vitrine-menujour">
               <b>{boutique.menuJour.titre || tr('Menu du jour')}{boutique.menuJour.prix ? ' · ' + formatPrix(boutique.menuJour.prix, boutique.devise) : ''}</b>
@@ -341,17 +350,38 @@ export default function Boutique({ slugFixe = '', origine = 'accueil', panierOuv
           )}
         </div>
       </header>
+      {resto && (
+        <section className="vitrine-hero vitrine-largeur" style={photoHero ? { '--photo-hero': 'url(' + photoHero + ')' } : undefined}>
+          <div className="vitrine-hero-texte">
+            <em>{boutique.menuJour?.plats?.length ? (boutique.menuJour.titre || tr('Menu du jour')) : tr('Frais. Authentique. Inoubliable.')}</em>
+            <h2>{boutique.menuJour?.plats?.length ? boutique.menuJour.plats.slice(0, 3).map((x) => x.nom).join(' · ') : boutique.nom}</h2>
+            <button type="button" className="vitrine-hero-bouton" onClick={() => document.getElementById('vitrine-carte')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{tr('Commander')} →</button>
+          </div>
+        </section>
+      )}
       <main className="vitrine-largeur">
-        {boutique.categories.length > 1 && (
+        {resto && boutique.categories.length > 1 && (
+          <div className="vitrine-rayons" role="tablist">
+            <button type="button" className={'vitrine-rayon' + (!categorie ? ' actif' : '')} onClick={() => setCategorie('')}><span className="vitrine-rond">✦</span><b>{tr('Tout')}</b></button>
+            {boutique.categories.map((c) => (
+              <button type="button" key={c.id} className={'vitrine-rayon' + (categorie === c.id ? ' actif' : '')} onClick={() => setCategorie(categorie === c.id ? '' : c.id)}>
+                <span className="vitrine-rond">{photoRayon(c) ? <img src={photoRayon(c)} alt="" loading="lazy" /> : (c.nom || '?').trim().charAt(0).toUpperCase()}</span><b>{c.nom}</b>
+              </button>
+            ))}
+          </div>
+        )}
+        {!resto && boutique.categories.length > 1 && (
           <div className="vitrine-categories" role="tablist">
             <button className={'puce' + (!categorie ? ' actif' : '')} onClick={() => setCategorie('')}>{tr('Tout')}</button>
             {boutique.categories.map((c) => <button key={c.id} className={'puce' + (categorie === c.id ? ' actif' : '')} onClick={() => setCategorie(c.id)}>{c.nom}</button>)}
           </div>
         )}
         {!produits.length && <p className="muet">{tr('Aucun article pour le moment.')}</p>}
+        {resto && <h2 id="vitrine-carte" className="vitrine-titre-carte">{tr('Notre carte')}</h2>}
         <div className="vitrine-grille">
           {produits.map((p) => (
             <article key={p.id} className="vitrine-article">
+              {p.promo ? <span className="vitrine-badge">{'−' + Math.round((1 - p.promo / p.prix) * 100) + ' %'}</span> : null}
               <div className="vitrine-photo">{image(p) ? <img src={image(p)} alt={p.nom} loading="lazy" /> : <span aria-hidden="true">{p.emoji || (p.nom || '?').trim().charAt(0).toUpperCase()}</span>}</div>
               <b>{p.nom}</b>
               <p className="vitrine-prix">
@@ -367,6 +397,7 @@ export default function Boutique({ slugFixe = '', origine = 'accueil', panierOuv
         <p className="vitrine-avertissement tres-petit muet">{tr('Cette boutique est tenue par un commerçant indépendant. Kaislo est un outil qui relie les boutiques et leurs clients : Kaislo n’est pas le vendeur et n’est en aucun cas responsable des articles, des photos et autres contenus publiés par la boutique, des prix, de la livraison ni de la vente. Confirmez le prix et la disponibilité avec la boutique avant de payer.')} <a href="/conditions-utilisation/#boutiques-en-ligne">{tr('Lire les règles des boutiques en ligne')}</a> · <a href="/conditions-vente-boutiques/">{tr('Conditions de vente')}</a></p>
       </main>
 
+      {storiesOuvertes && <VisionneuseStories groupes={[{ slug, nom: boutique.nom, logo, stories: boutique.stories }]} surFermer={() => setStoriesOuvertes(false)} surBoutique={() => {}} />}
       {boutique.chat && !demo && !panierOuvert && !choix && <ChatBoutique slug={slug} nomBoutique={boutique.nom} releve={panier.length > 0} />}
 
       {panier.length > 0 && !panierOuvert && (

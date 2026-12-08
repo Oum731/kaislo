@@ -71,6 +71,7 @@ require __DIR__ . '/lib/virement.php';
 require __DIR__ . '/lib/livraison.php';
 require __DIR__ . '/lib/livraison-tarif.php';
 require __DIR__ . '/lib/admin-utilisateurs.php';
+require __DIR__ . '/lib/stories.php';
 require __DIR__ . '/lib/livreurs-independants.php';
 require __DIR__ . '/lib/evaluations.php';
 require __DIR__ . '/lib/commissions.php';
@@ -178,6 +179,10 @@ try {
         'GET /public/boutiques' => routeBoutiquesAnnuaire(),
         'POST /public/boutiques' => routeBoutiquesAnnuaire(), // même liste ; la position du visiteur voyage dans le corps (pas dans l'adresse, donc pas dans les journaux du serveur)
         'GET /public/boutique-image' => routeBoutiqueImage(),
+        'GET /public/story-media' => routeStoryMedia(),
+        'POST /public/story-vue' => routeStoryVue(),
+        'GET /stories' => routeStoriesLire(),
+        'POST /stories' => routeStoriesEcrire(),
         'POST /public/commande' => routeCommandePublique(),
         'GET /public/coupon' => routeCouponVerifier(),
         'GET /public/commande-suivi' => routeCommandeSuivi(),

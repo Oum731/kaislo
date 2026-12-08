@@ -13,6 +13,7 @@ import { useEnDirect } from '@/lib/rafraichir';
 import { grosDisponible } from '@/lib/donnees/gros';
 import { tr } from '@/lib/i18n';
 import { TYPES_RESTAURATION } from '@/lib/donnees/restauration';
+import { preparerVideo } from '@/lib/stories';
 import { formatDate, formatHeure, formatPrix } from '@/lib/utils/format';
 import { lienWhatsApp } from '@/lib/donnees/whatsapp';
 import { choixDepuisCommande, STATUTS_COMMANDE, articlesAPublier, messageAnnuaire, venteDeCommande } from '@/lib/donnees/boutique';
@@ -81,6 +82,51 @@ function CodesPromo() {
       </div>
       <label className="ligne" style={{ gap: 8 }}><input type="checkbox" checked={f.publique} onChange={(e) => setF({ ...f, publique: e.target.checked })} /><span className="petit">{tr('Afficher cette offre sur ma boutique et sur l’accueil Kaislo')}</span></label>
       <button type="button" className="btn secondaire bloc" onClick={creer} disabled={!f.code.trim() || !f.valeur}>{tr('Créer le code')}</button>
+    </div>
+  );
+}
+
+// Stories vidéo : de courtes vidéos (20 secondes, 24 heures) montrées en haut de l'accueil des clients, par proximité
+function StoriesGerant() {
+  const s = useKaislo();
+  const [liste, setListe] = useState(null);
+  const [max, setMax] = useState(5);
+  const [legende, setLegende] = useState('');
+  const [etat, setEtat] = useState('');
+  const [erreur, setErreur] = useState('');
+  const jeton = s.jetonServeur();
+  const charger = () => appelApi('GET', '/stories', null, jeton).then((r) => { setListe(r.stories); setMax(r.max); }).catch(() => setListe([]));
+  useEffect(() => { charger(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const publier = async (fichier) => {
+    if (!fichier) return;
+    setErreur(''); setEtat(tr('Préparation de la vidéo…'));
+    try {
+      const video = await preparerVideo(fichier, setEtat);
+      setEtat(tr('Envoi…'));
+      await appelApi('POST', '/stories', { video, legende }, jeton);
+      setLegende(''); setEtat(tr('Story publiée : elle reste visible 24 heures.'));
+      charger();
+    } catch (e) { setEtat(''); setErreur(messageErreur(e)); }
+  };
+  const retirer = (id) => appelApi('POST', '/stories', { id, supprimer: true }, jeton).then(charger).catch((e) => setErreur(messageErreur(e)));
+  return (
+    <div className="carte pile">
+      <b>{tr('Stories vidéo')}</b>
+      <p className="tres-petit muet">{tr('Filmez 15 secondes (le plat du jour, une promo, l’ambiance) : votre story apparaît en haut de l’accueil des clients proches de vous, pendant 24 heures. {0} stories au plus en même temps.', [max])}</p>
+      {(liste || []).map((x) => (
+        <div key={x.id} className="gerant-story">
+          <div className="ligne espace"><span className="petit"><b>{x.legende || tr('Story')}</b> · {tr('{0} vue(s)', [x.vues])}</span>
+            <button type="button" className="icone-btn danger" aria-label={tr('Supprimer')} onClick={() => retirer(x.id)}><Icone nom="poubelle" /></button></div>
+          <span className="tres-petit muet">{tr('Expire le {0}', [new Date(x.expireLe).toLocaleString()])}</span>
+        </div>
+      ))}
+      <label className="champ"><span>{tr('Légende (facultatif)')}</span><input value={legende} onChange={(e) => setLegende(e.target.value)} maxLength={80} placeholder={tr('Ex : Plat du jour à 2 500')} /></label>
+      <label className="btn secondaire bloc" style={{ textAlign: 'center', cursor: 'pointer' }}>
+        {tr('Filmer ou choisir une vidéo')}
+        <input type="file" accept="video/*" style={{ display: 'none' }} onChange={(e) => { publier(e.target.files?.[0]); e.target.value = ''; }} />
+      </label>
+      {etat && <p className="petit">{etat}</p>}
+      {erreur && <p className="alerte">{erreur}</p>}
     </div>
   );
 }
@@ -245,6 +291,7 @@ export function FeuilleBoutique() {
                 <label className="champ"><span>{tr('Commande minimum (facultatif)')}</span><input inputMode="decimal" value={b.commande.minimumCommande ?? ''} onChange={(e) => maj({ commande: { ...b.commande, minimumCommande: e.target.value === '' ? null : Number(e.target.value.replace(',', '.')) || 0 } })} /></label>
               </div>
             )}
+            {b.actif && b.slug && <StoriesGerant />}
             {b.actif && b.slug && TYPES_RESTAURATION.includes(s.d.commerce.type) && <MenuDuJour b={b} enregistrer={async (menuJour) => { setErreur(''); setMessage(''); try { const r = await appelApi('POST', '/boutique', donnees({ menuJour }), s.jetonServeur()); setB((x) => ({ ...x, ...r.boutique })); setMessage(menuJour ? tr('Menu du jour publié.') : tr('Menu du jour retiré.')); } catch (e) { setErreur(messageErreur(e)); } }} />}
             {l1 && b.commande && <CodesPromo />}
             {b.actif && lienDirect && (

@@ -19,7 +19,10 @@ import { tr, tt, localeIntl } from '@/lib/i18n';
 import Boutique from '@/components/site/Boutique';
 import CompteClient, { CommandesClient } from '@/components/site/CompteClient';
 import { useCompteClient, actualiserCompte, basculerFavori, lireCompte as lireCompteLocal } from '@/lib/compte-client';
-import { useTexteRecherche, useOuvertureCompte, useFiltres, fixerFiltres, useOuverturePanier, useOuvertureSuivi } from '@/lib/accueil-etat';
+import { useTexteRecherche, useOuvertureCompte, useFiltres, fixerFiltres, useOuverturePanier, useOuvertureSuivi, useRetourAccueil } from '@/lib/accueil-etat';
+import LogoLien from '@/components/site/LogoLien';
+import Marque from '@/components/Marque';
+import RailStories from '@/components/site/RailStories';
 import { useNotifsClient, useSurveillanceCommandes, marquerNotificationsVues } from '@/lib/notifs-client';
 import NavClient from '@/components/site/NavClient';
 import CarrouselAccueil from '@/components/site/CarrouselAccueil';
@@ -197,7 +200,7 @@ export default function Decouverte() {
       if (filtres.promo && !b.exemples.some((e) => e.promo != null && e.promo < e.prix)) return false;
       if (filtres.note && !(b.note && b.note.moyenne >= 4)) return false;
       return !q || [b.nom, b.ville, b.quartier, b.description, ...b.exemples.map((e) => e.nom)].some((t) => normalise(t).includes(q));
-    }).sort((x, y) => (filtres.tri === 'note' ? (y.note?.moyenne || 0) - (x.note?.moyenne || 0) : 0));
+    }).sort((x, y) => (filtres.tri === 'note' ? (y.note?.moyenne || 0) - (x.note?.moyenne || 0) : (x.distanceKm ?? Infinity) - (y.distanceKm ?? Infinity) || 0)); // par défaut : les plus proches d'abord (la distance n'existe que si le visiteur a donné sa position)
   }, [boutiques, texte, rayon, cible, filtres]);
   const rayonsPresents = CATEGORIES_ANNUAIRE.filter((c) => boutiques.some((b) => categorieAnnuaire(b.type).id === c.id));
   // Produits : les articles en exemple des boutiques, dans l'ordre de proximité
@@ -224,6 +227,7 @@ export default function Decouverte() {
     const reste = () => { toutFermer(); setOuverte(''); setTimeout(action, 60); };
     if (ouverte && window.history.state?.boutique) { window.history.back(); setTimeout(reste, 80); } else reste();
   };
+  useRetourAccueil(() => allerAccueil(() => { setEcran('accueil'); window.scrollTo({ top: 0 }); })); // clic sur le logo Kaislo
   const versEcran = (nom) => () => allerAccueil(() => { setEcran(nom); window.scrollTo({ top: 0 }); });
   const actifNav = compteOuvert ? 'compte' : suivie ? 'commandes' : ouverte ? 'boutiques' : ecran;
   const ouvrirCompteEcran = () => { setOuverte(''); setSuivie(''); setCompteOuvert(true); };
@@ -244,7 +248,7 @@ export default function Decouverte() {
   if (ouverte) {
     return (
       <div className="decouverte-boutique" role="dialog" aria-modal="true">
-        <div className="decouverte-boutique-barre"><button type="button" className="btn secondaire petit" onClick={fermer}>← {tr('Retour aux boutiques')}</button></div>
+        <div className="decouverte-boutique-barre"><button type="button" className="btn secondaire petit" onClick={fermer}>← {tr('Retour aux boutiques')}</button><LogoLien href={chemin('/')}><Marque taille={28} /> {tr('Kaislo')}</LogoLien></div>
         <Boutique slugFixe={ouverte} origine={origine} panierOuvertDepart={panierDepart} />
       </div>
     );
@@ -374,6 +378,8 @@ export default function Decouverte() {
           <button type="button" className="acc-puce" onClick={() => { setCible(null); window.history.replaceState(null, '', '/'); }}>{tr('Tout voir')} <Icone nom="fermer" taille="sm" /></button>
         </p>
       )}
+
+      {!texte && <RailStories boutiques={filtrees} logo={logo} ouvrirBoutique={ouvrirBoutique} />}
 
       {diapos.length > 0 && !texte && <CarrouselAccueil diapos={diapos} surOuvrir={ouvrirBoutique} />}
 

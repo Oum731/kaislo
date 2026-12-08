@@ -2048,3 +2048,58 @@ button.tb-tr { cursor: pointer; }
 .acc-voile-leger { position: fixed; inset: 0; z-index: 59; background: transparent; }
 .acc-notifs { position: fixed; z-index: 60; top: 68px; right: 12px; width: min(360px, calc(100vw - 24px)); max-height: 70vh; overflow-y: auto; display: grid; gap: 8px; padding: 14px; border-radius: 18px; background: var(--surface); border: 1px solid var(--bordure); box-shadow: var(--ombre-forte); }
 .acc-notif { display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px; border-radius: 12px; background: var(--vert-tres-clair); border: 0; color: var(--encre); cursor: pointer; }
+
+/* =============== Page d'un restaurant : thème sombre (.vitrine-resto) =============== */
+.vitrine-resto {
+  --fond: #14171a; --surface: #1e2226; --surface-2: #252a2f; --encre: #f2f3ef; --encre-2: #c3c8c4; --encre-3: #8c948f;
+  --bordure: #2e353b; --bordure-forte: #3a434a; --vert: #3ecf6b; --vert-clair: #1d3a2a; --vert-tres-clair: #172b20;
+  --safran-clair: #3a2f14; --safran-fonce: #f5b014; --rouge-clair: #3b1f1a;
+}
+.vitrine-resto .vitrine-tete { background: var(--fond); border-bottom-color: var(--bordure); }
+.vitrine-resto .vitrine-article { background: var(--surface); border-color: var(--bordure); position: relative; }
+.vitrine-resto .vitrine-article .btn { background: var(--vert); color: #0c1a12; border-color: var(--vert); border-radius: 999px; }
+.vitrine-resto .vitrine-prix { color: var(--vert); }
+.vitrine-resto .vitrine-menujour { background: var(--surface); border-color: var(--bordure); }
+.vitrine-resto .vitrine-offre { background: linear-gradient(145deg, #3a2f14, #1e2226); border-color: var(--safran-fonce); color: var(--encre); }
+.vitrine-resto .vitrine-feuille, .vitrine-resto .vitrine-groupe { background: var(--surface); color: var(--encre); }
+.vitrine-hero { margin-top: 14px; border-radius: 22px; overflow: hidden; min-height: 200px; display: flex; align-items: flex-end; background: linear-gradient(90deg, rgba(10, 14, 12, .92) 25%, rgba(10, 14, 12, .25)), var(--photo-hero, none) center / cover, #101412; }
+.vitrine-hero-texte { padding: 22px; display: grid; gap: 8px; max-width: 70%; }
+.vitrine-hero-texte em { color: var(--safran-fonce); font-family: var(--marque); font-size: 18px; }
+.vitrine-hero-texte h2 { margin: 0; font-size: 26px; line-height: 1.15; color: #fff; }
+.vitrine-hero-bouton { justify-self: start; margin-top: 6px; padding: 11px 20px; border: 0; border-radius: 999px; background: var(--vert); color: #0c1a12; font-weight: 800; cursor: pointer; }
+.vitrine-rayons { display: flex; gap: 14px; overflow-x: auto; padding: 16px 2px 6px; scrollbar-width: none; }
+.vitrine-rayon { flex: none; display: grid; justify-items: center; gap: 6px; width: 76px; background: none; border: 0; color: var(--encre-2); font-size: 12px; cursor: pointer; }
+.vitrine-rayon b { max-width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.vitrine-rond { width: 60px; height: 60px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--surface-2); border: 2px solid var(--bordure); font-size: 22px; font-weight: 700; }
+.vitrine-rond img { width: 100%; height: 100%; object-fit: cover; }
+.vitrine-rayon.actif .vitrine-rond { border-color: var(--vert); box-shadow: 0 0 0 3px var(--vert-clair); }
+.vitrine-rayon.actif { color: var(--encre); }
+.vitrine-titre-carte { margin: 16px 0 10px; font-size: 20px; }
+.vitrine-badge { position: absolute; top: 10px; left: 10px; z-index: 1; background: var(--rouge); color: #fff; font-weight: 800; font-size: 12px; border-radius: 999px; padding: 2px 8px; }
+.vitrine-article { position: relative; }
+
+/* =============== Stories vidéo =============== */
+.acc-story { flex: 0 0 72px; display: grid; justify-items: center; gap: 6px; background: none; border: 0; color: var(--encre); cursor: pointer; max-width: 72px; }
+.acc-story-anneau { width: 66px; height: 66px; border-radius: 50%; padding: 3px; background: conic-gradient(var(--safran), #ff7a3d, var(--vert), var(--safran)); display: grid; place-items: center; }
+.acc-story-anneau img, .acc-story-initiale { width: 100%; height: 100%; border-radius: 50%; border: 3px solid var(--fond); background: var(--surface); object-fit: cover; display: grid; place-items: center; font-weight: 800; color: var(--vert); }
+.acc-story span.tronque { max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stories-voile { position: fixed; inset: 0; z-index: 500; background: #000; display: grid; place-items: center; }
+.stories-cadre { position: relative; width: min(100vw, 480px); height: 100dvh; background: #000; overflow: hidden; }
+.stories-cadre video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+.stories-barres { position: absolute; z-index: 3; top: 10px; left: 10px; right: 10px; display: flex; gap: 4px; }
+.stories-barres i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .35); overflow: hidden; }
+.stories-barres b { display: block; height: 100%; background: #fff; }
+.stories-entete { position: absolute; z-index: 3; top: 22px; left: 10px; right: 10px; display: flex; align-items: center; justify-content: space-between; color: #fff; }
+.stories-id { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.stories-id img, .stories-initiale { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: #fff; color: var(--vert); display: grid; place-items: center; font-weight: 800; }
+.stories-actions { display: flex; gap: 6px; }
+.stories-actions button { width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, .45); color: #fff; font-size: 18px; display: grid; place-items: center; cursor: pointer; }
+.stories-zone { position: absolute; z-index: 2; top: 70px; bottom: 120px; width: 40%; background: none; border: 0; cursor: pointer; }
+.stories-zone.gauche { left: 0; } .stories-zone.droite { right: 0; width: 60%; }
+.stories-bas { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; padding: 40px 16px calc(18px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(transparent, rgba(0, 0, 0, .75)); color: #fff; display: grid; gap: 10px; justify-items: start; }
+.stories-bas p { margin: 0; font-size: 15px; }
+.stories-voir { padding: 11px 20px; border: 0; border-radius: 999px; background: var(--vert); color: #fff; font-weight: 800; cursor: pointer; }
+.gerant-story { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--bordure); border-radius: 12px; }
+.vitrine-stories { margin-top: 12px; padding: 9px 16px; border-radius: 999px; border: 0; background: linear-gradient(90deg, var(--safran), #ff7a3d); color: #3a1c00; font-weight: 800; cursor: pointer; }
+.decouverte-boutique-barre { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.decouverte-boutique-barre .logo { font-weight: 800; display: inline-flex; align-items: center; gap: 6px; color: inherit; text-decoration: none; }

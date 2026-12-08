@@ -464,13 +464,14 @@ function donneesBoutiquePublique(array $b, array $c, bool $gros = false): array
         'slug' => $b['slug'], 'nom' => $c['nom'], 'type' => $c['type'], 'ville' => $c['ville'], 'quartier' => $c['quartier'] ?? '', 'devise' => $c['devise'], 'pays' => $c['pays'],
         'description' => $b['description'], 'livraison' => $b['livraison'], 'whatsapp' => $b['whatsapp_cle'], 'chat' => empty($b['chat_off']), 'logo' => logoBoutique($c['id']),
         'categories' => array_values(array_filter($categories, fn ($x) => isset($utilisees[$x['id']]))), 'produits' => $produits,
-        'menuJour' => menuDuJour($b, $c), 'offres' => offresPubliques($c['id']),
+        'menuJour' => menuDuJour($b, $c), 'offres' => offresPubliques($c['id']), 'stories' => storiesActives($c['id']),
     ] + ($gros ? ['gros' => true] : []) + (livraisonActive() && !$gros ? ['commande' => reglagesCommande($b), 'note' => noteBoutique($c['id'])] : []);
 }
 
 // GET /api/public/boutiques : annuaire pour les clients (sans numéro WhatsApp : il n'apparaît que sur la page de la boutique)
 function routeBoutiquesAnnuaire(): never
 {
+    purgerStoriesPerimees();
     $src = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' ? entree() : $_GET; // POST : position du visiteur dans le corps de la demande
     $demande = codePaysValide($src['pays'] ?? null); // pays choisi par le visiteur
     $pays = $demande ?? paysDeLAdresse(adresseIp());
@@ -505,7 +506,7 @@ function routeBoutiquesAnnuaire(): never
             'slug' => $c['slug'], 'nom' => $c['nom'], 'type' => $c['type'], 'pays' => $c['pays'], 'ville' => $c['ville'], 'quartier' => $c['quartier'] ?? '',
             'devise' => $c['devise'], 'description' => (string) $c['description'], 'nbArticles' => count($articles), 'exemples' => $exemples, 'logo' => logoBoutique($c['id']),
             'note' => noteBoutique($c['id']),
-            'menuJour' => menuDuJour(['menu_jour' => $c['menu_jour'] ?? null], $c), 'offres' => offresPubliques($c['id']),
+            'menuJour' => menuDuJour(['menu_jour' => $c['menu_jour'] ?? null], $c), 'offres' => offresPubliques($c['id']), 'stories' => storiesActives($c['id']),
             'slugsArticles' => array_values(array_unique(array_filter(array_map(fn ($p) => slugSeo((string) $p['nom']), $articles)))),
             'distanceKm' => $km === null ? null : round($km, 1), // distance arrondie : la position exacte de la boutique n'est jamais envoyée
         ];
