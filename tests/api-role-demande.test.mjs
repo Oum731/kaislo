@@ -26,11 +26,11 @@ after(() => { serveur?.kill(); fs.rmSync(dossier, { recursive: true, force: true
 
 let a, b;
 test('à la création du compte, le client peut demander un rôle ; un rôle inconnu est ignoré', async () => {
-  const x = await api('POST', '/public/client/inscription', { nom: 'Koffi Livreur', telephone: '0712340081', pays: 'CI', code: '482915', roleSouhaite: 'livreur' });
+  const x = await api('POST', '/public/client/inscription', { nom: 'Koffi Livreur', telephone: '0712340081', pays: 'CI', motDePasse: 'Client482915', roleSouhaite: 'livreur' });
   assert.equal(x.statut, 201, JSON.stringify(x));
   assert.deepEqual(x.client.role, { souhaite: 'livreur', traite: false });
   a = x.jeton;
-  const y = await api('POST', '/public/client/inscription', { nom: 'Sans Rôle', telephone: '0712340082', pays: 'CI', code: '593026', roleSouhaite: 'administrateur' });
+  const y = await api('POST', '/public/client/inscription', { nom: 'Sans Rôle', telephone: '0712340082', pays: 'CI', motDePasse: 'Client593026', roleSouhaite: 'administrateur' });
   assert.equal(y.statut, 201);
   assert.deepEqual(y.client.role, { souhaite: null, traite: false }, 'un rôle inconnu (administrateur…) est ignoré');
   b = y.jeton;

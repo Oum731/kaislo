@@ -41,7 +41,7 @@ let s;
 before(async () => { s = await demarrer('WhatsAppToken=jeton-de-test\nWhatsAppNumeroId=123456789\n'); });
 
 test('sans le code reçu sur WhatsApp, le compte n’est pas créé ; avec le bon code, il l’est, une seule fois', async () => {
-  const sans = await s.api('POST', '/public/client/inscription', { ...CLIENT, code: '482915' });
+  const sans = await s.api('POST', '/public/client/inscription', { ...CLIENT, motDePasse: 'Client482915' });
   assert.equal(sans.statut, 400);
   assert.match(sans.erreur, /Code expiré ou absent/);
   const v = await s.api('POST', '/public/client/verifier', CLIENT);
@@ -49,23 +49,23 @@ test('sans le code reçu sur WhatsApp, le compte n’est pas créé ; avec le bo
   const { code, a } = s.dernierCode();
   assert.equal(a, '212661472839', 'le code part sur le numéro du client, au format international');
   assert.match(code, /^\d{6}$/);
-  const faux = await s.api('POST', '/public/client/inscription', { ...CLIENT, code: '482915', codeVerif: code === '111111' ? '222222' : '111111' });
+  const faux = await s.api('POST', '/public/client/inscription', { ...CLIENT, motDePasse: 'Client482915', codeVerif: code === '111111' ? '222222' : '111111' });
   assert.equal(faux.statut, 400);
   assert.match(faux.erreur, /incorrect/);
-  const ok = await s.api('POST', '/public/client/inscription', { ...CLIENT, code: '482915', codeVerif: code });
+  const ok = await s.api('POST', '/public/client/inscription', { ...CLIENT, motDePasse: 'Client482915', codeVerif: code });
   assert.equal(ok.statut, 201, JSON.stringify(ok));
-  const rejoue = await s.api('POST', '/public/client/inscription', { ...CLIENT, nom: 'Autre', code: '482915', codeVerif: code });
+  const rejoue = await s.api('POST', '/public/client/inscription', { ...CLIENT, nom: 'Autre', motDePasse: 'Client482915', codeVerif: code });
   assert.notEqual(rejoue.statut, 201, 'le code ne sert qu’une fois (et le numéro a déjà un compte)');
 });
 
 test('code oublié : un nouveau code de compte après vérification du numéro', async () => {
-  assert.equal((await s.api('POST', '/public/client/reinitialiser', { ...CLIENT, code: '735914', codeVerif: '000000' })).statut, 400);
+  assert.equal((await s.api('POST', '/public/client/reinitialiser', { ...CLIENT, motDePasse: 'Client735914', codeVerif: '000000' })).statut, 400);
   await s.api('POST', '/public/client/verifier', CLIENT);
   const { code } = s.dernierCode();
-  const r = await s.api('POST', '/public/client/reinitialiser', { ...CLIENT, code: '735914', codeVerif: code });
+  const r = await s.api('POST', '/public/client/reinitialiser', { ...CLIENT, motDePasse: 'Client735914', codeVerif: code });
   assert.equal(r.statut, 200, JSON.stringify(r));
-  assert.equal((await s.api('POST', '/public/client/connexion', { ...CLIENT, code: '735914' })).ok, true);
-  assert.equal((await s.api('POST', '/public/client/connexion', { ...CLIENT, code: '482915' })).statut, 401, 'l’ancien code ne marche plus');
+  assert.equal((await s.api('POST', '/public/client/connexion', { ...CLIENT, motDePasse: 'Client735914' })).ok, true);
+  assert.equal((await s.api('POST', '/public/client/connexion', { ...CLIENT, motDePasse: 'Client482915' })).statut, 401, 'l’ancien code ne marche plus');
 });
 
 test('pas plus de 3 codes demandés pour le même numéro, et 5 essais par code', async () => {
@@ -74,8 +74,8 @@ test('pas plus de 3 codes demandés pour le même numéro, et 5 essais par code'
   assert.equal(a.statut, 200);
   const { code } = s.dernierCode();
   const mauvais = code === '123456' ? '654321' : '123456';
-  for (let i = 0; i < 5; i++) assert.equal((await s.api('POST', '/public/client/inscription', { ...t, code: '482915', codeVerif: mauvais })).statut, 400);
-  assert.equal((await s.api('POST', '/public/client/inscription', { ...t, code: '482915', codeVerif: code })).statut, 429, 'après 5 essais ratés, même le bon code est refusé');
+  for (let i = 0; i < 5; i++) assert.equal((await s.api('POST', '/public/client/inscription', { ...t, motDePasse: 'Client482915', codeVerif: mauvais })).statut, 400);
+  assert.equal((await s.api('POST', '/public/client/inscription', { ...t, motDePasse: 'Client482915', codeVerif: code })).statut, 429, 'après 5 essais ratés, même le bon code est refusé');
   await s.api('POST', '/public/client/verifier', t);
   await s.api('POST', '/public/client/verifier', t);
   assert.equal((await s.api('POST', '/public/client/verifier', t)).statut, 429);
@@ -84,6 +84,6 @@ test('pas plus de 3 codes demandés pour le même numéro, et 5 essais par code'
 test('sans WhatsApp configuré, la vérification est coupée : le compte se crée comme avant', async () => {
   const x = await demarrer('');
   assert.deepEqual((await x.api('POST', '/public/client/verifier', CLIENT)).verification, false);
-  assert.equal((await x.api('POST', '/public/client/inscription', { ...CLIENT, code: '482915' })).statut, 201);
-  assert.equal((await x.api('POST', '/public/client/reinitialiser', { ...CLIENT, code: '735914', codeVerif: '123456' })).statut, 409);
+  assert.equal((await x.api('POST', '/public/client/inscription', { ...CLIENT, motDePasse: 'Client482915' })).statut, 201);
+  assert.equal((await x.api('POST', '/public/client/reinitialiser', { ...CLIENT, motDePasse: 'Client735914', codeVerif: '123456' })).statut, 409);
 });

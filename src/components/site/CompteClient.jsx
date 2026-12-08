@@ -1,11 +1,11 @@
 'use client';
 // ------------------------------------------------------------
-// MON COMPTE (client) : numéro + code à 6 chiffres. On y retrouve, sur tous ses appareils : ses adresses, ses boutiques favorites
+// MON COMPTE (client) : numéro + mot de passe. On y retrouve, sur tous ses appareils : ses adresses, ses boutiques favorites
 // et l'historique de ses commandes. Pas de SMS : un code oublié se règle avec Kaislo (WhatsApp).
 // ------------------------------------------------------------
 import { useEffect, useState } from 'react';
 import { PAYS } from '@/lib/donnees/modeles';
-import { ChampTelephone, Icone } from '@/components/ui';
+import { ChampTelephone, ChampMotDePasse, Icone } from '@/components/ui';
 import { CONTACT_WHATSAPP } from '@/config';
 import { formatPrix } from '@/lib/utils/format';
 import { lireCommandesSuivies } from '@/lib/commandes-client';
@@ -31,7 +31,7 @@ function ChoixRole({ valeur, surChoix }) {
 
 function Formulaire({ pays: paysDepart }) {
   const [mode, setMode] = useState('connexion');
-  const [f, setF] = useState({ nom: '', telephone: '', pays: PAYS.some((p) => p.id === paysDepart && p.id !== 'XX') ? paysDepart : 'MA', code: '', roleSouhaite: '' });
+  const [f, setF] = useState({ nom: '', telephone: '', pays: PAYS.some((p) => p.id === paysDepart && p.id !== 'XX') ? paysDepart : 'MA', motDePasse: '', roleSouhaite: '' });
   const [erreur, setErreur] = useState('');
   const [occupe, setOccupe] = useState(false);
   const [verif, setVerif] = useState(null); // { numero } : code envoyé par WhatsApp, à saisir (le serveur ne le demande que si WhatsApp est configuré)
@@ -50,7 +50,7 @@ function Formulaire({ pays: paysDepart }) {
     }
     setOccupe(true);
     try {
-      await ouvrirCompte(mode, mode === 'inscription' ? { ...f, ...(verif ? { codeVerif } : {}) } : { telephone: f.telephone, pays: f.pays, code: f.code });
+      await ouvrirCompte(mode, mode === 'inscription' ? { ...f, ...(verif ? { codeVerif } : {}) } : { telephone: f.telephone, pays: f.pays, motDePasse: f.motDePasse });
       await rattacher();
     } catch (x) { setErreur(erreurTexte(x)); }
     setOccupe(false);
@@ -67,15 +67,12 @@ function Formulaire({ pays: paysDepart }) {
         <select value={f.pays} onChange={(e) => setF({ ...f, pays: e.target.value })}>{PAYS.filter((p) => p.id !== 'XX').map((p) => <option key={p.id} value={p.id}>{tt(p.nom)}</option>)}</select>
       </label>
       <ChampTelephone libelle={tr('Votre numéro (WhatsApp)')} pays={f.pays} valeur={f.telephone} surChanger={(v) => setF({ ...f, telephone: v })} />
-      <label className="champ"><span>{mode === 'inscription' ? tr('Choisissez un code à 6 chiffres') : tr('Votre code à 6 chiffres')}</span>
-        <input type="password" inputMode="numeric" pattern="\d{6}" maxLength={6} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.replace(/\D/g, '').slice(0, 6) })} autoComplete={mode === 'inscription' ? 'new-password' : 'current-password'} required />
-      </label>
-      {mode === 'inscription' && <p className="tres-petit muet">{tr('Évitez 123456, 111111 ou votre date de naissance. Ne partagez ce code avec personne : Kaislo ne vous le demandera jamais.')}</p>}
+      <ChampMotDePasse libelle={tr('Mot de passe')} valeur={f.motDePasse} surChanger={(v) => setF({ ...f, motDePasse: v })} autoComplete={mode === 'inscription' ? 'new-password' : 'current-password'} criteres={mode === 'inscription'} />
       {mode === 'inscription' && <ChoixRole valeur={f.roleSouhaite} surChoix={(r) => setF({ ...f, roleSouhaite: r })} />}
       {mode === 'inscription' && verif && <ChampCodeWhatsApp numero={verif.numero} valeur={codeVerif} surChanger={setCodeVerif} renvoyer={envoyerCodeVerif} occupe={occupe} />}
       {erreur && <p className="alerte">{erreur}</p>}
-      <button className="btn grand" disabled={occupe || f.code.length < 6 || (!!verif && codeVerif.length < 6)}>{mode === 'inscription' ? (verif ? tr('Valider et créer mon compte') : tr('Créer mon compte')) : tr('Me connecter')}</button>
-      {mode === 'connexion' && <p className="tres-petit muet"><button type="button" className="lien" onClick={() => setMode('oubli')}>{tr('Code oublié ?')}</button></p>}
+      <button className="btn grand" disabled={occupe || f.motDePasse.length < (mode === 'inscription' ? 8 : 4) || (!!verif && codeVerif.length < 6)}>{mode === 'inscription' ? (verif ? tr('Valider et créer mon compte') : tr('Créer mon compte')) : tr('Me connecter')}</button>
+      {mode === 'connexion' && <p className="tres-petit muet"><button type="button" className="lien" onClick={() => setMode('oubli')}>{tr('Mot de passe oublié ?')}</button></p>}
     </form>
   );
 }
@@ -158,11 +155,11 @@ function Connecte({ compte, boutiques, ouvrirBoutique, ouvrirSuivi }) {
         <button className="lien petit" onClick={() => setSuppression('')}>{tr('Supprimer mon compte')}</button>
       ) : (
         <div className="carte pile">
-          <p className="petit">{tr('Entrez votre code pour supprimer définitivement votre compte (adresses, favoris, historique). Les boutiques gardent leurs commandes.')}</p>
-          <input className="saisie" type="password" inputMode="numeric" maxLength={6} value={suppression} onChange={(e) => setSuppression(e.target.value.replace(/\D/g, '').slice(0, 6))} aria-label={tr('Votre code à 6 chiffres')} />
+          <p className="petit">{tr('Entrez votre mot de passe pour supprimer définitivement votre compte (adresses, favoris, historique). Les boutiques gardent leurs commandes.')}</p>
+          <input className="saisie" type="password" autoComplete="current-password" value={suppression} onChange={(e) => setSuppression(e.target.value)} aria-label={tr('Mot de passe')} />
           <div className="grille-2">
             <button className="btn secondaire" onClick={() => setSuppression(null)}>{tr('Annuler')}</button>
-            <button className="btn danger" disabled={suppression.length < 6} onClick={() => agir(supprimerCompte(suppression))}>{tr('Supprimer')}</button>
+            <button className="btn danger" disabled={suppression.length < 4} onClick={() => agir(supprimerCompte(suppression))}>{tr('Supprimer')}</button>
           </div>
         </div>
       )}

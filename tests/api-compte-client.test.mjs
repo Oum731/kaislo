@@ -37,7 +37,7 @@ async function demarrer(extra) {
 
 after(() => { serveurs.forEach((s) => s.kill()); fs.rmSync(dossier, { recursive: true, force: true }); });
 const ACTIF = 'LivraisonActive=oui\nCompteClientObligatoire=non\n';
-const inscription = (api, plus = {}) => api('POST', '/public/client/inscription', { telephone: '0661482735', pays: 'MA', nom: 'sara benali', code: '482916', ...plus });
+const inscription = (api, plus = {}) => api('POST', '/public/client/inscription', { telephone: '0661482735', pays: 'MA', nom: 'sara benali', motDePasse: 'Client482916', ...plus });
 const commander = (api, jeton) => api('POST', '/public/commande', { b: 'epicerie-l4', mode: 'retrait', client: { nom: 'Sara', telephone: '0661482735' }, lignes: [{ produitId: 'p1', quantite: 1 }] }, jeton);
 
 test('compte client : coupé sans l’interrupteur', async () => {
@@ -46,12 +46,12 @@ test('compte client : coupé sans l’interrupteur', async () => {
   assert.equal((await api('GET', '/public/client/moi')).statut, 404);
 });
 
-test('inscription : code simple, numéro faux, doublon refusés ; nom mis en forme', async () => {
+test('inscription : mot de passe trop faible, numéro faux, doublon refusés ; nom mis en forme', async () => {
   const { api } = await demarrer(ACTIF);
-  assert.equal((await inscription(api, { code: '12345' })).statut, 400);
-  assert.equal((await inscription(api, { code: 'abcdef' })).statut, 400);
-  assert.equal((await inscription(api, { code: '123456' })).statut, 400, 'suite évidente');
-  assert.equal((await inscription(api, { code: '111111' })).statut, 400);
+  assert.equal((await inscription(api, { motDePasse: 'court1' })).statut, 400, 'trop court');
+  assert.equal((await inscription(api, { motDePasse: 'abcdefghij' })).statut, 400, 'sans chiffre');
+  assert.equal((await inscription(api, { motDePasse: '1234567890' })).statut, 400, 'sans lettre');
+  assert.equal((await inscription(api, { motDePasse: undefined, code: '482915' })).statut, 400, 'l’ancien code à 6 chiffres n’est plus accepté pour un nouveau compte');
   assert.equal((await inscription(api, { telephone: '0600000000' })).statut, 400);
   const r = await inscription(api);
   assert.equal(r.statut, 201, JSON.stringify(r));
@@ -67,12 +67,12 @@ test('connexion : bon code, mauvais code, blocage après des essais ratés, et d
   assert.equal((await api('GET', '/public/client/moi')).statut, 401);
   assert.equal((await api('POST', '/public/client/deconnexion', {}, r.jeton)).ok, true);
   assert.equal((await api('GET', '/public/client/moi', null, r.jeton)).statut, 401, 'jeton révoqué');
-  const ok = await api('POST', '/public/client/connexion', { telephone: '06 61 48 27 35', pays: 'MA', code: '482916' });
+  const ok = await api('POST', '/public/client/connexion', { telephone: '06 61 48 27 35', pays: 'MA', motDePasse: 'Client482916' });
   assert.equal(ok.ok, true, JSON.stringify(ok));
   let dernier = 0;
-  for (let i = 0; i < 6; i++) dernier = (await api('POST', '/public/client/connexion', { telephone: '0661482735', pays: 'MA', code: '000999' })).statut;
+  for (let i = 0; i < 6; i++) dernier = (await api('POST', '/public/client/connexion', { telephone: '0661482735', pays: 'MA', motDePasse: 'Client000999' })).statut;
   assert.equal(dernier, 429, 'bloqué après des essais ratés');
-  assert.equal((await api('POST', '/public/client/connexion', { telephone: '0661482735', pays: 'MA', code: '482916' })).statut, 429, 'même avec le bon code, pendant le blocage');
+  assert.equal((await api('POST', '/public/client/connexion', { telephone: '0661482735', pays: 'MA', motDePasse: 'Client482916' })).statut, 429, 'même avec le bon code, pendant le blocage');
 });
 
 test('adresses, favoris, historique : seules les commandes passées connecté ou rattachées par leur clé', async () => {
@@ -107,10 +107,10 @@ test('suppression du compte : le code est exigé, le compte et le jeton disparai
   const { api, jeton: jetonCommerce } = await demarrer(ACTIF);
   const r = await inscription(api);
   await commander(api, r.jeton);
-  assert.equal((await api('POST', '/public/client/supprimer', { code: '000999' }, r.jeton)).statut, 401);
-  assert.equal((await api('POST', '/public/client/supprimer', { code: '482916' }, r.jeton)).ok, true);
+  assert.equal((await api('POST', '/public/client/supprimer', { motDePasse: 'Client000999' }, r.jeton)).statut, 401);
+  assert.equal((await api('POST', '/public/client/supprimer', { motDePasse: 'Client482916' }, r.jeton)).ok, true);
   assert.equal((await api('GET', '/public/client/moi', null, r.jeton)).statut, 401);
-  assert.equal((await api('POST', '/public/client/connexion', { telephone: '0661482735', pays: 'MA', code: '482916' })).statut, 401);
+  assert.equal((await api('POST', '/public/client/connexion', { telephone: '0661482735', pays: 'MA', motDePasse: 'Client482916' })).statut, 401);
   assert.equal((await api('GET', '/commandes-en-ligne', null, jetonCommerce)).commandes.length, 1, 'la boutique garde sa commande');
   assert.equal((await inscription(api)).statut, 201, 'le numéro peut recréer un compte');
 });
@@ -127,6 +127,6 @@ test('espace Kaislo : retrouver un client par numéro ou nom et supprimer son co
   assert.equal(JSON.stringify(parNumero).includes('code_hash'), false);
   assert.equal((await api('POST', '/admin/clients', { id: parNumero[0].id }, admin)).ok, true);
   assert.equal((await api('GET', '/public/client/moi', null, r.jeton)).statut, 401);
-  assert.equal((await inscription(api, { code: '735291' })).statut, 201, 'nouveau compte avec un nouveau code');
+  assert.equal((await inscription(api, { motDePasse: 'Client735291' })).statut, 201, 'nouveau compte avec un nouveau code');
   assert.equal((await api('POST', '/admin/clients', { id: 'inconnu' }, admin)).statut, 404);
 });

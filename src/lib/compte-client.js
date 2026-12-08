@@ -1,5 +1,5 @@
 // ------------------------------------------------------------
-// COMPTE CLIENT (site public, derrière « LivraisonActive ») : numéro + code à 6 chiffres.
+// COMPTE CLIENT (site public, derrière « LivraisonActive ») : numéro + mot de passe (les anciens codes à 6 chiffres se connectent toujours).
 // Le jeton de connexion reste dans cet appareil ; le profil (nom, adresses, boutiques favorites) vit sur le serveur.
 // ------------------------------------------------------------
 import { useEffect, useState } from 'react';
