@@ -43,10 +43,10 @@ after(() => { serveur?.kill(); fs.rmSync(dossier, { recursive: true, force: true
 
 test('réglage du passage au réseau : prix et délai contrôlés, relus tels quels', async () => {
   assert.equal((await api('GET', '/livreurs', null, gerant)).reseauPossible, true);
-  assert.equal((await api('POST', '/livreurs/reglage', { reseauPrix: 30, reseauDelai: 0 }, gerant)).statut, 400);
-  assert.equal((await api('POST', '/livreurs/reglage', { reseauPrix: -5, reseauDelai: 5 }, gerant)).statut, 400);
-  const r = await api('POST', '/livreurs/reglage', { reseauPrix: 30, reseauDelai: 5 }, gerant);
-  assert.equal(r.reseauPrix, 30);
+  assert.equal((await api('POST', '/livreurs/reglage', { reseauDelai: 90 }, gerant)).statut, 400);
+  assert.equal((await api('POST', '/livreurs/reglage', { reseauDelai: -5 }, gerant)).statut, 400);
+  const r = await api('POST', '/livreurs/reglage', { reseauDelai: 5 }, gerant);
+  assert.equal(r.reseauPrix, undefined, 'plus de prix à saisir : il est calculé');
   assert.equal(r.reseauDelai, 5);
   assert.equal(r.dispatch, 'tous', 'la règle d’envoi n’a pas bougé');
   assert.equal((await api('GET', '/livreurs', null, gerant)).reseauDelai, 5);
@@ -58,14 +58,14 @@ test('sans livreur au bout du délai, la course est proposée au réseau Kaislo,
   assert.equal((await vue(id)).offre, null, 'trop tôt : rien n’est proposé');
   sql(`UPDATE commandes_en_ligne SET alerte_le = '${new Date(Date.now() - 6 * 60000).toISOString().slice(0, 19).replace('T', ' ')}' WHERE id = '${id}'`);
   const apres = await vue(id);
-  assert.equal(apres.offre.prix, 30);
+  assert.equal(apres.offre.prix, 12.5, 'le prix proposé est celui de la livraison (8 + 1,5 x 3 km)');
   const premiere = lire(`SELECT offre_le FROM commandes_en_ligne WHERE id = '${id}'`)[0].offre_le;
   await vue(id);
   assert.equal(lire(`SELECT offre_le FROM commandes_en_ligne WHERE id = '${id}'`)[0].offre_le, premiere, 'pas de nouvelle proposition à chaque actualisation');
 });
 
 test('offre sans preneur : reproposée après 30 minutes, trois propositions au plus', async () => {
-  await api('POST', '/livreurs/reglage', { reseauPrix: 30, reseauDelai: 5 }, gerant);
+  await api('POST', '/livreurs/reglage', { reseauDelai: 5 }, gerant);
   const { id } = await commande();
   await confirmer(id);
   const iso = (minutes) => new Date(Date.now() - minutes * 60000).toISOString().slice(0, 19) + 'Z';
@@ -76,7 +76,7 @@ test('offre sans preneur : reproposée après 30 minutes, trois propositions au 
   await vue(id);
   assert.equal(n().offre_n, 1, 'tant que l’offre court, rien de nouveau');
   sql(`UPDATE commandes_en_ligne SET offre_le = '${iso(40)}' WHERE id = '${id}'`);
-  assert.equal((await vue(id)).offre.prix, 30);
+  assert.equal((await vue(id)).offre.prix, 12.5);
   assert.equal(n().offre_n, 2);
   sql(`UPDATE commandes_en_ligne SET offre_le = '${iso(40)}' WHERE id = '${id}'`);
   await vue(id);
@@ -84,7 +84,7 @@ test('offre sans preneur : reproposée après 30 minutes, trois propositions au 
   sql(`UPDATE commandes_en_ligne SET offre_le = '${iso(40)}' WHERE id = '${id}'`);
   await vue(id);
   assert.equal(n().offre_n, 3, 'jamais plus de trois propositions');
-  await api('POST', '/livreurs/reglage', { reseauPrix: 0 }, gerant);
+  await api('POST', '/livreurs/reglage', { reseauDelai: 0 }, gerant);
 });
 
 test('une commande déjà prise par un livreur, ou un réglage désactivé, ne part pas au réseau', async () => {
@@ -95,12 +95,12 @@ test('une commande déjà prise par un livreur, ou un réglage désactivé, ne p
   assert.equal((await api('POST', '/commandes-en-ligne/assigner', { id: a, livreurId: l.id }, gerant)).ok, true);
   sql(`UPDATE commandes_en_ligne SET alerte_le = '${vieux}' WHERE id = '${a}'`);
   assert.equal((await vue(a)).offre, null);
-  await api('POST', '/livreurs/reglage', { reseauPrix: 0 }, gerant);
+  await api('POST', '/livreurs/reglage', { reseauDelai: 0 }, gerant);
   const b = (await commande()).id;
   await confirmer(b);
   sql(`UPDATE commandes_en_ligne SET alerte_le = '${vieux}' WHERE id = '${b}'`);
   assert.equal((await vue(b)).offre, null);
-  assert.equal((await api('GET', '/livreurs', null, gerant)).reseauPrix, 0);
+  assert.equal((await api('GET', '/livreurs', null, gerant)).reseauDelai, 0);
 });
 
 test('minutes restantes : position du livreur + point de livraison, jamais sans position fraîche', async () => {

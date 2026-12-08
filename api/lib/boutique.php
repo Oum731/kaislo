@@ -93,7 +93,7 @@ function versBoutique(?array $b, array $commerce): array
         'articlesGros' => count(array_filter(articlesPublies($commerce['id']), fn ($p) => prixGrosValide($p) !== null)),
         'description' => $b['description'] ?? '',
         'livraison' => $b['livraison'] ?? '',
-        'commande' => ['fraisLivraison' => isset($b['frais_livraison']) ? (float) $b['frais_livraison'] : null, 'minimumCommande' => isset($b['minimum_commande']) ? (float) $b['minimum_commande'] : null, 'livre' => empty($b['livraison_off']), 'retrait' => empty($b['retrait_off']), 'paiementEnLigne' => !empty($b['paiement_en_ligne']), 'reversement' => (string) ($b['reversement'] ?? '')],
+        'commande' => ['minimumCommande' => isset($b['minimum_commande']) ? (float) $b['minimum_commande'] : null, 'livre' => empty($b['livraison_off']), 'retrait' => empty($b['retrait_off']), 'paiementEnLigne' => !empty($b['paiement_en_ligne']), 'reversement' => (string) ($b['reversement'] ?? '')],
         'localisation' => isset($b['lat'], $b['lng']) ? ['lat' => (float) $b['lat'], 'lng' => (float) $b['lng']] : null,
         'lien' => $b ? lienBoutique($b['slug']) : '',
         'articlesPublies' => $nbPublies,
@@ -395,7 +395,7 @@ function routeBoutiquePublique(): never
 // Ce que le client peut choisir à la commande dans Kaislo (lot L1)
 function reglagesCommande(array $b): array
 {
-    return ['livre' => empty($b['livraison_off']), 'retrait' => empty($b['retrait_off']), 'frais' => (float) ($b['frais_livraison'] ?? 0), 'minimum' => (float) ($b['minimum_commande'] ?? 0), 'paiementEnLigne' => paiementEnLigneActif() && !empty($b['paiement_en_ligne'])];
+    return ['livre' => empty($b['livraison_off']), 'retrait' => empty($b['retrait_off']), 'minimum' => (float) ($b['minimum_commande'] ?? 0), 'paiementEnLigne' => paiementEnLigneActif() && !empty($b['paiement_en_ligne'])];
 }
 
 // Ce que le public voit d'une boutique : réglages, catégories utilisées et articles publiés (API et page pour Google)
@@ -599,7 +599,7 @@ function routeCommandePublique(): never
     if ($l1) {
         $minimum = (float) ($b['minimum_commande'] ?? 0);
         if ($minimum > 0 && $total < $minimum) throw new ErreurApi('Commande minimum : ' . rtrim(rtrim(number_format($minimum, 2, ',', ' '), '0'), ',') . ' ' . $c['devise']);
-        $frais = $mode === 'livraison' ? arrondirMontant((float) ($b['frais_livraison'] ?? 0), $c['devise']) : 0.0;
+        $frais = $mode === 'livraison' ? fraisLivraisonAuto($b, $c, $adresse)['frais'] : 0.0; // prix calculé (base + distance), voir lib/livraison-tarif.php
         $total = arrondirMontant($total + $frais, $c['devise']);
         $suivi = bin2hex(random_bytes(10));
     }

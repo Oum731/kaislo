@@ -263,7 +263,7 @@ function positionCourse(string $commandeId): ?array
 /** Géocode une adresse avec OpenStreetMap (Nominatim) : ['lat','lng'] ou null. Désactivé par « Geocodage=non » dans le .env. */
 function geocoderAdresse(string $adresse, string $ville, string $pays): ?array
 {
-    if (strtolower((string) lireFichierEnvCle('Geocodage')) === 'non' || trim($adresse) === '') return null;
+    if (strtolower((string) lireFichierEnvCle('Geocodage')) === 'non' || strtolower((string) lireFichierEnvCle('NotificationsMode')) === 'test' || trim($adresse) === '') return null; // pas de réseau pendant les tests
     $url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=' . rawurlencode(strtolower($pays)) . '&q=' . rawurlencode($adresse . ', ' . $ville);
     $ctx = stream_context_create(['http' => ['timeout' => 4, 'header' => "User-Agent: Kaislo/1.0 (suivi de livraison)\r\nAccept-Language: fr\r\n"]]);
     $r = json_decode((string) @file_get_contents($url, false, $ctx), true);
@@ -279,7 +279,7 @@ function destinationCommande(array $c): ?array
     requete('UPDATE commandes_en_ligne SET dest_essai = 1 WHERE id = ?', [$c['id']]);
     $m = requete('SELECT c.ville, c.pays, b.lat, b.lng FROM commerces c LEFT JOIN boutiques b ON b.commerce_id = c.id WHERE c.id = ?', [$c['commerce_id']])->fetch();
     if (!$m) return null;
-    $p = geocoderAdresse((string) $c['adresse'], (string) $m['ville'], (string) $m['pays']);
+    $p = localiserAdresse((string) $c['adresse'], (string) $m['ville'], (string) $m['pays']);
     // Un résultat à plus de 60 km de la boutique est une homonyme d'une autre ville : on l'écarte
     if (!$p || ($m['lat'] !== null && $m['lng'] !== null && distanceKm((float) $m['lat'], (float) $m['lng'], $p['lat'], $p['lng']) > 60)) return null;
     requete('UPDATE commandes_en_ligne SET dest_lat = ?, dest_lng = ? WHERE id = ?', [$p['lat'], $p['lng'], $c['id']]);

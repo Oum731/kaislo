@@ -157,7 +157,18 @@ export default function Boutique({ slugFixe = '', origine = 'accueil' }) {
 
   const cmd = l1 && !pro && !demo ? boutique?.commande || null : null;
   const modeEff = cmd ? (mode === 'retrait' ? (cmd.retrait ? 'retrait' : 'livraison') : (cmd.livre ? 'livraison' : 'retrait')) : 'livraison';
-  const frais = cmd && modeEff === 'livraison' ? cmd.frais : 0;
+  // Prix de la livraison : calculé par le serveur selon la distance (base + prix au km), dès que l'adresse est saisie ; jamais saisi par personne
+  const [devisLivraison, setDevisLivraison] = useState(null); // { adresse, frais }
+  const adresseDevis = form.adresse.trim();
+  useEffect(() => {
+    if (!cmd || modeEff !== 'livraison' || adresseDevis.length < 6) { setDevisLivraison(null); return undefined; }
+    let actif = true;
+    const t = setTimeout(() => {
+      appelApi('POST', '/public/livraison/devis', { b: slug, adresse: adresseDevis }).then((r) => { if (actif) setDevisLivraison({ adresse: adresseDevis, frais: r.frais }); }).catch(() => { if (actif) setDevisLivraison(null); });
+    }, 700);
+    return () => { actif = false; clearTimeout(t); };
+  }, [cmd, modeEff, adresseDevis, slug]);
+  const frais = cmd && modeEff === 'livraison' && devisLivraison?.adresse === adresseDevis ? devisLivraison.frais : 0;
 
   // Code promo : le serveur le vérifie et calcule la remise (il la recalcule à la commande)
   const verifierPromo = async () => {
@@ -342,7 +353,7 @@ export default function Boutique({ slugFixe = '', origine = 'accueil' }) {
 
       {panier.length > 0 && !panierOuvert && (
         <button className="vitrine-barre btn grand bloc" onClick={() => setPanierOuvert(true)}>
-          {tr('Voir mon panier ({0}) · {1}', [nombreArticles(panier), formatPrix(total + (modeEff === 'livraison' ? (cmd?.frais || 0) : 0), devise)])}
+          {tr('Voir mon panier ({0}) · {1}', [nombreArticles(panier), formatPrix(total, devise)])}
         </button>
       )}
 
@@ -406,7 +417,7 @@ export default function Boutique({ slugFixe = '', origine = 'accueil' }) {
               <div className="pile" role="group" aria-label={tr('Livraison ou retrait')}>
                 <span className="petit"><b>{tr('Comment recevoir votre commande ?')}</b></span>
                 <div className="ligne" style={{ gap: 8 }}>
-                  <button type="button" className={'btn petit ' + (modeEff === 'livraison' ? '' : 'secondaire')} aria-pressed={modeEff === 'livraison'} onClick={() => setMode('livraison')}>{tr('Livraison')}{cmd.frais > 0 ? ' · ' + formatPrix(cmd.frais, devise) : ' ' + tr('offerte')}</button>
+                  <button type="button" className={'btn petit ' + (modeEff === 'livraison' ? '' : 'secondaire')} aria-pressed={modeEff === 'livraison'} onClick={() => setMode('livraison')}>{tr('Livraison')}{frais > 0 ? ' · ' + formatPrix(frais, devise) : ''}</button>
                   <button type="button" className={'btn petit ' + (modeEff === 'retrait' ? '' : 'secondaire')} aria-pressed={modeEff === 'retrait'} onClick={() => setMode('retrait')}>{tr('Retrait en boutique')}</button>
                 </div>
               </div>

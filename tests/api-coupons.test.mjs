@@ -43,7 +43,7 @@ test('codes promo : création, remise en pourcentage sur les articles seulement,
   const r = await commande(api, { coupon: 'bienvenue10', mode: 'livraison' });
   assert.equal(r.statut, 201, JSON.stringify(r));
   assert.equal(r.commande.remise, 20);
-  assert.equal(r.commande.total, 200 - 20 + 10, 'la livraison n’est pas remisée');
+  assert.equal(r.commande.total, 200 - 20 + 12.5, 'la livraison n’est pas remisée');
   const liste = (await api('GET', '/commandes-en-ligne', null, jeton)).commandes[0];
   assert.equal(liste.remise, 20); assert.equal(liste.coupon, 'BIENVENUE10');
   assert.equal((await commande(api, { coupon: 'BIENVENUE10' })).statut, 400, 'une seule utilisation autorisée');

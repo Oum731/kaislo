@@ -142,14 +142,11 @@ function routeLivreursReglage(): never
         if (!in_array($d, DISPATCH_VALIDES, true)) throw new ErreurApi('Règle d’envoi inconnue');
         requete('UPDATE boutiques SET dispatch = ?, modifie_le = ? WHERE commerce_id = ?', [$d, maintenant(), $u['commerce_id']]);
     }
-    // Passage automatique au réseau Kaislo : prix proposé et délai sans livreur du restaurant (prix vide ou 0 = désactivé)
-    if (array_key_exists('reseauPrix', $e)) {
-        $prix = is_numeric($e['reseauPrix'] ?? null) ? (float) $e['reseauPrix'] : 0.0;
-        $delai = is_numeric($e['reseauDelai'] ?? null) ? (int) $e['reseauDelai'] : 5;
-        if ($prix < 0 || $prix > 1000000) throw new ErreurApi('Prix de course invalide');
-        if ($prix > 0 && ($delai < 1 || $delai > 60)) throw new ErreurApi('Le délai doit être de 1 à 60 minutes');
-        $devise = (string) (requete('SELECT devise FROM commerces WHERE id = ?', [$u['commerce_id']])->fetch()['devise'] ?? '');
-        requete('UPDATE boutiques SET reseau_prix = ?, reseau_delai = ?, modifie_le = ? WHERE commerce_id = ?', [$prix > 0 ? arrondirMontant($prix, $devise) : null, $prix > 0 ? $delai : null, maintenant(), $u['commerce_id']]);
+    // Passage automatique au réseau Kaislo : délai en minutes sans livreur du restaurant (0 ou vide = désactivé). Le prix de la course est celui de la livraison (calculé).
+    if (array_key_exists('reseauDelai', $e)) {
+        $delai = is_numeric($e['reseauDelai'] ?? null) ? (int) $e['reseauDelai'] : 0;
+        if ($delai < 0 || $delai > 60) throw new ErreurApi('Le délai doit être de 1 à 60 minutes');
+        requete('UPDATE boutiques SET reseau_delai = ?, modifie_le = ? WHERE commerce_id = ?', [$delai > 0 ? $delai : null, maintenant(), $u['commerce_id']]);
     }
     repondre(['ok' => true] + reglagesLivreurs($u['commerce_id']));
 }
@@ -157,8 +154,8 @@ function routeLivreursReglage(): never
 /** Règles du restaurant : envoi aux livreurs et passage automatique au réseau Kaislo. */
 function reglagesLivreurs(string $commerceId): array
 {
-    $b = requete('SELECT reseau_prix, reseau_delai FROM boutiques WHERE commerce_id = ?', [$commerceId])->fetch() ?: [];
-    return ['dispatch' => dispatchCommerce($commerceId), 'reseauPrix' => (float) ($b['reseau_prix'] ?? 0), 'reseauDelai' => (int) ($b['reseau_delai'] ?? 0), 'reseauPossible' => optionLivraison('independants')];
+    $b = requete('SELECT reseau_delai FROM boutiques WHERE commerce_id = ?', [$commerceId])->fetch() ?: [];
+    return ['dispatch' => dispatchCommerce($commerceId), 'reseauDelai' => (int) ($b['reseau_delai'] ?? 0), 'reseauPossible' => optionLivraison('independants')];
 }
 
 // ---------- Alertes ----------
@@ -209,17 +206,17 @@ function escaladerVersReseau(): int
     if (!livraisonActive() || !optionLivraison('independants')) return 0;
     $expiree = maintenant(-OFFRE_DUREE_SECONDES);
     // Jamais proposée (délai écoulé) ou proposée sans preneur depuis 30 minutes (reproposée, trois propositions au plus par course)
-    $lignes = requete("SELECT o.*, b.reseau_prix, b.reseau_delai FROM commandes_en_ligne o JOIN boutiques b ON b.commerce_id = o.commerce_id
+    $lignes = requete("SELECT o.*, b.reseau_delai FROM commandes_en_ligne o JOIN boutiques b ON b.commerce_id = o.commerce_id
         WHERE o.statut IN ('confirmee', 'prete') AND (o.livreur_id IS NULL OR o.livreur_id = '') AND o.alerte_le IS NOT NULL
         AND (o.offre_le IS NULL OR o.offre_le < ?) AND COALESCE(o.offre_n, 0) < " . PROPOSITIONS_RESEAU_MAX . "
-        AND b.reseau_prix > 0 AND b.reseau_delai > 0 AND (o.mode IS NULL OR o.mode = '' OR o.mode = 'livraison') LIMIT 50", [$expiree])->fetchAll();
+        AND b.reseau_delai > 0 AND (o.mode IS NULL OR o.mode = '' OR o.mode = 'livraison') LIMIT 50", [$expiree])->fetchAll();
     $n = 0;
     foreach ($lignes as $o) {
         $relance = $o['offre_le'] !== null;
         if (!$relance && strtotime((string) $o['alerte_le']) + (int) $o['reseau_delai'] * 60 > time()) continue;
         $q = requete("UPDATE commandes_en_ligne SET offre_le = ?, offre_prix = ?, offre_n = COALESCE(offre_n, 0) + 1, modifie_le = ?
             WHERE id = ? AND (offre_le IS NULL OR offre_le < ?) AND COALESCE(offre_n, 0) < " . PROPOSITIONS_RESEAU_MAX . " AND (livreur_id IS NULL OR livreur_id = '') AND statut IN ('confirmee', 'prete')",
-            [maintenant(), (float) $o['reseau_prix'], maintenant(), $o['id'], $expiree]);
+            [maintenant(), prixCourseReseau($o), maintenant(), $o['id'], $expiree]);
         if ($q->rowCount() !== 1) continue;
         $n++;
         journaliser($o['commerce_id'], null, 'course-reseau-auto', ['numero' => (int) $o['numero'], 'fois' => (int) ($o['offre_n'] ?? 0) + 1]);
@@ -230,4 +227,11 @@ function escaladerVersReseau(): int
         try { envoyerPush($o['commerce_id'], 'commande', 'Réseau Kaislo', $texte, '/app/'); } catch (Throwable) { /* le gérant le verra dans la commande */ }
     }
     return $n;
+}
+
+/** Prix proposé aux livreurs du réseau : celui de la livraison de la commande (calculé), à défaut le minimum du barème de la devise. */
+function prixCourseReseau(array $o): float
+{
+    if ((float) ($o['frais'] ?? 0) > 0) return (float) $o['frais'];
+    return (float) (tarifsLivraison()[$o['devise']]['minimum'] ?? 0);
 }

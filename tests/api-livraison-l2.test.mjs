@@ -65,7 +65,7 @@ test('de la commande à la remise : attribution, récupération, code du client'
   // Le livreur voit seulement cette course
   const c1 = await api('GET', '/public/course?cle=' + cle1);
   assert.equal(c1.course.client.adresse, '12 rue Ibn Sina');
-  assert.equal(c1.course.total, 40);
+  assert.equal(c1.course.total, 42.5);
   assert.equal(c1.course.boutique, 'Épicerie L2');
   assert.equal(JSON.stringify(c1).includes('code'), false, 'le code de remise n’est jamais montré au livreur');
   // Il ne peut pas livrer avant d'avoir récupéré

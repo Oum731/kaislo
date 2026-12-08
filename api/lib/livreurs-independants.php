@@ -171,8 +171,10 @@ function routeCommandeOffrir(): never
         if (($c['mode'] ?: 'livraison') !== 'livraison') throw new ErreurApi('Cette commande est à retirer en boutique : pas de livreur');
         if (!in_array($c['statut'], ['confirmee', 'prete'], true)) throw new ErreurApi('Acceptez d’abord la commande, avant de chercher un livreur');
         if (!empty($c['livreur_id'])) throw new ErreurApi('Cette commande a déjà un livreur');
-        if (!is_numeric($e['prix'] ?? null) || (float) $e['prix'] <= 0 || (float) $e['prix'] > 1000000) throw new ErreurApi('Indiquez le prix de la course');
-        requete('UPDATE commandes_en_ligne SET offre_le = ?, offre_prix = ?, modifie_le = ? WHERE id = ?', [maintenant(), arrondirMontant((float) $e['prix'], $c['devise']), maintenant(), $c['id']]);
+        // Le prix de la course est celui de la livraison (calculé) ; un prix explicite reste accepté par l'API (compatibilité)
+        $prix = is_numeric($e['prix'] ?? null) && (float) $e['prix'] > 0 && (float) $e['prix'] <= 1000000 ? (float) $e['prix'] : prixCourseReseau($c);
+        if ($prix <= 0) throw new ErreurApi('Le prix de la course n’a pas pu être calculé');
+        requete('UPDATE commandes_en_ligne SET offre_le = ?, offre_prix = ?, offre_n = COALESCE(offre_n, 0) + 1, modifie_le = ? WHERE id = ?', [maintenant(), arrondirMontant($prix, $c['devise']), maintenant(), $c['id']]);
     }
     repondre(['ok' => true, 'commande' => versCommandeLigne(requete('SELECT * FROM commandes_en_ligne WHERE id = ?', [$c['id']])->fetch())]);
 }

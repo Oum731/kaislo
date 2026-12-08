@@ -21,7 +21,6 @@ export function BlocLivraison({ commande: c, jeton, pays, surChange, surErreur }
   const [ajout, setAjout] = useState(null); // { nom, telephone } pendant la création d'un livreur
   const [occupe, setOccupe] = useState(false);
   const [independants, setIndependants] = useState(false); // lot L5 : option ouverte sur le serveur
-  const [prix, setPrix] = useState('');
   useEffect(() => { optionLivraison('independants').then(setIndependants); }, []);
   if (c.mode !== 'livraison' || !STATUTS_LIVRABLES.includes(c.statut)) return null;
 
@@ -57,7 +56,7 @@ export function BlocLivraison({ commande: c, jeton, pays, surChange, surErreur }
 
   const offrir = async (annuler) => {
     setOccupe(true);
-    try { surChange((await appelApi('POST', '/commandes-en-ligne/offrir', annuler ? { id: c.id, annuler: true } : { id: c.id, prix: Number(String(prix).replace(',', '.')) }, jeton)).commande); } catch (e) { erreur(e); }
+    try { surChange((await appelApi('POST', '/commandes-en-ligne/offrir', annuler ? { id: c.id, annuler: true } : { id: c.id }, jeton)).commande); } catch (e) { erreur(e); }
     setOccupe(false);
   };
   const envoi = c.livreur && c.lienCourse && !c.independant
@@ -84,8 +83,7 @@ export function BlocLivraison({ commande: c, jeton, pays, surChange, surErreur }
         </div>
       ) : (
         <div className="pile">
-          <label className="champ"><span>{tr('Prix de la course pour un livreur Kaislo ({0})', [c.devise])}</span><input inputMode="decimal" value={prix} onChange={(e) => setPrix(e.target.value)} /></label>
-          <button className="btn secondaire" disabled={occupe || !prix} onClick={() => offrir(false)}>{tr('Demander un livreur Kaislo')}</button>
+          <button className="btn secondaire" disabled={occupe} onClick={() => offrir(false)}>{tr('Demander un livreur Kaislo')}</button>
         </div>
       ))}
       {!ouvert && <button className="btn secondaire" onClick={ouvrir}>{c.livreur ? tr('Changer de livreur') : tr('Assigner un livreur')}</button>}
