@@ -1859,3 +1859,56 @@ body:has(.acc-nav) .chat-bouton { bottom: calc(96px + env(safe-area-inset-bottom
 .acc-commande-ligne { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--bordure); border-radius: 18px; text-align: left; font: inherit; color: inherit; cursor: pointer; width: 100%; box-shadow: 0 2px 10px rgba(20, 33, 28, 0.06); }
 .acc-commande-infos { display: grid; flex: 1; min-width: 0; }
 .acc-a-propos.toujours { display: flex; }
+
+/* ---------- Suivi d'une commande : écran moderne (carte de statut, étapes, code, récapitulatif) ---------- */
+.sv-barre { position: sticky; top: 0; z-index: 3; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; padding: 10px 14px; background: rgba(246, 245, 241, 0.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--bordure); text-align: center; }
+.sv-retour { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--bordure); box-shadow: 0 2px 8px rgba(20, 33, 28, 0.08); color: var(--encre); cursor: pointer; }
+.sv-page { max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; display: grid; gap: 14px; }
+.sv-squelette { height: 180px; border-radius: 24px; }
+.sv-hero { border-radius: 26px; padding: 18px 18px 20px; color: #fff; background: linear-gradient(135deg, #04431a 0%, #0a6a2b 60%, #3f9a4d 100%); box-shadow: 0 12px 30px rgba(5, 86, 31, 0.28); display: grid; gap: 18px; }
+.sv-hero.livree { background: linear-gradient(135deg, #0b3d19, #1f7a4d); }
+.sv-hero.annulee { background: linear-gradient(135deg, #5b1f16, #b4412f); box-shadow: 0 12px 30px rgba(180, 65, 47, 0.28); }
+.sv-hero-haut { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sv-puce { background: rgba(255, 255, 255, 0.18); border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 700; }
+.sv-boutique { font-size: 14px; opacity: 0.9; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sv-hero-corps { display: flex; align-items: center; gap: 16px; text-align: left; }
+.sv-hero-corps h1 { margin: 0; font-size: 28px; line-height: 1.1; font-family: var(--marque); }
+.sv-hero-corps p { margin: 4px 0 0; opacity: 0.92; font-size: 15px; }
+.sv-hero-icone { flex: none; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: #c8f06a; color: #0b3d19; }
+.sv-hero-icone .ic { width: 30px; height: 30px; }
+.sv-hero.annulee .sv-hero-icone { background: #fff; color: var(--rouge); }
+.sv-hero-icone.pulse { animation: sv-pulse 1.8s ease-out infinite; }
+@keyframes sv-pulse { 0% { box-shadow: 0 0 0 0 rgba(200, 240, 106, 0.55); } 100% { box-shadow: 0 0 0 16px rgba(200, 240, 106, 0); } }
+@media (prefers-reduced-motion: reduce) { .sv-hero-icone.pulse { animation: none; } }
+.sv-progression { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.22); overflow: hidden; }
+.sv-progression i { display: block; height: 100%; border-radius: 3px; background: #c8f06a; transition: width 0.6s ease; }
+.sv-carte { background: var(--surface); border: 1px solid var(--bordure); border-radius: 22px; padding: 16px 18px; display: grid; gap: 10px; text-align: left; box-shadow: 0 3px 14px rgba(20, 33, 28, 0.06); }
+.sv-titre-carte { font-size: 16px; }
+.sv-etapes { list-style: none; margin: 0; padding: 0; display: grid; }
+.sv-etape { position: relative; display: flex; align-items: center; gap: 14px; min-height: 44px; font-size: 15px; color: var(--encre-3); }
+.sv-etape:not(:last-child)::after { content: ''; position: absolute; left: 13px; top: 36px; bottom: -8px; width: 2px; background: var(--bordure); }
+.sv-etape.ok:not(:last-child)::after { background: var(--vert); }
+.sv-point { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 2px solid var(--bordure-forte); color: #fff; }
+.sv-etape.ok { color: var(--encre-2); }
+.sv-etape.ok .sv-point { background: var(--vert); border-color: var(--vert); }
+.sv-etape.ok .sv-point .ic { width: 15px; height: 15px; stroke-width: 3; }
+.sv-etape.en-cours { color: var(--encre); font-weight: 800; }
+.sv-etape.en-cours .sv-point { border-color: var(--vert); box-shadow: 0 0 0 5px var(--vert-clair); }
+.sv-etape.en-cours .sv-point::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--vert); }
+.sv-livreur { grid-auto-flow: column; justify-content: start; align-items: center; gap: 14px; }
+.sv-carte-map { padding: 10px; }
+.sv-carte-map > * { border-radius: 14px; overflow: hidden; }
+.sv-carte-map p { padding: 0 8px 4px; }
+.sv-code { text-align: center; justify-items: center; background: linear-gradient(180deg, #fdf1d3, #fff); border-color: #f1d98f; }
+.sv-chiffres { display: flex; gap: 10px; }
+.sv-chiffres span { width: 52px; height: 64px; border-radius: 14px; display: grid; place-items: center; background: #fff; border: 2px solid var(--safran); font-size: 30px; font-weight: 800; color: #3b2a12; box-shadow: 0 4px 10px rgba(138, 90, 18, 0.15); }
+.sv-notif { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--vert-clair); border: 1px solid #cfe2d7; border-radius: 20px; padding: 14px 16px; font: inherit; color: inherit; cursor: pointer; }
+.sv-notif-icone { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--vert); color: #fff; }
+.sv-notif-texte { display: grid; flex: 1; gap: 2px; }
+.sv-message { text-align: center; margin: 0; }
+.sv-ligne { display: flex; gap: 10px; align-items: baseline; font-size: 15px; }
+.sv-qte { min-width: 30px; font-weight: 800; color: var(--vert); }
+.sv-ligne-fin { justify-content: space-between; border-top: 1px dashed var(--bordure); padding-top: 10px; margin-top: 2px; }
+.sv-total { display: flex; justify-content: space-between; font-size: 18px; border-top: 1px solid var(--bordure); padding-top: 12px; }
+.sv-ecrire { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; border-radius: 999px; background: #25d366; color: #fff; font-weight: 800; text-decoration: none; box-shadow: 0 6px 16px rgba(37, 211, 102, 0.35); }
+body:has(.acc-nav) .sv-page { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
