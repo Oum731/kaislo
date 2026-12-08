@@ -120,5 +120,8 @@ function routeAdminMessagesEcrire(): never
     requete('INSERT INTO messages (id, commerce_id, auteur, auteur_id, auteur_nom, texte, cree_le, lu_le) VALUES (?, ?, ?, ?, ?, ?, ?, NULL)', [
         nouvelId('m'), $id, 'amorac', $admin['id'], 'Équipe Kaislo', texteMessage($e), maintenant(),
     ]);
+    // Le gérant est prévenu sur son téléphone (la réponse de l'équipe n'attend plus qu'il ouvre l'écran Aide)
+    $texte = mb_substr(texteMessage($e), 0, 140);
+    apresReponse(function () use ($id, $texte) { try { envoyerPush($id, 'message', 'Équipe Kaislo', $texte, '/app/?e=aide'); } catch (Throwable $err) { error_log('[Kaislo push] message : ' . $err->getMessage()); } });
     repondre(['ok' => true, 'messages' => conversation($id)], 201);
 }

@@ -8,7 +8,7 @@
 // ------------------------------------------------------------
 import { useCallback, useEffect, useState } from 'react';
 import { paysParId, PAYS, typeCommerce } from '@/lib/donnees/modeles';
-import { formatPrix, formatDate, initiales, NOMS_DEVISES } from '@/lib/utils/format';
+import { formatPrix, formatDate, initiales, NOMS_DEVISES, zeroDevise } from '@/lib/utils/format';
 import { Icone, Feuille, ChampMontant, ChampTelephone, ChampVille, ChampMotDePasse } from '@/components/ui';
 import { SITE_URL, SOCIETE } from '@/config';
 import { livrerFichier, MIME_PDF } from '@/lib/export/livrer';
@@ -18,7 +18,9 @@ const LIBELLES = { attente: 'En attente', a_payer: 'À payer', payee: 'Payée', 
 const CLASSES = { attente: 'safran', a_payer: '', payee: 'gris', annulee: 'rouge' };
 
 // Montants groupés par devise : { FCFA: 21000, MAD: 150 } -> « 21 000 FCFA · 150 DH »
-export const totalDevises = (t) => Object.entries(t || {}).filter(([, m]) => m).map(([dev, m]) => formatPrix(m, dev)).join(' · ') || '0,00';
+export const deviseDe = (pays) => paysParId(pays)?.devise || 'XOF';
+export const vide = (t) => !Object.values(t || {}).some(Boolean);
+export const totalDevises = (t, dev = 'XOF') => Object.entries(t || {}).filter(([, m]) => m).map(([dev, m]) => formatPrix(m, dev)).join(' · ') || zeroDevise(dev);
 
 export default function VueCommerciaux({ ctx, EnTeteAdmin }) {
   const [donnees, setDonnees] = useState(null);
@@ -38,7 +40,7 @@ export default function VueCommerciaux({ ctx, EnTeteAdmin }) {
   const total = (statut) => {
     const t = {};
     for (const c of commerciaux) for (const [dev, m] of Object.entries(c.totaux[statut] || {})) t[dev] = (t[dev] || 0) + m;
-    return totalDevises(t);
+    return totalDevises(t, deviseDe(commerciaux[0]?.pays));
   };
   return (
     <>
@@ -85,7 +87,7 @@ export default function VueCommerciaux({ ctx, EnTeteAdmin }) {
                 <span className="tres-petit muet bloc-texte">{c.telephone} · {c.clients} client(s) · {c.clientsAbonnes} abonné(s) · {c.clientsValides} validé(s)</span>
               </span>
               <span style={{ textAlign: 'right' }}>
-                <b className="bloc-texte petit">{totalDevises(c.totaux.a_payer)}</b>
+                <b className="bloc-texte petit">{totalDevises(c.totaux.a_payer, deviseDe(c.pays))}</b>
                 <span className="tres-petit muet">à payer</span>
               </span>
             </button>
@@ -177,9 +179,9 @@ function FicheCommercial({ id, ctx, fermer, modifier }) {
           <div className="carte">
             <h3>Commissions</h3>
             <div className="grille-3" style={{ marginTop: 10 }}>
-              <div><p className="tres-petit muet">En attente</p><b className="petit">{totalDevises(c.totaux.attente)}</b></div>
-              <div><p className="tres-petit muet">À payer</p><b className="petit vert-texte">{totalDevises(c.totaux.a_payer)}</b></div>
-              <div><p className="tres-petit muet">Versé</p><b className="petit">{totalDevises(c.totaux.payee)}</b></div>
+              <div><p className="tres-petit muet">En attente</p><b className="petit">{totalDevises(c.totaux.attente, deviseDe(c.pays))}</b></div>
+              <div><p className="tres-petit muet">À payer</p><b className="petit vert-texte">{totalDevises(c.totaux.a_payer, deviseDe(c.pays))}</b></div>
+              <div><p className="tres-petit muet">Versé</p><b className="petit">{totalDevises(c.totaux.payee, deviseDe(c.pays))}</b></div>
             </div>
           </div>
           <div className="carte pile">
@@ -196,7 +198,7 @@ function FicheCommercial({ id, ctx, fermer, modifier }) {
                 <button className="lien tres-petit" style={{ textAlign: 'left' }} onClick={() => setChoix(Object.fromEntries(aPayer.map((m) => [m.id, true])))}>Tout cocher</button>
                 <label className="champ"><span>Moyen de versement</span><select value={moyen} onChange={(e) => setMoyen(e.target.value)}>{MOYENS_VERSEMENT.map((x) => <option key={x}>{x}</option>)}</select></label>
                 <button className="btn bloc" disabled={!coches.length} onClick={() => action({ action: 'payer', ids: coches.map((m) => m.id), moyen }, 'Versement enregistré')}>
-                  <Icone nom="ok" /> Marquer comme versé {coches.length ? '(' + totalDevises(totalCoche) + ')' : ''}
+                  <Icone nom="ok" /> Marquer comme versé {coches.length ? '(' + totalDevises(totalCoche, deviseDe(c.pays)) + ')' : ''}
                 </button>
               </>
             )}
@@ -207,7 +209,7 @@ function FicheCommercial({ id, ctx, fermer, modifier }) {
             <h3>Primes par palier</h3>
             {primes.map((p) => (
               <div key={p.clients} className="ligne espace petit">
-                <span>{p.clients} clients validés · {totalDevises(p.montant) === '0,00' ? 'montant à définir' : totalDevises(p.montant)}</span>
+                <span>{p.clients} clients validés · {vide(p.montant) ? 'montant à définir' : totalDevises(p.montant, deviseDe(c.pays))}</span>
                 {p.payeeLe ? <span className="badge gris">versée le {formatDate(p.payeeLe)}</span>
                   : p.atteint ? <button className="btn petit" onClick={() => setPrime({ palier: p.clients, montant: Object.values(p.montant)[0] || null, devise: Object.keys(p.montant)[0] || 'FCFA' })}>Verser</button>
                   : <span className="badge safran">{c.clientsValides}/{p.clients}</span>}

@@ -83,3 +83,8 @@ export function quantiteUnite(quantite, unite) {
   const texte = Number.isInteger(q) ? String(q) : q.toLocaleString(localeIntl(), { maximumFractionDigits: 3 });
   return !unite || unite === 'pièce' ? texte : texte + ' ' + tr(unite);
 }
+
+// « 0,00 FCFA » : un montant nul avec la devise du compte (jamais un tiret ni un nombre sans devise)
+export function zeroDevise(devise) {
+  return '0,00 ' + symbole(devise || 'XOF');
+}
