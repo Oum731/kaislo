@@ -459,7 +459,7 @@ export const trancheSession = (set, get) => ({
       get().fermer();
       get().arreterSynchro();
       await get().ouvrirCompteServeur(rep);
-      get().message(tr('Commerce « {0} » créé : essai gratuit de 30 jours', [rep.commerce.nom]));
+      get().message(tr('Commerce « {0} » créé : essai gratuit de 15 jours', [rep.commerce.nom]));
       return null;
     } catch (e) {
       return e.horsLigne ? tr('Pas de connexion internet : la création d’un commerce demande internet.') : e.message;
@@ -493,7 +493,7 @@ export const trancheSession = (set, get) => ({
       const d = creerCommerce(infos);
       set({ d });
       get().ouvrirSession(d.utilisateurs[0]);
-      get().message(tr('Bienvenue sur Kaislo ! Essai gratuit de 30 jours activé.'));
+      get().message(tr('Bienvenue sur Kaislo ! Essai gratuit de 15 jours activé.'));
       return null;
     }
     set({ connexionEnCours: true });
@@ -519,7 +519,7 @@ export const trancheSession = (set, get) => ({
       set({ d });
       get().ouvrirSession(d.utilisateurs[0]);
       get().demarrerSynchro();
-      get().message(tr('Bienvenue sur Kaislo ! Essai gratuit de 30 jours activé.'));
+      get().message(tr('Bienvenue sur Kaislo ! Essai gratuit de 15 jours activé.'));
       suivreInscription(); // compte l'inscription dans Google Ads (seulement si le visiteur a accepté la mesure)
       get().proposerBiometrie(d.utilisateurs[0]);
       return null;

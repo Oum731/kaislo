@@ -178,7 +178,7 @@ export function Hero({ titre, chapo, lienDemo, garanties, capture, captureMobile
           <h1>{titre}</h1>
           <p className="chapo">{chapo}</p>
           <div className="boutons">
-            <Link prefetch={false} href={LIEN_INSCRIPTION} className="btn grand">{tr('Essayer gratuitement 30 jours')}</Link>
+            <Link prefetch={false} href={LIEN_INSCRIPTION} className="btn grand">{tr('Essayer gratuitement 15 jours')}</Link>
             <Link href={lienDemo} className="btn secondaire grand">{tr('Voir la démo')} <Icone nom="droite" taille="sm" /></Link>
           </div>
           <div className="garanties">
@@ -372,10 +372,10 @@ export function DonneesLogiciel({ description }) {
     url: SITE_URL,
     inLanguage: langueActive(),
     publisher: { '@type': 'Organization', name: 'Amorac', url: 'https://amorac.com' },
-    // Essai gratuit de 30 jours (les prix de l'abonnement dépendent du pays)
+    // Essai gratuit de 15 jours (les prix de l'abonnement dépendent du pays)
     featureList: [tr('Ventes et tickets (imprimés, WhatsApp ou sans ticket)'), tr('Gestion de stock et inventaire'), tr('Carnet de crédit des clients'), tr('Comptes du soir par mode de paiement (espèces, mobile money, carte)'), tr('Marges, dépenses et statistiques'), tr('Fonctionne sans internet'), tr('Vendeurs avec code PIN et droits')],
     offers: [
-      { '@type': 'Offer', name: tr('Essai gratuit'), price: '0', priceCurrency: 'EUR', description: tr('Essai gratuit de 30 jours, sans engagement'), url: SITE_URL + '/app/?inscription=1' },
+      { '@type': 'Offer', name: tr('Essai gratuit'), price: '0', priceCurrency: 'EUR', description: tr('Essai gratuit de 15 jours, sans engagement'), url: SITE_URL + '/app/?inscription=1' },
       { '@type': 'AggregateOffer', name: tr('Abonnement mensuel par métier'), priceCurrency: 'EUR', lowPrice: String(Math.min(...FORMULES.map((f) => f.prix.EUR))), highPrice: String(Math.max(...FORMULES.map((f) => f.prix.EUR))), offerCount: FORMULES.length, url: SITE_URL + '/tarifs/' },
     ],
     screenshot: SITE_URL + '/og-image.png',

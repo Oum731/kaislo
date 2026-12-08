@@ -78,7 +78,7 @@ function Accueil() {
         <Icone nom="sortie" /> {tr('Se connecter')}</button>
       <button className="btn secondaire bloc" style={{ marginTop: 10 }} onClick={() => useKaislo.setState({ etapeConnexion: 'inscription' })}>
         <Icone nom="plus" /> {tr('Créer mon commerce')}</button>
-      <p className="tres-petit muet centre" style={{ marginTop: 8 }}>{tr('Essai gratuit de 30 jours · 2 minutes · sans engagement')}</p>
+      <p className="tres-petit muet centre" style={{ marginTop: 8 }}>{tr('Essai gratuit de 15 jours · 2 minutes · sans engagement')}</p>
       <div style={{ marginTop: 16 }}><InstallerApp /></div>
 
       <p className="section-titre">{tr('Essayer avec un commerce d’exemple')}</p>

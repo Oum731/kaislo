@@ -58,7 +58,7 @@ export default function Tutoriels({ lang }) {
         />
         <AppelFinal
           titre={tr('Convaincu ? Essayez avec vos propres articles.')}
-          texte={tr('Créez votre commerce en deux minutes : 30 jours gratuits, sans carte bancaire.')}
+          texte={tr('Créez votre commerce en deux minutes : 15 jours gratuits, sans carte bancaire.')}
           lienDemo={LIEN_DEMO_RESTO}
         />
       </main>

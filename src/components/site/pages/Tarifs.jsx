@@ -50,7 +50,7 @@ export default function Tarifs({ lang }) {
             <h1>{tr('Un prix simple, selon votre métier.')}</h1>
             <p className="chapo">{tr('Chaque formule comprend')} <b>{tr('1 poste avec jusqu’à {0} vendeurs', [VENDEURS_PAR_POSTE])}</b>{tr(', plus le gérant. Premier mois gratuit, sans engagement.')}</p>
             <div className="ligne" style={{ gap: 10, flexWrap: 'wrap', marginTop: 18 }}>
-              <Link prefetch={false} href={LIEN_INSCRIPTION} className="btn grand">{tr('Essayer gratuitement 30 jours')}</Link>
+              <Link prefetch={false} href={LIEN_INSCRIPTION} className="btn grand">{tr('Essayer gratuitement 15 jours')}</Link>
               <Link prefetch={false} href={LIEN_DEMO_RESTO} className="btn secondaire grand">{tr('Voir la démo')}</Link>
             </div>
           </div>
@@ -91,7 +91,7 @@ export default function Tarifs({ lang }) {
                   <li>{tr('Un abonnement par activité, au tarif de son métier')}</li>
                   <li>{tr('10 % de remise sur le 2e commerce et les suivants')}</li>
                   <li>{tr('Le total de tous vos abonnements est affiché, et vous payez en une seule fois')}</li>
-                  <li>{tr('30 jours d’essai gratuit pour chaque nouveau commerce')}</li>
+                  <li>{tr('15 jours d’essai gratuit pour chaque nouveau commerce')}</li>
                 </ul>
                 <p className="petit muet" style={{ marginTop: 12 }}>{tr('Dans l’application : Compte → Mes commerces → Ajouter un commerce. Essayez-le dans la démo.')}</p>
               </div>
@@ -108,7 +108,7 @@ export default function Tarifs({ lang }) {
             <p className="petit" style={{ marginTop: 18 }}>{tr('Vous voulez vendre Kaislo autour de vous ?')} <Link href="/devenir-commercial/" className="lien">{tr('Devenez commercial Kaislo →')}</Link></p>
           </div>
         </section>
-        <AppelFinal titre={tr('Essayez Kaislo gratuitement pendant 30 jours.')} texte={tr('Catégories et unités de votre métier déjà prêtes. Sans engagement, sans carte bancaire.')} lienDemo={LIEN_DEMO_RESTO} />
+        <AppelFinal titre={tr('Essayez Kaislo gratuitement pendant 15 jours.')} texte={tr('Catégories et unités de votre métier déjà prêtes. Sans engagement, sans carte bancaire.')} lienDemo={LIEN_DEMO_RESTO} />
       </main>
       <PiedSite />
     </div>

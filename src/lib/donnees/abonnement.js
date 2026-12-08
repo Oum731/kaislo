@@ -6,7 +6,7 @@
 // statut : 'essai' | 'actif' | 'suspendu'  (« expiré » est calculé)
 // ------------------------------------------------------------
 
-export const DUREE_ESSAI_JOURS = 30;
+export const DUREE_ESSAI_JOURS = 15;
 
 // Offres proposées. Les prix sont des EXEMPLES, modifiables dans /admin.
 export const OFFRES_DEFAUT = [

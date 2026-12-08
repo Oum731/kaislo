@@ -67,7 +67,7 @@ const SECTIONS = [
     id: 'essai',
     titre: 'Essai gratuit',
     contenu: (
-      <p>Chaque nouveau Commerce bénéficie d’un <b>essai gratuit de 30 jours</b>, avec toutes les fonctions, sans moyen de paiement demandé et sans engagement. À la fin de l’essai, il suffit de payer la formule de votre métier pour continuer. Sans abonnement, l’accès peut être limité, mais vos données restent conservées selon l’article « Fin du contrat ».</p>
+      <p>Chaque nouveau Commerce bénéficie d’un <b>essai gratuit de 15 jours</b>, avec toutes les fonctions, sans moyen de paiement demandé et sans engagement. À la fin de l’essai, il suffit de payer la formule de votre métier pour continuer. Sans abonnement, l’accès peut être limité, mais vos données restent conservées selon l’article « Fin du contrat ».</p>
     ),
   },
   {

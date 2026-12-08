@@ -26,7 +26,7 @@ const COMMUNES = () => ([
 const QUESTIONS_COMMUNES = () => ([
   [tr('Faut-il une imprimante ?'), tr('Non. Le ticket peut être envoyé par WhatsApp ou simplement gardé dans l’historique. Une imprimante thermique Bluetooth ou USB reste possible.')],
   [tr('Et sans internet ?'), tr('Kaislo continue de fonctionner. Les ventes sont envoyées au serveur dès que la connexion revient.')],
-  [tr('Combien ça coûte ?'), tr('Essai gratuit de 30 jours, puis un abonnement selon votre métier : au prix de votre pays (voir la page Tarifs), 1 poste et 5 vendeurs inclus, 2 mois offerts à l’année. Détail sur la page Tarifs.')],
+  [tr('Combien ça coûte ?'), tr('Essai gratuit de 15 jours, puis un abonnement selon votre métier : au prix de votre pays (voir la page Tarifs), 1 poste et 5 vendeurs inclus, 2 mois offerts à l’année. Détail sur la page Tarifs.')],
 ]);
 
 function page({ lien, nom, titreSeo, description, titre, chapo, etiquette, titreFonctions, chapoFonctions, lignes, fonctions, questions, lienDemo = LIEN_DEMO_EPICERIE, capture = CAISSE() }) {
@@ -37,7 +37,7 @@ function page({ lien, nom, titreSeo, description, titre, chapo, etiquette, titre
       lien, nom: tr(nom), lienDemo, videos: ['produits'], vignettes: ['presentation', 'epicerie', 'vendeurs'],
       titreVideo: tr('Ajoutez vos articles en quelques secondes.'),
       description, titre, chapo, capture, captureMobile: MOBILE(),
-      garanties: [tr('Essai gratuit de 30 jours'), tr('Téléphone, tablette ou ordinateur'), tr('Imprimante facultative')],
+      garanties: [tr('Essai gratuit de 15 jours'), tr('Téléphone, tablette ou ordinateur'), tr('Imprimante facultative')],
       etiquette, titreFonctions, chapoFonctions, lignes,
       fonctions: [...fonctions, ...COMMUNES()],
       titreFaq: tr('Questions fréquentes'), questions: [...questions, ...QUESTIONS_COMMUNES()],
@@ -51,7 +51,7 @@ export const ACTIVITES = () => ({
   caisse: page({
     lien: '/logiciel-de-caisse/', nom: 'Caisse',
     titreSeo: tr('Logiciel de caisse sur téléphone, avec ou sans internet'),
-    description: tr('Logiciel de caisse sur téléphone, tablette et ordinateur : encaissement rapide, ticket WhatsApp ou imprimé, stock à jour, clôture du soir, même sans internet. Essai gratuit 30 jours.'),
+    description: tr('Logiciel de caisse sur téléphone, tablette et ordinateur : encaissement rapide, ticket WhatsApp ou imprimé, stock à jour, clôture du soir, même sans internet. Essai gratuit 15 jours.'),
     titre: tr('Un logiciel de caisse simple, sur votre téléphone.'),
     chapo: tr('Encaissez en quelques touches, rendez la monnaie sans calcul, envoyez le ticket par WhatsApp et retrouvez vos comptes le soir. Pas de caisse enregistreuse à acheter : un téléphone suffit.'),
     etiquette: tr('Logiciel de caisse'), titreFonctions: tr('Encaisser vite, sans erreur de caisse.'),

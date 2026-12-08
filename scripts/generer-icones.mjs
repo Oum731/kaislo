@@ -136,7 +136,7 @@ await rendre(`<div style="width:1200px;height:630px;background:#FFFFFF;display:f
   <div style="flex:0 0 520px">
     <img src="data:image/jpeg;base64,${SOURCE}" width="250" height="247" style="display:block;margin:0 0 -10px -20px">
     <p style="font:800 46px/1.12 'Bricolage Grotesque';letter-spacing:-0.02em;color:${ENCRE};margin:34px 0 18px">La gestion des ventes et du stock de votre commerce.</p>
-    <p style="font:500 24px/1.4 'DM Sans';color:#4A5650;margin:0">Téléphone, tablette, ordinateur · toutes les devises · essai gratuit 30 jours</p>
+    <p style="font:500 24px/1.4 'DM Sans';color:#4A5650;margin:0">Téléphone, tablette, ordinateur · toutes les devises · essai gratuit 15 jours</p>
   </div>
   ${capture ? `<img src="${capture}" style="height:520px;border-radius:14px;border:1px solid #CFCBC0;box-shadow:0 24px 60px rgba(20,33,28,.18)">` : ''}
 </div>`, 1200, 630, 'public/og-image.png', false);

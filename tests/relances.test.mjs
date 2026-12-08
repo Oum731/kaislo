@@ -9,14 +9,14 @@ const il = (j) => new Date(maintenant - j * JOUR).toISOString();
 const essai = (jours, joursRestants, extra = {}) => ({ commerce: { creeLe: il(jours) }, etat: { statut: 'essai', joursRestants }, nbProduits: 10, derniereActivite: il(0), ...extra });
 
 test('étape proposée selon l\'âge de l\'essai et l\'activité', () => {
-  assert.equal(etapeRelance(essai(0, 30, { nbProduits: 0, derniereActivite: null }), maintenant), 'bienvenue');
-  assert.equal(etapeRelance(essai(3, 27, { nbProduits: 1 }), maintenant), 'pas-demarre');
-  assert.equal(etapeRelance(essai(6, 24, { derniereActivite: il(6) }), maintenant), 'inactif');
-  assert.equal(etapeRelance(essai(6, 24), maintenant), 'conseil');
-  assert.equal(etapeRelance(essai(15, 15), maintenant), 'mi-parcours');
-  assert.equal(etapeRelance(essai(12, 18), maintenant), null, 'rien à dire entre deux étapes');
-  assert.equal(etapeRelance(essai(26, 4), maintenant), 'fin-proche');
-  assert.equal(etapeRelance(essai(30, 0), maintenant), 'fin-proche');
+  assert.equal(etapeRelance(essai(0, 15, { nbProduits: 0, derniereActivite: null }), maintenant), 'bienvenue');
+  assert.equal(etapeRelance(essai(3, 12, { nbProduits: 1 }), maintenant), 'pas-demarre');
+  assert.equal(etapeRelance(essai(5, 10, { derniereActivite: il(6) }), maintenant), 'inactif');
+  assert.equal(etapeRelance(essai(4, 11), maintenant), 'conseil');
+  assert.equal(etapeRelance(essai(7, 8), maintenant), 'mi-parcours');
+  assert.equal(etapeRelance(essai(2, 13), maintenant), null, 'rien à dire entre deux étapes');
+  assert.equal(etapeRelance(essai(11, 4), maintenant), 'fin-proche');
+  assert.equal(etapeRelance(essai(15, 0), maintenant), 'fin-proche');
 });
 
 test('abonnements expirés : relance pendant 45 jours, jamais pour les actifs ni les suspendus', () => {

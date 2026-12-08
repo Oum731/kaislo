@@ -190,7 +190,7 @@ function Tableau({ infos, sortir, actualiser }) {
   const [copie, setCopie] = useState(false);
   const lien = SITE_URL + '/app/?inscription=1&ref=' + c.code;
   const remise = Math.round(programme.remiseParrain || 0);
-  const texteWhatsApp = 'Bonjour ! Je vous présente Kaislo : la gestion des ventes et du stock, simple, sur téléphone. Essai gratuit de 30 jours' + (remise > 0 ? ', puis environ ' + remise + ' % de remise sur l’abonnement avec mon code ' + c.code : '') + ' : ' + lien;
+  const texteWhatsApp = 'Bonjour ! Je vous présente Kaislo : la gestion des ventes et du stock, simple, sur téléphone. Essai gratuit de 15 jours' + (remise > 0 ? ', puis environ ' + remise + ' % de remise sur l’abonnement avec mon code ' + c.code : '') + ' : ' + lien;
   const copier = async () => { try { await navigator.clipboard.writeText(lien); setCopie(true); setTimeout(() => setCopie(false), 2000); } catch { /* rien */ } };
   const enEssai = clients.filter((x) => x.statut === 'essai').length;
   const abonnes = clients.filter((x) => x.statut === 'actif').length;

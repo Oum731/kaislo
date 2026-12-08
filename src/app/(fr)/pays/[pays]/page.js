@@ -33,7 +33,7 @@ export async function generateMetadata({ params }) {
   const local = d.seo.local;
   return metaPage({
     title: local?.titre || `Logiciel de gestion de commerce ${d.lieu}`,
-    description: local?.description || `Gérez ventes, stock et crédit clients ${d.lieu}, en ${d.pays.devise}${d.mobile.length ? ' avec ' + d.mobile.join(', ') : ''}. Sur téléphone, avec ou sans internet. Essai gratuit 30 jours.`,
+    description: local?.description || `Gérez ventes, stock et crédit clients ${d.lieu}, en ${d.pays.devise}${d.mobile.length ? ' avec ' + d.mobile.join(', ') : ''}. Sur téléphone, avec ou sans internet. Essai gratuit 15 jours.`,
     alternates: { canonical: lienPays(d.seo) },
   });
 }
@@ -47,8 +47,8 @@ export default async function PagePays({ params }) {
   const local = seo.local;
   const prixFormules = FORMULES.map((f) => `${f.nom} : ${formatPrix(f.prix[pays.devise], pays.devise)}`).join(' ; ');
   const faqLocale = local ? [
-    [`Quel logiciel de caisse choisir ${lieu}, en Wallonie ou à ${local.villes[1]} ?`, `Choisissez un outil qui marche sur le matériel que vous avez déjà, accepte vos moyens de paiement (${modes}) et continue sans internet. Kaislo réunit ces trois points : essai gratuit de 30 jours, puis à partir de ${prix}, sans engagement.`],
-    [`Existe-t-il un logiciel de caisse gratuit ${lieu} ?`, `Kaislo est gratuit pendant 30 jours, sans carte bancaire ni engagement, puis payant à partir de ${prix}. Avant de choisir un logiciel présenté comme gratuit, vérifiez ses limites (nombre de ventes, stock, publicité, export de vos données) en le testant quelques jours.`],
+    [`Quel logiciel de caisse choisir ${lieu}, en Wallonie ou à ${local.villes[1]} ?`, `Choisissez un outil qui marche sur le matériel que vous avez déjà, accepte vos moyens de paiement (${modes}) et continue sans internet. Kaislo réunit ces trois points : essai gratuit de 15 jours, puis à partir de ${prix}, sans engagement.`],
+    [`Existe-t-il un logiciel de caisse gratuit ${lieu} ?`, `Kaislo est gratuit pendant 15 jours, sans carte bancaire ni engagement, puis payant à partir de ${prix}. Avant de choisir un logiciel présenté comme gratuit, vérifiez ses limites (nombre de ventes, stock, publicité, export de vos données) en le testant quelques jours.`],
     [`Quel est le prix d’un logiciel de caisse ${lieu} ?`, `Chez Kaislo, le prix dépend de votre métier, avec 1 poste et 5 vendeurs inclus : ${prixFormules}. À l’année, 2 mois sont offerts.`],
     ['Kaislo remplace-t-il la caisse enregistreuse certifiée de l’Horeca ?', local.avertissementHoreca],
   ] : [];
@@ -56,7 +56,7 @@ export default async function PagePays({ params }) {
     [`Kaislo fonctionne-t-il sans internet ${lieu} ?`, 'Oui. Vous continuez à vendre même quand la connexion coupe : les ventes sont gardées dans l’appareil et envoyées dès que le réseau revient.'],
     [`Quels modes de paiement puis-je enregistrer ${lieu} ?`, `${modes}. C’est une simple indication à chaque vente : le client vous paie directement, et le soir Kaislo vous donne le total de chaque mode pour vérifier vos comptes.`],
     ['Kaislo encaisse-t-il l’argent de mes clients ?', 'Non, jamais. Vos clients vous paient comme d’habitude. Kaislo note les ventes, suit le stock et prépare vos comptes du soir.'],
-    [`Combien coûte Kaislo ${lieu} ?`, `Essai gratuit de 30 jours, puis un abonnement selon votre métier : à partir de ${prix}, avec 1 poste et 5 vendeurs inclus et 2 mois offerts à l’année.`],
+    [`Combien coûte Kaislo ${lieu} ?`, `Essai gratuit de 15 jours, puis un abonnement selon votre métier : à partir de ${prix}, avec 1 poste et 5 vendeurs inclus et 2 mois offerts à l’année.`],
     ['Faut-il acheter du matériel ?', 'Non. Kaislo fonctionne sur le téléphone, la tablette ou l’ordinateur que vous avez déjà. L’imprimante de tickets est facultative.'],
     ...faqLocale,
   ];
@@ -68,7 +68,7 @@ export default async function PagePays({ params }) {
           titre={local?.h1 || `Gérez vos ventes et votre stock ${lieu}, depuis votre téléphone.`}
           chapo={`Kaislo aide les commerces ${lieu} (${seo.commerces.join(', ')}) à noter leurs ventes, suivre leur stock, gérer le crédit de leurs clients et retrouver leurs comptes chaque soir à ${pays.ville || 'toute heure'}, en ${pays.devise}.`}
           lienDemo={LIEN_DEMO_RESTO}
-          garanties={['Essai gratuit de 30 jours', `Prix en ${pays.devise}`, 'Marche sans internet']}
+          garanties={['Essai gratuit de 15 jours', `Prix en ${pays.devise}`, 'Marche sans internet']}
           capture={{ src: '/captures/vente-ordi.webp', alt: `Écran de vente Kaislo, prix en ${pays.devise}` }}
           captureMobile={{ src: '/captures/vente-mobile.webp', alt: 'Écran de vente Kaislo sur téléphone' }}
         />
@@ -101,7 +101,7 @@ export default async function PagePays({ params }) {
           <div className="site-largeur">
             <span className="etiquette">Tarifs {lieu}</span>
             <h2>À partir de {prix}.</h2>
-            <p className="chapo">Un abonnement selon votre métier, 1 poste et 5 vendeurs inclus. Essai gratuit de 30 jours, sans engagement. <Link href="/tarifs/">Voir tous les tarifs</Link>.</p>
+            <p className="chapo">Un abonnement selon votre métier, 1 poste et 5 vendeurs inclus. Essai gratuit de 15 jours, sans engagement. <Link href="/tarifs/">Voir tous les tarifs</Link>.</p>
           </div>
         </section>
         <section className={local ? 'section claire' : 'section'}>
