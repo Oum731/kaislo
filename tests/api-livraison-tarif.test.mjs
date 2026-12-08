@@ -44,10 +44,10 @@ before(async () => {
 });
 after(() => { serveur?.kill(); fs.rmSync(dossier, { recursive: true, force: true }); });
 
-test('sans adresse localisée : prix d’une course de 3 km, dans la devise du pays (500 FCFA + 100 FCFA / km)', async () => {
-  assert.equal((await devis('epicerie-abidjan', 'Rue des Jardins, Cocody')).frais, 800); // 500 + 100 x 3
+test('sans adresse localisée : prix d’une course de 3 km, dans la devise du pays (10 MAD + 1 MAD / km, équivalents dans les autres devises)', async () => {
+  assert.equal((await devis('epicerie-abidjan', 'Rue des Jardins, Cocody')).frais, 780); // 600 FCFA + 60 FCFA x 3
   const m = await devis('epicerie-maroc', 'Rue des Fleurs 12');
-  assert.equal(m.frais, 12.5); // 8 MAD + 1,5 MAD x 3
+  assert.equal(m.frais, 13); // 10 MAD + 1 MAD x 3
   assert.equal(m.devise, 'MAD');
   assert.equal(m.distanceKm, null);
 });
@@ -56,17 +56,17 @@ test('adresse localisée : base + prix au km x distance (à vol d’oiseau x 1,3
   localiser('Boulevard Zerktouni 100', 'Casablanca', 'MA', 33.6131, -7.5898); // ≈ 4,45 km au nord → 6,0 km de route
   const r = await devis('epicerie-maroc', 'Boulevard Zerktouni 100');
   assert.ok(r.distanceKm >= 5.9 && r.distanceKm <= 6.1, 'distance ' + r.distanceKm);
-  assert.equal(r.frais, 17.01); // 8 + 1,5 x 6,005
+  assert.equal(r.frais, 16); // 10 + 1 x 6,005
   localiser('Boulevard Zerktouni 100', 'Abidjan', 'CI', 33.6131, -7.5898);
-  assert.equal((await devis('epicerie-abidjan', 'Boulevard Zerktouni 100')).frais, 1100); // 500 + 100 x 6,005 = 1 100,5 → 1 100 (arrondi au franc)
+  assert.equal((await devis('epicerie-abidjan', 'Boulevard Zerktouni 100')).frais, 960); // 600 + 60 x 6,005 = 960,3 → 960 (arrondi au franc)
 });
 
 test('un maximum protège d’une adresse très éloignée ; une adresse à plus de 60 km (homonyme) est ignorée', async () => {
-  localiser('Route de Settat km 30', 'Casablanca', 'MA', 33.8431, -7.5898); // ≈ 30 km → 40 km de route : 8 + 60 = 68 → plafonné à 50
-  assert.equal((await devis('epicerie-maroc', 'Route de Settat km 30')).frais, 50);
+  localiser('Route de Settat km 55', 'Casablanca', 'MA', 34.0731, -7.5898); // ≈ 55 km → 75 km de route : 10 + 75 = 85 → plafonné à 50
+  assert.equal((await devis('epicerie-maroc', 'Route de Settat km 55')).frais, 50);
   localiser('Rue du Port', 'Casablanca', 'MA', 48.8566, 2.3522); // Paris : ignoré → prix par défaut
   const r = await devis('epicerie-maroc', 'Rue du Port');
-  assert.equal(r.frais, 12.5);
+  assert.equal(r.frais, 13);
   assert.equal(r.distanceKm, null);
 });
 
@@ -85,11 +85,12 @@ test('barème par devise : six devises de départ, modifiable par l’équipe se
   assert.equal((await api('GET', '/admin/tarifs-livraison')).statut, 401);
   const t = (await api('GET', '/admin/tarifs-livraison', null, admin)).tarifs;
   assert.deepEqual(Object.keys(t).sort(), ['CAD', 'EUR', 'FCFA', 'GNF', 'MAD', 'USD']);
-  assert.deepEqual([t.FCFA.base, t.FCFA.parKm], [500, 100]);
+  assert.deepEqual([t.MAD.base, t.MAD.parKm], [10, 1]);
+  assert.deepEqual([t.FCFA.base, t.FCFA.parKm], [600, 60]);
   assert.equal((await api('POST', '/admin/tarifs-livraison', { tarifs: { MAD: { base: 10 } } }, mad)).statut, 401, 'un commerce ne règle pas le barème');
   assert.equal((await api('POST', '/admin/tarifs-livraison', { tarifs: { MAD: { base: -1 } } }, admin)).statut, 400);
   assert.equal((await api('POST', '/admin/tarifs-livraison', { tarifs: { MAD: { minimum: 20, maximum: 10 } } }, admin)).statut, 400, 'maximum sous le minimum');
-  assert.equal((await api('POST', '/admin/tarifs-livraison', { tarifs: { MAD: { base: 10, minimum: 10 } } }, admin)).ok, true);
-  assert.equal((await devis('epicerie-maroc', 'Rue des Fleurs 12')).frais, 14.5); // 10 + 1,5 x 3
-  assert.equal((await devis('epicerie-abidjan', 'Rue des Jardins, Cocody')).frais, 800, 'les autres devises ne bougent pas');
+  assert.equal((await api('POST', '/admin/tarifs-livraison', { tarifs: { MAD: { base: 12, minimum: 12 } } }, admin)).ok, true);
+  assert.equal((await devis('epicerie-maroc', 'Rue des Fleurs 12')).frais, 15); // 12 + 1 x 3
+  assert.equal((await devis('epicerie-abidjan', 'Rue des Jardins, Cocody')).frais, 780, 'les autres devises ne bougent pas');
 });

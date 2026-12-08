@@ -52,8 +52,8 @@ test('livraison ouverte : frais, minimum, retrait sans adresse et suivi par le c
   // Livraison : frais ajoutés
   const l = await commande(api);
   assert.equal(l.statut, 201, JSON.stringify(l));
-  assert.equal(l.commande.total, 42.5);
-  assert.equal(l.commande.frais, 12.5); // 8 MAD de base + 1,5 MAD x 3 km (distance par défaut sans adresse localisée)
+  assert.equal(l.commande.total, 43);
+  assert.equal(l.commande.frais, 13); // 10 MAD de base + 1 MAD x 3 km (distance par défaut sans adresse localisée)
   assert.equal(l.commande.mode, 'livraison');
   assert.match(l.commande.suivi, /^[a-f0-9]{20}$/);
   // Retrait : sans frais et sans adresse
@@ -72,12 +72,12 @@ test('livraison ouverte : frais, minimum, retrait sans adresse et suivi par le c
   const s1 = await api('GET', '/public/commande-suivi?cle=' + l.commande.suivi);
   assert.equal(s1.commande.statut, 'nouvelle');
   assert.equal(s1.commande.numero, l.commande.numero);
-  assert.equal(s1.commande.total, 42.5);
+  assert.equal(s1.commande.total, 43);
   assert.deepEqual(s1.commande.lignes, [{ nom: 'Lait', quantite: 3 }]);
   const liste = await api('GET', '/commandes-en-ligne', null, jeton);
   const cl = liste.commandes.find((x) => x.numero === l.commande.numero);
   assert.equal(cl.mode, 'livraison');
-  assert.equal(cl.frais, 12.5);
+  assert.equal(cl.frais, 13);
   assert.equal((await api('POST', '/commandes-en-ligne', { id: cl.id, statut: 'confirmee' }, jeton)).ok, true);
   assert.equal((await api('GET', '/public/commande-suivi?cle=' + l.commande.suivi)).commande.statut, 'confirmee');
   // Notifications : le client abonne son appareil à sa commande, puis reçoit un message à chaque changement de statut, dans sa langue

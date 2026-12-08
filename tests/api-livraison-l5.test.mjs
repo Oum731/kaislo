@@ -80,15 +80,15 @@ test('de l’inscription à la commission : validation, offre, acceptation uniqu
   const { id, suivi } = await commandeConfirmee(api, jeton);
   const offre = await api('POST', '/commandes-en-ligne/offrir', { id }, jeton); // plus de prix à saisir : celui de la livraison (calculé)
   assert.equal(offre.ok, true, JSON.stringify(offre));
-  assert.equal(offre.commande.offre.prix, 12.5, 'prix de la livraison : 8 + 1,5 x 3 km');
+  assert.equal(offre.commande.offre.prix, 13, 'prix de la livraison : 10 + 1 x 3 km');
   assert.deepEqual((await api('GET', '/public/livreur?k=' + cleA)).offres, []);
   // Disponible dans la même ville : l'offre apparaît, avec la commission annoncée
   assert.equal((await api('POST', '/public/livreur/etat', { k: cleA, disponible: true })).disponible, true);
   assert.equal((await api('POST', '/public/livreur/etat', { k: cleB, disponible: true })).disponible, true);
   const vue = await api('GET', '/public/livreur?k=' + cleA);
   assert.equal(vue.offres.length, 1);
-  assert.equal(vue.offres[0].prix, 12.5);
-  assert.equal(vue.offres[0].commission, 2.5);
+  assert.equal(vue.offres[0].prix, 13);
+  assert.equal(vue.offres[0].commission, 2.6);
   // Le premier qui accepte gagne, le second est refusé
   const [x, y] = await Promise.all([
     api('POST', '/public/livreur/accepter', { k: cleA, offre: id }),
@@ -110,9 +110,9 @@ test('de l’inscription à la commission : validation, offre, acceptation uniqu
   // Commission fixée à la livraison, due à Kaislo tant qu'elle n'est pas réglée
   const apres = await api('GET', '/admin/livreurs', null, admin);
   const livreur = apres.livreurs.find((l) => l.gains.courses === 1);
-  assert.equal(livreur.gains.brut, 12.5);
-  assert.equal(livreur.gains.net, 10);
-  assert.equal(livreur.gains.commissionDue, 2.5);
+  assert.equal(livreur.gains.brut, 13);
+  assert.equal(livreur.gains.net, 10.4);
+  assert.equal(livreur.gains.commissionDue, 2.6);
   const regle = await api('POST', '/admin/livreurs', { id: livreur.id, action: 'regler' }, admin);
   assert.equal(regle.livreur.gains.commissionDue, 0);
   // Suspendu : son lien ne marche plus
