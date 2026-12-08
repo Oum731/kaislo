@@ -177,7 +177,7 @@ export default function Boutique({ slugFixe = '', origine = 'accueil', panierOuv
     if (!codePromo.trim()) return;
     setMessage('');
     try {
-      const r = await appelApi('GET', '/public/coupon?b=' + encodeURIComponent(slug) + '&code=' + encodeURIComponent(codePromo.trim()) + '&total=' + totalPanier(panier));
+      const r = await appelApi('GET', '/public/coupon?b=' + encodeURIComponent(slug) + '&code=' + encodeURIComponent(codePromo.trim()) + '&total=' + totalPanier(panier) + (cmd ? '&mode=' + modeEff : ''));
       setPromo(r.ok ? { code: r.code, remise: r.remise } : null);
     } catch (err) { setPromo(null); setMessage(err.message); }
   };
@@ -323,6 +323,22 @@ export default function Boutique({ slugFixe = '', origine = 'accueil', panierOuv
           </div>
           {boutique.description && <p style={{ whiteSpace: 'pre-line' }}>{boutique.description}</p>}
           {boutique.livraison && <p className="petit" style={{ whiteSpace: 'pre-line' }}><b>{tr('Livraison :')}</b> {boutique.livraison}</p>}
+          {boutique.menuJour?.plats?.length > 0 && (
+            <div className="vitrine-menujour">
+              <b>{boutique.menuJour.titre || tr('Menu du jour')}{boutique.menuJour.prix ? ' · ' + formatPrix(boutique.menuJour.prix, boutique.devise) : ''}</b>
+              <ul>{boutique.menuJour.plats.map((x, i) => <li key={i}>{x.nom}{x.prix ? <span className="muet"> · {formatPrix(x.prix, boutique.devise)}</span> : null}</li>)}</ul>
+            </div>
+          )}
+          {boutique.offres?.length > 0 && (
+            <div className="vitrine-offres">
+              {boutique.offres.map((o) => (
+                <button key={o.code} type="button" className="vitrine-offre" onClick={() => { setCodePromo(o.code); setMessage(tr('Code {0} ajouté : validez-le dans votre panier', [o.code])); }}>
+                  <b>{o.titre || (o.type === 'montant' ? '-' + formatPrix(o.valeur, boutique.devise) : '-' + o.valeur + ' %')}</b>
+                  <span className="tres-petit">{[o.minimum > 0 ? tr('dès {0}', [formatPrix(o.minimum, boutique.devise)]) : tr('sans minimum'), o.modeCible === 'livraison' ? tr('en livraison') : o.modeCible === 'retrait' ? tr('à emporter') : null].filter(Boolean).join(' · ')} · {tr('Code {0}', [o.code])}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </header>
       <main className="vitrine-largeur">

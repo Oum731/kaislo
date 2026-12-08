@@ -70,6 +70,7 @@ require __DIR__ . '/lib/boutique-page.php';
 require __DIR__ . '/lib/virement.php';
 require __DIR__ . '/lib/livraison.php';
 require __DIR__ . '/lib/livraison-tarif.php';
+require __DIR__ . '/lib/admin-utilisateurs.php';
 require __DIR__ . '/lib/livreurs-independants.php';
 require __DIR__ . '/lib/evaluations.php';
 require __DIR__ . '/lib/commissions.php';
@@ -226,6 +227,8 @@ try {
         'GET /admin/etat' => routeAdminEtat(),
         'POST /admin/installer' => routeAdminInstaller(),
         'POST /admin/connexion' => routeAdminConnexion(),
+        'GET /admin/utilisateurs' => routeAdminUtilisateurs(),
+        'POST /admin/utilisateurs' => routeAdminUtilisateursAgir(),
         'GET /admin/demandes-role' => routeAdminDemandesRole(),
         'POST /admin/demandes-role' => routeAdminDemandesRoleAgir(),
         'GET /admin/suggestions' => routeAdminSuggestions(),

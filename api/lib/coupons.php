@@ -12,12 +12,26 @@ function couponVersApi(array $r): array
 {
     return ['id' => $r['id'], 'code' => $r['code'], 'type' => $r['type'], 'valeur' => (float) $r['valeur'], 'minimum' => (float) ($r['minimum'] ?? 0),
         'expire' => $r['expire_le'] ?: null, 'max' => $r['max_utilisations'] !== null ? (int) $r['max_utilisations'] : null,
-        'utilisations' => (int) ($r['utilisations'] ?? 0), 'actif' => (int) $r['actif'] === 1];
+        'utilisations' => (int) ($r['utilisations'] ?? 0), 'actif' => (int) $r['actif'] === 1,
+        'publique' => !empty($r['publique']), 'titre' => (string) ($r['titre'] ?? ''), 'modeCible' => in_array($r['mode_cible'] ?? '', ['livraison', 'retrait'], true) ? $r['mode_cible'] : 'tous'];
 }
 
 function codeCouponNormalise(string $code): string
 {
     return strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $code));
+}
+
+/** Offres que le commerçant a choisi d'afficher sur sa boutique (encore valables aujourd'hui). */
+function offresPubliques(string $commerceId): array
+{
+    $liste = [];
+    foreach (requete('SELECT * FROM coupons WHERE commerce_id = ? AND actif = 1 AND publique = 1 ORDER BY cree_le DESC LIMIT 6', [$commerceId])->fetchAll() as $r) {
+        if (!empty($r['expire_le']) && $r['expire_le'] < gmdate('Y-m-d')) continue;
+        if ($r['max_utilisations'] !== null && (int) $r['utilisations'] >= (int) $r['max_utilisations']) continue;
+        $liste[] = ['titre' => (string) ($r['titre'] ?? ''), 'code' => $r['code'], 'type' => $r['type'], 'valeur' => (float) $r['valeur'], 'minimum' => (float) ($r['minimum'] ?? 0),
+            'modeCible' => in_array($r['mode_cible'] ?? '', ['livraison', 'retrait'], true) ? $r['mode_cible'] : 'tous', 'expire' => $r['expire_le'] ?: null];
+    }
+    return $liste;
 }
 
 function routeCouponsLire(): never
@@ -53,25 +67,31 @@ function routeCouponsEcrire(): never
     if ($expire !== '' && !preg_match('/^\d{4}-\d\d-\d\d$/', $expire)) throw new ErreurApi('Date de fin invalide');
     $max = array_key_exists('max', $e) ? ($e['max'] === null || $e['max'] === '' ? null : max(1, (int) $e['max'])) : ($ancien ? $ancien['max_utilisations'] : null);
     $actif = array_key_exists('actif', $e) ? (!empty($e['actif']) ? 1 : 0) : ($ancien ? (int) $ancien['actif'] : 1);
+    $publique = array_key_exists('publique', $e) ? (!empty($e['publique']) ? 1 : 0) : (int) ($ancien['publique'] ?? 0);
+    $titre = mb_substr(trim((string) ($e['titre'] ?? ($ancien['titre'] ?? ''))), 0, 60);
+    $cible = (string) ($e['modeCible'] ?? ($ancien['mode_cible'] ?? 'tous'));
+    if (!in_array($cible, ['tous', 'livraison', 'retrait'], true)) $cible = 'tous';
     $doublon = requete('SELECT id FROM coupons WHERE commerce_id = ? AND code = ?', [$u['commerce_id'], $code])->fetch();
     if ($doublon && $doublon['id'] !== $id) throw new ErreurApi('Ce code existe déjà', 409);
     if ($ancien) {
-        requete('UPDATE coupons SET code = ?, type = ?, valeur = ?, minimum = ?, expire_le = ?, max_utilisations = ?, actif = ? WHERE id = ?', [$code, $type, $valeur, $minimum, $expire ?: null, $max, $actif, $id]);
+        requete('UPDATE coupons SET code = ?, type = ?, valeur = ?, minimum = ?, expire_le = ?, max_utilisations = ?, actif = ?, publique = ?, titre = ?, mode_cible = ? WHERE id = ?', [$code, $type, $valeur, $minimum, $expire ?: null, $max, $actif, $publique, $titre, $cible, $id]);
     } else {
         $id = nouvelId('cp');
-        requete('INSERT INTO coupons (id, commerce_id, code, type, valeur, minimum, expire_le, max_utilisations, utilisations, actif, cree_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)', [$id, $u['commerce_id'], $code, $type, $valeur, $minimum, $expire ?: null, $max, $actif, maintenant()]);
+        requete('INSERT INTO coupons (id, commerce_id, code, type, valeur, minimum, expire_le, max_utilisations, utilisations, actif, cree_le, publique, titre, mode_cible) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?)', [$id, $u['commerce_id'], $code, $type, $valeur, $minimum, $expire ?: null, $max, $actif, maintenant(), $publique, $titre, $cible]);
     }
     repondre(['ok' => true, 'coupon' => couponVersApi(requete('SELECT * FROM coupons WHERE id = ?', [$id])->fetch())]);
 }
 
 /** Code valable pour ce panier ? Renvoie [ligne du code, remise] ou lève une erreur claire. $total = prix des articles, sans livraison. */
-function appliquerCoupon(string $commerceId, string $code, float $total, string $devise): array
+function appliquerCoupon(string $commerceId, string $code, float $total, string $devise, ?string $mode = null): array
 {
     $code = codeCouponNormalise($code);
     $r = $code === '' ? false : requete('SELECT * FROM coupons WHERE commerce_id = ? AND code = ?', [$commerceId, $code])->fetch();
     if (!$r || (int) $r['actif'] !== 1) throw new ErreurApi('Ce code promo n’existe pas ou n’est plus valable');
     if (!empty($r['expire_le']) && $r['expire_le'] < gmdate('Y-m-d')) throw new ErreurApi('Ce code promo est expiré');
     if ($r['max_utilisations'] !== null && (int) $r['utilisations'] >= (int) $r['max_utilisations']) throw new ErreurApi('Ce code promo a déjà été utilisé le nombre de fois autorisé');
+    $cible = (string) ($r['mode_cible'] ?? '');
+    if ($mode !== null && in_array($cible, ['livraison', 'retrait'], true) && $mode !== $cible) throw new ErreurApi($cible === 'livraison' ? 'Ce code est réservé aux commandes en livraison' : 'Ce code est réservé aux commandes à retirer sur place');
     $minimum = (float) ($r['minimum'] ?? 0);
     if ($minimum > 0 && $total < $minimum) throw new ErreurApi('Ce code demande une commande d’au moins ' . rtrim(rtrim(number_format($minimum, 2, ',', ' '), '0'), ',') . ' ' . $devise);
     $remise = $r['type'] === 'montant' ? (float) $r['valeur'] : $total * (float) $r['valeur'] / 100;
@@ -85,7 +105,7 @@ function routeCouponVerifier(): never
     $cleIp = 'coupon:' . adresseIp();
     verifierBlocage($cleIp);
     try {
-        [$r, $remise] = appliquerCoupon($c['id'], (string) ($_GET['code'] ?? ''), (float) ($_GET['total'] ?? 0), $c['devise']);
+        [$r, $remise] = appliquerCoupon($c['id'], (string) ($_GET['code'] ?? ''), (float) ($_GET['total'] ?? 0), $c['devise'], in_array($_GET['mode'] ?? '', ['livraison', 'retrait'], true) ? $_GET['mode'] : null);
     } catch (ErreurApi $err) {
         noterEchec($cleIp, 30); // empêche de deviner les codes
         throw $err;

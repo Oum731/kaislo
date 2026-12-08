@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useKaislo } from '@/store/kaislo';
 import { Icone, ImageStockee } from '@/components/ui';
 import { appelApi } from '@/lib/api';
+import { estServeur } from '@/lib/donnees/synchro';
 import { useEnDirect } from '@/lib/rafraichir';
 import { formatDate, formatHeure } from '@/lib/utils/format';
 import { tr } from '@/lib/i18n';
@@ -105,10 +106,10 @@ export function RapportCommandes({ recherche }) {
   );
 }
 
-export function CommandesEnLigne() {
+export function CommandesEnLigne({ limite = 5, complet = false }) {
   const s = useKaislo();
   const [liste, setListe] = useState(null);
-  const actif = s.estGerant() && !s.estDemoActuel();
+  const actif = estServeur(s.d) && !s.estDemoActuel();
   const charger = useCallback(() => {
     if (actif) appelApi('GET', '/commandes-en-ligne', null, s.jetonServeur()).then((r) => setListe(r.commandes || [])).catch(() => setListe([]));
   }, [actif, s]);
@@ -121,9 +122,9 @@ export function CommandesEnLigne() {
   const ouvertes = (liste || []).filter((c) => !['livree', 'annulee'].includes(c.statut));
   return (
     <section className="tb-bloc">
-      <div className="ligne espace"><h3>{tr('Commandes en ligne')}</h3><button className="lien" onClick={() => s.ouvrir('commandesEnLigne')}>{tr('Tout voir')}</button></div>
+      <div className="ligne espace"><h3>{tr('Commandes en ligne')}</h3>{s.estGerant() && <button className="lien" onClick={() => s.ouvrir('commandesEnLigne')}>{tr('Tout voir')}</button>}</div>
       <div className="pile" style={{ gap: 10 }}>
-        {ouvertes.slice(0, 5).map((c) => (
+        {ouvertes.slice(0, limite).map((c) => (
           <div key={c.id} className="tb-cmd">
             <div className="ligne espace"><b>#{c.numero} · {c.client?.nom || ''}</b><i className={'tb-badge ' + (c.statut === 'nouvelle' ? 'safran' : 'vert')}>{libelle(c.statut)}</i></div>
             <p className="tres-petit tb-muet">{(c.lignes || []).map((l) => l.quantite + ' × ' + l.nom).join(', ')}</p>
@@ -131,6 +132,9 @@ export function CommandesEnLigne() {
           </div>
         ))}
         {liste && !ouvertes.length && <p className="petit tb-muet">{tr('Aucune commande en attente.')}</p>}
+        {complet && (liste || []).filter((c) => ['livree', 'annulee'].includes(c.statut)).slice(0, 5).map((c) => (
+          <div key={c.id} className="tb-cmd"><div className="ligne espace"><b>#{c.numero} · {c.client?.nom || ''}</b><i className={'tb-badge ' + (c.statut === 'annulee' ? 'rouge' : 'vert')}>{libelle(c.statut)}</i></div><b>{s.prix(c.total)}</b></div>
+        ))}
       </div>
     </section>
   );

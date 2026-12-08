@@ -28,15 +28,15 @@ const messageErreur = (e) => (e.horsLigne ? tr('Pas de connexion internet : rée
 function CodesPromo() {
   const s = useKaislo();
   const [liste, setListe] = useState(null);
-  const [f, setF] = useState({ code: '', type: 'pourcentage', valeur: '', minimum: '', expire: '', max: '' });
+  const [f, setF] = useState({ code: '', type: 'pourcentage', valeur: '', minimum: '', expire: '', max: '', publique: false, titre: '', modeCible: 'tous' });
   const jeton = s.jetonServeur();
   const charger = () => appelApi('GET', '/coupons', null, jeton).then((r) => setListe(r.coupons)).catch(() => setListe([]));
   useEffect(() => { charger(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEnDirect(() => { if (!demo) charger(); }, 8000); // nouvelles commandes, livreur trouvé, position : sans recharger
   const creer = async () => {
     try {
-      await appelApi('POST', '/coupons', { code: f.code, type: f.type, valeur: Number(String(f.valeur).replace(',', '.')) || 0, minimum: Number(String(f.minimum).replace(',', '.')) || 0, expire: f.expire, max: f.max === '' ? null : Number(f.max) }, jeton);
-      setF({ code: '', type: 'pourcentage', valeur: '', minimum: '', expire: '', max: '' });
+      await appelApi('POST', '/coupons', { code: f.code, type: f.type, valeur: Number(String(f.valeur).replace(',', '.')) || 0, minimum: Number(String(f.minimum).replace(',', '.')) || 0, expire: f.expire, max: f.max === '' ? null : Number(f.max), publique: f.publique, titre: f.titre, modeCible: f.modeCible }, jeton);
+      setF({ code: '', type: 'pourcentage', valeur: '', minimum: '', expire: '', max: '', publique: false, titre: '', modeCible: 'tous' });
       charger();
     } catch (e) { s.message(messageErreur(e), 'erreur'); }
   };
@@ -50,6 +50,7 @@ function CodesPromo() {
         <div key={c.id} className="ligne" style={{ justifyContent: 'space-between', gap: 8 }}>
           <span className="petit"><b>{c.code}</b> · {c.type === 'pourcentage' ? c.valeur + ' %' : formatPrix(c.valeur, dev)}{c.minimum > 0 ? ' · ' + tr('dès {0}', [formatPrix(c.minimum, dev)]) : ''}{c.expire ? ' · ' + tr('jusqu’au {0}', [c.expire]) : ''} · {tr('{0} utilisation(s)', [c.utilisations])}{c.max ? '/' + c.max : ''}{c.actif ? '' : ' · ' + tr('désactivé')}</span>
           <span className="ligne" style={{ gap: 6 }}>
+            <button type="button" className="btn secondaire petit" onClick={() => agir({ id: c.id, publique: !c.publique })}>{c.publique ? tr('Affichée') : tr('Masquée')}</button>
             <button type="button" className="btn secondaire petit" onClick={() => agir({ id: c.id, actif: !c.actif })}>{c.actif ? tr('Désactiver') : tr('Activer')}</button>
             <button type="button" className="icone-btn danger" aria-label={tr('Supprimer')} onClick={() => agir({ id: c.id, supprimer: true })}><Icone nom="poubelle" /></button>
           </span>
@@ -64,8 +65,45 @@ function CodesPromo() {
         <label className="champ"><span>{tr('Commande minimum (facultatif)')}</span><input inputMode="decimal" value={f.minimum} onChange={(e) => setF({ ...f, minimum: e.target.value })} /></label>
         <label className="champ"><span>{tr('Valable jusqu’au (facultatif)')}</span><input type="date" value={f.expire} onChange={(e) => setF({ ...f, expire: e.target.value })} /></label>
         <label className="champ"><span>{tr('Utilisations maximum (facultatif)')}</span><input inputMode="numeric" value={f.max} onChange={(e) => setF({ ...f, max: e.target.value })} /></label>
+        <label className="champ"><span>{tr('Réservé à (facultatif)')}</span>
+          <select value={f.modeCible} onChange={(e) => setF({ ...f, modeCible: e.target.value })}><option value="tous">{tr('Toutes les commandes')}</option><option value="livraison">{tr('Commandes en livraison')}</option><option value="retrait">{tr('Commandes à emporter')}</option></select>
+        </label>
+        <label className="champ"><span>{tr('Titre de l’offre (facultatif)')}</span><input value={f.titre} onChange={(e) => setF({ ...f, titre: e.target.value })} placeholder={tr('Ex : -20 % le midi')} maxLength={60} /></label>
       </div>
+      <label className="ligne" style={{ gap: 8 }}><input type="checkbox" checked={f.publique} onChange={(e) => setF({ ...f, publique: e.target.checked })} /><span className="petit">{tr('Afficher cette offre sur ma boutique et sur l’accueil Kaislo')}</span></label>
       <button type="button" className="btn secondaire bloc" onClick={creer} disabled={!f.code.trim() || !f.valeur}>{tr('Créer le code')}</button>
+    </div>
+  );
+}
+
+// Menu du jour : le restaurant indique les plats d'aujourd'hui ; ils s'affichent sur sa boutique et sur l'accueil du site, et disparaissent le lendemain
+function MenuDuJour({ b, enregistrer }) {
+  const aujourdhui = new Date().toISOString().slice(0, 10);
+  const m = b.menuJour && b.menuJour.jour === aujourdhui ? b.menuJour : null;
+  const [titre, setTitre] = useState(m?.titre || '');
+  const [prix, setPrix] = useState(m?.prix ? String(m.prix) : '');
+  const [plats, setPlats] = useState(m?.plats?.length ? m.plats.map((p) => ({ nom: p.nom, prix: p.prix ? String(p.prix) : '' })) : [{ nom: '', prix: '' }]);
+  const publier = () => enregistrer({ jour: aujourdhui, titre, prix: Number(String(prix).replace(',', '.')) || null, plats: plats.filter((p) => p.nom.trim()).map((p) => ({ nom: p.nom.trim(), prix: Number(String(p.prix).replace(',', '.')) || null })) });
+  return (
+    <div className="carte pile">
+      <b>{tr('Menu du jour')}</b>
+      <p className="tres-petit muet">{tr('Indiquez les plats d’aujourd’hui : ils apparaissent sur votre boutique et sur l’accueil du site, et s’effacent demain.')}</p>
+      <div className="grille-2">
+        <label className="champ"><span>{tr('Titre (facultatif)')}</span><input value={titre} onChange={(e) => setTitre(e.target.value)} placeholder={tr('Menu du jour')} maxLength={60} /></label>
+        <label className="champ"><span>{tr('Prix de la formule (facultatif)')}</span><input inputMode="decimal" value={prix} onChange={(e) => setPrix(e.target.value)} /></label>
+      </div>
+      {plats.map((p, i) => (
+        <div key={i} className="ligne" style={{ gap: 8 }}>
+          <input style={{ flex: 1, minWidth: 0 }} value={p.nom} onChange={(e) => setPlats(plats.map((x, j) => (j === i ? { ...x, nom: e.target.value } : x)))} placeholder={tr('Plat')} maxLength={80} aria-label={tr('Plat')} />
+          <input style={{ width: 90 }} inputMode="decimal" value={p.prix} onChange={(e) => setPlats(plats.map((x, j) => (j === i ? { ...x, prix: e.target.value } : x)))} placeholder={tr('Prix')} aria-label={tr('Prix')} />
+          <button type="button" className="icone-btn danger" aria-label={tr('Supprimer')} onClick={() => setPlats(plats.length > 1 ? plats.filter((_, j) => j !== i) : [{ nom: '', prix: '' }])}><Icone nom="poubelle" /></button>
+        </div>
+      ))}
+      <div className="ligne" style={{ gap: 8, flexWrap: 'wrap' }}>
+        {plats.length < 12 && <button type="button" className="btn secondaire petit" onClick={() => setPlats([...plats, { nom: '', prix: '' }])}>{tr('+ Ajouter un plat')}</button>}
+        <button type="button" className="btn petit" onClick={publier} disabled={!plats.some((p) => p.nom.trim())}>{tr('Publier le menu du jour')}</button>
+        {m && <button type="button" className="btn secondaire petit" onClick={() => { setPlats([{ nom: '', prix: '' }]); setTitre(''); setPrix(''); enregistrer(null); }}>{tr('Retirer')}</button>}
+      </div>
     </div>
   );
 }
@@ -188,6 +226,7 @@ export function FeuilleBoutique() {
                 <label className="champ"><span>{tr('Commande minimum (facultatif)')}</span><input inputMode="decimal" value={b.commande.minimumCommande ?? ''} onChange={(e) => maj({ commande: { ...b.commande, minimumCommande: e.target.value === '' ? null : Number(e.target.value.replace(',', '.')) || 0 } })} /></label>
               </div>
             )}
+            {b.actif && b.slug && TYPES_RESTAURATION.includes(s.d.commerce.type) && <MenuDuJour b={b} enregistrer={async (menuJour) => { setErreur(''); setMessage(''); try { const r = await appelApi('POST', '/boutique', donnees({ menuJour }), s.jetonServeur()); setB((x) => ({ ...x, ...r.boutique })); setMessage(menuJour ? tr('Menu du jour publié.') : tr('Menu du jour retiré.')); } catch (e) { setErreur(messageErreur(e)); } }} />}
             {l1 && b.commande && <CodesPromo />}
             {b.actif && lienDirect && (
               <div className="carte pile">

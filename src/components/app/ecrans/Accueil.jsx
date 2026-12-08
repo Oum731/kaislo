@@ -103,7 +103,7 @@ export default function Accueil() {
 
             <div className="kpis">
               <Tuile id="tickets" icone="ventes" teinte="vert" libelle={tr('Tickets')} valeur={st.nb} detail={tr('Panier moyen {0}', [s.prix(st.panierMoyen)])} ouvert={detail} surToucher={setDetail} />
-              <Tuile id="marge" icone="depense" teinte="vert" libelle={tr('Marge')} valeur={st.marge !== null ? s.prix(st.marge) : '—'} couleur="vert-texte"
+              <Tuile id="marge" icone="depense" teinte="vert" libelle={tr('Marge')} valeur={st.marge !== null ? s.prix(st.marge) : '0,00'} couleur="vert-texte"
                 detail={st.tauxMarge !== null ? tr('{0} % des ventes', [st.tauxMarge]) : tr('Ajoutez les prix d’achat')} ouvert={detail} surToucher={setDetail} />
               <Tuile id="depenses" icone="baisse" teinte="rouge" libelle={tr('Dépenses')} valeur={s.prix(st.totalDepenses)} couleur="rouge-texte" detail={tr('Solde {0}', [s.prix(st.solde)])} ouvert={detail} surToucher={setDetail} />
               <Tuile icone="carnet" teinte="safran" libelle={tr('À recevoir')} valeur={s.prix(credit)} couleur="safran-texte" va={() => s.allerA('clients')} />

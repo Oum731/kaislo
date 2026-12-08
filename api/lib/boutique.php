@@ -75,6 +75,29 @@ function distanceKm(float $lat1, float $lng1, float $lat2, float $lng2): float
     return 2 * $r * asin(min(1.0, sqrt($a)));
 }
 
+/** Menu du jour enregistré par le commerçant, mis en forme ; null s'il est vide. Valable le jour indiqué (heure du commerce). */
+function menuJourLu(?array $b): ?array
+{
+    $m = json_decode((string) ($b['menu_jour'] ?? ''), true);
+    if (!is_array($m) || empty($m['plats'])) return null;
+    $plats = [];
+    foreach ((array) $m['plats'] as $p) {
+        if (!is_array($p) || trim((string) ($p['nom'] ?? '')) === '') continue;
+        $plats[] = ['nom' => mb_substr(trim((string) $p['nom']), 0, 80), 'prix' => isset($p['prix']) && is_numeric($p['prix']) && (float) $p['prix'] > 0 ? round((float) $p['prix'], 2) : null];
+    }
+    if (!$plats) return null;
+    return ['jour' => (string) ($m['jour'] ?? ''), 'titre' => mb_substr(trim((string) ($m['titre'] ?? '')), 0, 60), 'prix' => isset($m['prix']) && is_numeric($m['prix']) && (float) $m['prix'] > 0 ? round((float) $m['prix'], 2) : null, 'plats' => array_slice($plats, 0, 12)];
+}
+
+/** Le menu du jour, seulement s'il est prévu pour aujourd'hui (heure du commerce). */
+function menuDuJour(?array $b, array $commerce): ?array
+{
+    $m = menuJourLu($b);
+    if (!$m) return null;
+    try { $aujourdhui = (new DateTimeImmutable('now', fuseauDuCommerce($commerce)))->format('Y-m-d'); } catch (Throwable) { $aujourdhui = gmdate('Y-m-d'); }
+    return $m['jour'] === $aujourdhui ? $m : null;
+}
+
 function versBoutique(?array $b, array $commerce): array
 {
     $nbPublies = count(articlesPublies($commerce['id']));
@@ -92,6 +115,8 @@ function versBoutique(?array $b, array $commerce): array
         'lienPro' => !empty($b['pro_cle']) ? lienBoutique($b['slug']) . '?pro=' . $b['pro_cle'] : '',
         'articlesGros' => count(array_filter(articlesPublies($commerce['id']), fn ($p) => prixGrosValide($p) !== null)),
         'description' => $b['description'] ?? '',
+        'menuJour' => menuJourLu($b),
+        'menuJourAujourdhui' => menuDuJour($b, $commerce) !== null,
         'livraison' => $b['livraison'] ?? '',
         'commande' => ['minimumCommande' => isset($b['minimum_commande']) ? (float) $b['minimum_commande'] : null, 'livre' => empty($b['livraison_off']), 'retrait' => empty($b['retrait_off']), 'paiementEnLigne' => !empty($b['paiement_en_ligne']), 'reversement' => (string) ($b['reversement'] ?? '')],
         'localisation' => isset($b['lat'], $b['lng']) ? ['lat' => (float) $b['lat'], 'lng' => (float) $b['lng']] : null,
@@ -227,6 +252,18 @@ function routeBoutiqueEnregistrer(): never
     } else {
         requete('INSERT INTO boutiques (commerce_id, slug, actif, publique, conditions_le, chat_off, pro_cle, whatsapp, whatsapp_cle, description, livraison, lat, lng, cree_le, modifie_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [$c['id'], $slug, $actif, $publique, $accepteLe, $chatOff, $proCle, $num['affichage'], $num['cle'], $description, $livraison, $lat, $lng, maintenant(), maintenant()]);
+    }
+    // Menu du jour : { jour, titre, prix, plats: [{ nom, prix }] }, ou null pour l'effacer
+    if (array_key_exists('menuJour', $e)) {
+        $mj = $e['menuJour'];
+        if ($mj === null || (is_array($mj) && empty($mj['plats']))) $json = null;
+        else {
+            if (!is_array($mj) || !preg_match('/^\d{4}-\d\d-\d\d$/', (string) ($mj['jour'] ?? ''))) throw new ErreurApi('Menu du jour : indiquez le jour');
+            $propre = menuJourLu(['menu_jour' => json_encode($mj, JSON_UNESCAPED_UNICODE)]);
+            if (!$propre) throw new ErreurApi('Menu du jour : ajoutez au moins un plat');
+            $json = json_encode(['jour' => (string) $mj['jour']] + $propre, JSON_UNESCAPED_UNICODE);
+        }
+        requete('UPDATE boutiques SET menu_jour = ? WHERE commerce_id = ?', [$json, $c['id']]);
     }
     // Commande dans Kaislo (lot L1) : retrait, livraison, frais et minimum ; enregistrés seulement quand le chantier est activé
     if (livraisonActive() && (array_key_exists('fraisLivraison', $e) || array_key_exists('minimumCommande', $e) || array_key_exists('livre', $e) || array_key_exists('retrait', $e))) {
@@ -427,6 +464,7 @@ function donneesBoutiquePublique(array $b, array $c, bool $gros = false): array
         'slug' => $b['slug'], 'nom' => $c['nom'], 'type' => $c['type'], 'ville' => $c['ville'], 'quartier' => $c['quartier'] ?? '', 'devise' => $c['devise'], 'pays' => $c['pays'],
         'description' => $b['description'], 'livraison' => $b['livraison'], 'whatsapp' => $b['whatsapp_cle'], 'chat' => empty($b['chat_off']), 'logo' => logoBoutique($c['id']),
         'categories' => array_values(array_filter($categories, fn ($x) => isset($utilisees[$x['id']]))), 'produits' => $produits,
+        'menuJour' => menuDuJour($b, $c), 'offres' => offresPubliques($c['id']),
     ] + ($gros ? ['gros' => true] : []) + (livraisonActive() && !$gros ? ['commande' => reglagesCommande($b), 'note' => noteBoutique($c['id'])] : []);
 }
 
@@ -445,7 +483,7 @@ function routeBoutiquesAnnuaire(): never
     // Pré-filtre SQL : boutiques actives et publiques qui ont au moins un article marqué « en ligne » (le détail est revérifié ci-dessous).
     // Toutes les boutiques sont parcourues (pas de plafond partagé entre pays : un pays très actif ne doit pas cacher les autres) ;
     // seul le pays du visiteur est détaillé, et la liste de ce pays est plafonnée.
-    $lignes = requete("SELECT b.slug, b.description, b.lat, b.lng, c.* FROM boutiques b JOIN commerces c ON c.id = b.commerce_id
+    $lignes = requete("SELECT b.slug, b.description, b.lat, b.lng, b.menu_jour, c.* FROM boutiques b JOIN commerces c ON c.id = b.commerce_id
         WHERE b.actif = 1 AND (b.publique IS NULL OR b.publique = 1) AND c.statut <> 'suspendu'
         AND EXISTS (SELECT 1 FROM elements e WHERE e.commerce_id = c.id AND e.type = 'produits' AND e.supprime = 0 AND (e.contenu LIKE '%\"enLigne\":true%' OR e.contenu LIKE '%\"enLigne\":1%'))
         ORDER BY b.modifie_le DESC LIMIT 5000")->fetchAll();
@@ -467,6 +505,7 @@ function routeBoutiquesAnnuaire(): never
             'slug' => $c['slug'], 'nom' => $c['nom'], 'type' => $c['type'], 'pays' => $c['pays'], 'ville' => $c['ville'], 'quartier' => $c['quartier'] ?? '',
             'devise' => $c['devise'], 'description' => (string) $c['description'], 'nbArticles' => count($articles), 'exemples' => $exemples, 'logo' => logoBoutique($c['id']),
             'note' => noteBoutique($c['id']),
+            'menuJour' => menuDuJour(['menu_jour' => $c['menu_jour'] ?? null], $c), 'offres' => offresPubliques($c['id']),
             'slugsArticles' => array_values(array_unique(array_filter(array_map(fn ($p) => slugSeo((string) $p['nom']), $articles)))),
             'distanceKm' => $km === null ? null : round($km, 1), // distance arrondie : la position exacte de la boutique n'est jamais envoyée
         ];
@@ -590,7 +629,7 @@ function routeCommandePublique(): never
     $remise = 0.0;
     $codePromo = null;
     if (!$gros && trim((string) ($e['coupon'] ?? '')) !== '') {
-        [$cp, $remise] = appliquerCoupon($c['id'], (string) $e['coupon'], $total, $c['devise']);
+        [$cp, $remise] = appliquerCoupon($c['id'], (string) $e['coupon'], $total, $c['devise'], $l1 ? $mode : null);
         $codePromo = $cp['code'];
         $total = arrondirMontant($total - $remise, $c['devise']);
     }
