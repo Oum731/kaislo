@@ -1961,3 +1961,41 @@ button.tb-tr { cursor: pointer; }
 .tb-sombre .segment button.actif { background: var(--vert); color: #0c1a12; }
 .tb-sombre .btn.sombre { background: var(--vert); color: #0c1a12; border-color: var(--vert); }
 .tb-sombre .btn:not(.secondaire):not(.sombre) { color: #0c1a12; }
+
+/* =============== Espace équipe Kaislo : tableau de bord en cartes arrondies =============== */
+.admin-espace .principal { background: #f1f2ee; }
+.ad-kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+@media (min-width: 900px) { .ad-kpis { grid-template-columns: repeat(4, 1fr); } }
+.ad-kpi { position: relative; display: grid; gap: 4px; text-align: left; padding: 16px; min-height: 130px; border-radius: 16px; background: var(--surface); border: 1px solid var(--bordure); color: var(--encre); cursor: pointer; align-content: start; }
+.ad-kpi b { font-size: 40px; line-height: 1.1; font-family: var(--marque); }
+.ad-kpi-t { font-weight: 600; font-size: 14px; }
+.ad-kpi-s { font-size: 12px; color: var(--encre-3); }
+.ad-fleche { position: absolute; top: 14px; right: 14px; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--bordure-forte); display: grid; place-items: center; font-style: normal; }
+.ad-kpi.hero { background: linear-gradient(145deg, #0a7a2e 0%, #05561f 55%, #04431a 100%); color: #fff; border-color: transparent; }
+.ad-kpi.hero .ad-kpi-s { color: #cfe8d6; }
+.ad-kpi.hero .ad-fleche { background: #fff; color: var(--vert); border-color: #fff; }
+.ad-rangee { display: grid; gap: 12px; margin-top: 12px; grid-template-columns: 1fr; }
+@media (min-width: 900px) { .ad-rangee { grid-template-columns: 1.4fr 1fr 1fr; } }
+.ad-carte { padding: 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--bordure); display: grid; gap: 10px; align-content: start; }
+.ad-carte h3 { margin: 0; }
+.ad-barres { display: flex; align-items: flex-end; gap: 10px; height: 150px; }
+.ad-col { flex: 1; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; align-items: end; height: 100%; gap: 4px; }
+.ad-col i { width: 100%; max-width: 38px; border-radius: 999px; }
+.ad-col i.plein { background: var(--vert); }
+.ad-col i.hachure { background: repeating-linear-gradient(135deg, #bcc3bd 0 2px, #eef0ec 2px 6px); border: 1px solid #c9cfca; }
+.ad-val { font-size: 11px; font-weight: 700; color: var(--vert); }
+.ad-lab { font-size: 12px; color: var(--encre-3); }
+.ad-jauge { position: relative; display: grid; justify-items: center; }
+.ad-jauge svg { width: 100%; max-width: 220px; }
+.ad-jauge path { fill: none; stroke-width: 14; stroke-linecap: round; }
+.ad-jauge .fond { stroke: #e3e6e1; }
+.ad-jauge .val { stroke: var(--vert); }
+.ad-jauge b { position: absolute; bottom: 14px; font-size: 26px; font-family: var(--marque); }
+.ad-jauge .tres-petit { margin-top: 2px; }
+.ad-legende { display: flex; gap: 12px; justify-content: center; font-size: 12px; color: var(--encre-2); }
+.ad-legende i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+.ad-legende .a { background: var(--vert); } .ad-legende .e { background: var(--safran); } .ad-legende .x { background: #b9c0ba; }
+.ad-carte.sombre { background: linear-gradient(150deg, #0a6a28, #04431a); color: #fff; border-color: transparent; align-content: space-between; }
+.ad-grand { margin: 0; font-size: 26px; font-weight: 700; font-family: var(--marque); line-height: 1.2; overflow-wrap: anywhere; }
+.ad-bouton { justify-self: start; padding: 9px 16px; border-radius: 999px; border: 0; background: var(--safran); color: #3a2a00; font-weight: 700; cursor: pointer; }
+.admin-espace .menu .menu-lien.actif { background: var(--vert-clair); color: var(--vert); }
