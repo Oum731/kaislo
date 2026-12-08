@@ -13,6 +13,7 @@ import { tr, langueActive } from '@/lib/i18n';
 import { ChoixEtoiles } from '@/components/site/NoteMoyenne';
 import { ZoneMessage, Icone } from '@/components/ui';
 import CarteSuivi from '@/components/site/CarteSuivi';
+import ChatBoutique from '@/components/site/ChatBoutique';
 
 // Noter la boutique (et le livreur) une fois la commande livrée ou retirée : une note par commande, modifiable 48 heures
 function Etoiles({ n }) {
@@ -63,6 +64,7 @@ export default function SuiviCommande({ cle, surFermer }) {
   const [erreur, setErreur] = useState('');
   const [push, setPush] = useState({ supporte: false, abonne: false, permission: 'default' });
   const [messagePush, setMessagePush] = useState('');
+  const [discussion, setDiscussion] = useState(false);
 
   useEffect(() => {
     let actif = true;
@@ -194,9 +196,11 @@ export default function SuiviCommande({ cle, surFermer }) {
             </section>
 
             {c.statut === 'livree' && <BlocNote c={c} cle={cle} surMaj={(evaluation) => setC((x) => ({ ...x, evaluation }))} />}
+            {c.slug && <button type="button" className="sv-ecrire" onClick={() => setDiscussion(true)}><Icone nom="bulles" /> {tr('Écrire à la boutique')}</button>}
             {c.whatsapp && <a className="sv-ecrire" target="_blank" rel="noreferrer" href={'https://wa.me/' + c.whatsapp + '?text=' + encodeURIComponent(tr('Bonjour, à propos de ma commande n° {0}', [c.numero]))}><Icone nom="whatsapp" /> {tr('Écrire à la boutique sur WhatsApp')}</a>}
           </>
         )}
+        {discussion && c?.slug && <ChatBoutique slug={c.slug} nomBoutique={c.boutique} ouvertDepart sansBulle surFermer={() => setDiscussion(false)} />}
       </div>
     </div>
   );
