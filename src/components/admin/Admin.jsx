@@ -332,6 +332,13 @@ function VueTableau({ commerces, ctx }) {
     .map((c) => ({ c, etape: etapeRelance(c) }))
     .filter((x) => x.etape)
     .sort((a, b) => (a.c.etat.joursRestants ?? 0) - (b.c.etat.joursRestants ?? 0));
+  const mois = Array.from({ length: 6 }, (_, k) => {
+    const dt = new Date(); dt.setDate(1); dt.setMonth(dt.getMonth() - (5 - k));
+    const cle = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
+    return { cle, label: dt.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', ''), n: commerces.filter((c) => (c.commerce.creeLe || '').slice(0, 7) === cle).length };
+  });
+  const maxMois = Math.max(1, ...mois.map((m) => m.n));
+  const pctAbonnes = commerces.length ? Math.round((compte('actif') / commerces.length) * 100) : 0;
   const repartition = (cle) => {
     const m = {};
     for (const c of commerces) m[cle(c)] = (m[cle(c)] || 0) + 1;
@@ -341,13 +348,35 @@ function VueTableau({ commerces, ctx }) {
     <>
       <EnTeteAdmin surTitre="Équipe Kaislo" titre="Tableau de bord" />
       <div className="contenu">
-        <div className="kpis">
-          <div className="carte kpi"><p className="petit muet">Commerces</p><p className="kpi-valeur">{commerces.length}</p><p className="sous">{actifsSemaine} actifs cette semaine</p></div>
-          <div className="carte kpi"><p className="petit muet">Abonnés</p><p className="kpi-valeur vert-texte">{compte('actif')}</p><p className="sous">abonnement en cours</p></div>
-          <div className="carte kpi"><p className="petit muet">En essai</p><p className="kpi-valeur" style={{ color: 'var(--safran-fonce)' }}>{compte('essai')}</p><p className="sous">{DUREE_ESSAI_JOURS} jours gratuits</p></div>
-          <div className="carte kpi"><p className="petit muet">Expirés</p><p className="kpi-valeur rouge-texte">{compte('expire')}</p><p className="sous">à relancer</p></div>
-          <div className="carte kpi"><p className="petit muet">Suspendus</p><p className="kpi-valeur">{compte('suspendu')}</p><p className="sous">accès bloqué</p></div>
-          <div className="carte kpi"><p className="petit muet">Encaissé ce mois</p><p className="kpi-valeur petit" style={{ fontSize: 17 }}>{parDevise(duMois)}</p><p className="sous">{duMois.length} paiement(s)</p></div>
+        <div className="ad-kpis">
+          <button type="button" className="ad-kpi hero" onClick={() => ctx.allerA('commerces')}><span className="ad-kpi-t">Commerces</span><b>{commerces.length}</b><span className="ad-kpi-s">{actifsSemaine} actifs cette semaine</span><i className="ad-fleche"><Icone nom="droite" taille="sm" /></i></button>
+          <button type="button" className="ad-kpi" onClick={() => ctx.allerA('commerces')}><span className="ad-kpi-t">Abonnés</span><b>{compte('actif')}</b><span className="ad-kpi-s">abonnement en cours</span><i className="ad-fleche"><Icone nom="droite" taille="sm" /></i></button>
+          <button type="button" className="ad-kpi" onClick={() => ctx.allerA('commerces')}><span className="ad-kpi-t">En essai</span><b>{compte('essai')}</b><span className="ad-kpi-s">{DUREE_ESSAI_JOURS} jours gratuits</span><i className="ad-fleche"><Icone nom="droite" taille="sm" /></i></button>
+          <button type="button" className="ad-kpi" onClick={() => ctx.allerA('commerces')}><span className="ad-kpi-t">Expirés</span><b>{compte('expire')}</b><span className="ad-kpi-s">{compte('suspendu')} suspendu(s) · à relancer</span><i className="ad-fleche"><Icone nom="droite" taille="sm" /></i></button>
+        </div>
+        <div className="ad-rangee">
+          <div className="ad-carte">
+            <h3>Inscriptions</h3>
+            <div className="ad-barres" role="img" aria-label="Inscriptions des 6 derniers mois">
+              {mois.map((m, i) => (
+                <div key={m.cle} className="ad-col"><span className="ad-val">{m.n}</span><i className={m.n === maxMois && m.n > 0 ? 'plein' : 'hachure'} style={{ height: Math.max(6, (m.n / maxMois) * 100) + '%' }} /><span className="ad-lab">{m.label}</span></div>
+              ))}
+            </div>
+          </div>
+          <div className="ad-carte">
+            <h3>Suivi des abonnements</h3>
+            <div className="ad-jauge">
+              <svg viewBox="0 0 120 70" aria-hidden="true"><path d="M10 62 A50 50 0 0 1 110 62" className="fond" pathLength="100" /><path d="M10 62 A50 50 0 0 1 110 62" className="val" pathLength="100" strokeDasharray={pctAbonnes + ' 100'} /></svg>
+              <b>{pctAbonnes} %</b><span className="tres-petit muet">abonnés</span>
+            </div>
+            <div className="ad-legende"><span><i className="a" />Abonnés</span><span><i className="e" />Essai</span><span><i className="x" />Expirés</span></div>
+          </div>
+          <div className="ad-carte sombre">
+            <h3>Encaissé ce mois</h3>
+            <p className="ad-grand">{parDevise(duMois) || '0'}</p>
+            <p className="tres-petit">{duMois.length} paiement(s)</p>
+            <button type="button" className="ad-bouton" onClick={() => ctx.allerA('paiements')}>Voir les paiements</button>
+          </div>
         </div>
         <AlertesEquipe ctx={ctx} />
         {ctx.avisAttente > 0 && (
