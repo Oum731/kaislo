@@ -17,7 +17,7 @@ test('Maroc, Côte d’Ivoire, Sénégal, Burkina Faso, Congo, France et Belgiqu
 
 test('la page Confidentialité affiche la table des pays et les conditions de vente des boutiques sont reliées au pied de page et à la commande', () => {
   assert.match(fs.readFileSync('src/app/(fr)/confidentialite/page.js', 'utf8'), /PROTECTION_DONNEES/);
-  assert.match(fs.readFileSync('src/components/site/Site.jsx', 'utf8'), /\/conditions-vente-boutiques\//);
+  assert.match(fs.readFileSync('src/lib/pages-legales.js', 'utf8'), /\/conditions-vente-boutiques\//);
   const boutique = fs.readFileSync('src/components/site/Boutique.jsx', 'utf8');
   assert.match(boutique, /conditions-vente-boutiques/);
   assert.match(boutique, /if \(!accepte\)/); // la commande exige la case cochée
