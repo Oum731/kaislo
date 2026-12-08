@@ -100,7 +100,7 @@ export function CommandesClient({ ouvrirSuivi, surBoutiques, surCompte }) {
         <div className="acc-vide">
           <span className="acc-vide-icone"><Icone nom="ventes" /></span>
           <h2>{tr('Aucune commande')}</h2>
-          <button type="button" className="btn" onClick={surBoutiques}>{tr('Voir les boutiques')}</button>
+          <button type="button" className="btn" onClick={surBoutiques}>{tr('Voir les commerces')}</button>
           {!compte && <button type="button" className="btn secondaire" onClick={surCompte}>{tr('Me connecter')}</button>}
         </div>
       )}
