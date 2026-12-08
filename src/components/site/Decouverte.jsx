@@ -18,8 +18,11 @@ import { CATEGORIES_ANNUAIRE, categorieAnnuaire } from '@/lib/donnees/boutique';
 import { tr, tt, localeIntl } from '@/lib/i18n';
 import Boutique from '@/components/site/Boutique';
 import CompteClient from '@/components/site/CompteClient';
-import { useCompteClient, actualiserCompte, lireCompte as lireCompteLocal } from '@/lib/compte-client';
-import { useTexteRecherche, useOuvertureCompte } from '@/lib/accueil-etat';
+import { useCompteClient, actualiserCompte, basculerFavori, lireCompte as lireCompteLocal } from '@/lib/compte-client';
+import { useTexteRecherche, useOuvertureCompte, useFiltres, fixerFiltres, useOuverturePanier } from '@/lib/accueil-etat';
+import NavClient from '@/components/site/NavClient';
+import CarrouselAccueil from '@/components/site/CarrouselAccueil';
+import { NoteMoyenne } from '@/components/site/NoteMoyenne';
 import { slugSeo, adresseDecouvrir, lireAdresseDecouvrir } from '@/lib/donnees/seo';
 import SuiviCommande from '@/components/site/SuiviCommande';
 import { livraisonActive } from '@/lib/livraison';
@@ -102,13 +105,18 @@ export default function Decouverte() {
   const [origine, setOrigine] = useState('accueil'); // 'direct' : le client est venu par le lien direct d'un commerçant (kaislo.com/?b=nom)
   const [commandes, setCommandes] = useState([]); // commandes passées depuis cet appareil (commande dans Kaislo, quand le chantier est activé)
   const [suivie, setSuivie] = useState('');
+  const [panierDepart, setPanierDepart] = useState(false); // la boutique s'ouvre avec son panier (icône du panier de l'en-tête)
+  const filtres = useFiltres();
   const [compteOuvert, setCompteOuvert] = useState(false);
   const [comptes, setComptes] = useState(false); // comptes clients disponibles (même interrupteur que la commande dans Kaislo)
   const compte = useCompteClient();
-  useOuvertureCompte(() => setCompteOuvert(true)); // icône de profil de l'en-tête
+  useOuvertureCompte(() => { setSuivie(''); setOuverte(''); setCompteOuvert(true); }); // icône de profil de l'en-tête
+  useOuverturePanier((slug) => { setOrigine('accueil'); setCompteOuvert(false); setSuivie(''); setPanierDepart(true); setOuverte(slug); }); // icône du panier de l'en-tête
   useEffect(() => { livraisonActive().then((a) => { setComptes(!!a); if (a && lireCompteLocal()) actualiserCompte().catch(() => {}); }); }, []);
   // Ouvre une boutique depuis l'accueil (client venu par Kaislo) ; le lien direct d'un commerçant est traité à part
-  const ouvrirBoutique = (slug) => { setOrigine('accueil'); setCompteOuvert(false); setOuverte(slug); };
+  const ouvrirBoutique = (slug) => { setOrigine('accueil'); setCompteOuvert(false); setPanierDepart(false); setOuverte(slug); };
+  // Quelqu'un tape dans la recherche de l'en-tête depuis le compte ou le suivi : retour à la liste
+  useEffect(() => { if (texte) { setCompteOuvert(false); setSuivie(''); } }, [texte]);
   useEffect(() => { livraisonActive().then((a) => { if (a) setCommandes(lireCommandesSuivies()); }); }, []);
 
   // Page « Découvrir » (kaislo.com/decouvrir/ma/casablanca/poulet-braise/) : le pays, la ville et le produit demandés filtrent l'accueil ; ?q=… remplit la recherche
@@ -168,7 +176,7 @@ export default function Decouverte() {
     window.addEventListener('popstate', fermer);
     return () => window.removeEventListener('popstate', fermer);
   }, [ouverte]);
-  const fermer = () => { if (window.history.state?.boutique) window.history.back(); else setOuverte(''); };
+  const fermer = () => { setPanierDepart(false); if (window.history.state?.boutique) window.history.back(); else setOuverte(''); };
 
   const boutiques = donnees?.boutiques || [];
   const normalise = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -178,9 +186,11 @@ export default function Decouverte() {
       if (cible?.ville && slugSeo(b.ville) !== cible.ville) return false;
       if (cible?.produit && !(b.slugsArticles || []).includes(cible.produit)) return false;
       if (rayon && categorieAnnuaire(b.type).id !== rayon) return false;
+      if (filtres.promo && !b.exemples.some((e) => e.promo != null && e.promo < e.prix)) return false;
+      if (filtres.note && !(b.note && b.note.moyenne >= 4)) return false;
       return !q || [b.nom, b.ville, b.quartier, b.description, ...b.exemples.map((e) => e.nom)].some((t) => normalise(t).includes(q));
-    });
-  }, [boutiques, texte, rayon, cible]);
+    }).sort((x, y) => (filtres.tri === 'note' ? (y.note?.moyenne || 0) - (x.note?.moyenne || 0) : 0));
+  }, [boutiques, texte, rayon, cible, filtres]);
   const rayonsPresents = CATEGORIES_ANNUAIRE.filter((c) => boutiques.some((b) => categorieAnnuaire(b.type).id === c.id));
   // Produits : les articles en exemple des boutiques, dans l'ordre de proximité
   const produits = useMemo(() => filtrees.slice(0, 8).flatMap((b) => b.exemples.slice(0, 2).map((e) => ({ b, e }))).slice(0, 12), [filtrees]);
@@ -199,8 +209,25 @@ export default function Decouverte() {
   const disponibles = Object.keys(donnees?.paysDisponibles || {});
   const changerPays = (id) => { choisirPays(id); setPays(id); };
 
-  const barre = message ? <p className="petit muet" role="status">{message}</p> : null;
+  // ---------- Barre du bas : présente sur TOUS les écrans (accueil, boutique ouverte, compte, suivi de commande) ----------
+  const toutFermer = () => { setCompteOuvert(false); setSuivie(''); setPanierDepart(false); };
+  /** Revient à l'accueil (en fermant la boutique, le compte ou le suivi ouverts) puis fait l'action. */
+  const allerAccueil = (action) => {
+    const reste = () => { toutFermer(); setOuverte(''); setTimeout(action, 60); };
+    if (ouverte && window.history.state?.boutique) { window.history.back(); setTimeout(reste, 80); } else reste();
+  };
+  const defiler = (id) => () => allerAccueil(() => (id ? document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) : window.scrollTo({ top: 0, behavior: 'smooth' })));
+  const actifNav = compteOuvert ? 'compte' : suivie ? 'commandes' : ouverte ? 'boutiques' : filtres.promo ? 'promos' : 'accueil';
+  const nav = (
+    <NavClient actif={actifNav} comptes={comptes} nbCommandes={commandes.length}
+      surAccueil={() => { fixerFiltres({ promo: false }); defiler(null)(); }}
+      surBoutiques={() => { fixerFiltres({ promo: false }); defiler('acc-boutiques')(); }}
+      surCommandes={() => (commandes.length === 1 ? (toutFermer(), setOuverte(''), setSuivie(commandes[0].cle)) : (setOuverte(''), setSuivie(''), setCompteOuvert(true)))}
+      surPromos={() => { fixerFiltres({ promo: true }); defiler('acc-boutiques')(); }}
+      surCompte={() => { setOuverte(''); setSuivie(''); setCompteOuvert(true); }} />
+  );
 
+  const corps = (() => {
   if (compteOuvert) return <CompteClient pays={pays} boutiques={boutiques} surFermer={() => setCompteOuvert(false)} ouvrirBoutique={ouvrirBoutique} ouvrirSuivi={(cle) => { setCompteOuvert(false); setSuivie(cle); }} />;
 
   if (suivie) return <SuiviCommande cle={suivie} surFermer={() => { setSuivie(''); livraisonActive().then((a) => a && setCommandes(lireCommandesSuivies())); }} />;
@@ -209,25 +236,15 @@ export default function Decouverte() {
     return (
       <div className="decouverte-boutique" role="dialog" aria-modal="true">
         <div className="decouverte-boutique-barre"><button type="button" className="btn secondaire petit" onClick={fermer}>← {tr('Retour aux boutiques')}</button></div>
-        <Boutique slugFixe={ouverte} origine={origine} />
+        <Boutique slugFixe={ouverte} origine={origine} panierOuvertDepart={panierDepart} />
       </div>
     );
   }
 
   const favorites = compte ? boutiques.filter((b) => compte.client.favoris.includes(b.slug)) : [];
-  const versBoutiques = () => document.getElementById('acc-boutiques')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  const ouvrirCommandes = () => (commandes.length === 1 ? setSuivie(commandes[0].cle) : setCompteOuvert(true));
   const barreHaut = message ? <p className="acc-statut" role="status">{message}</p> : null;
-  const navBas = comptes && (
-    <nav className="acc-nav" aria-label={tr('Navigation')}>
-      <button type="button" className="actif" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}><Icone nom="maison" /><span>{tr('Accueil')}</span></button>
-      <button type="button" onClick={versBoutiques}><Icone nom="produits" /><span>{tr('Boutiques')}</span></button>
-      <button type="button" onClick={ouvrirCommandes}><Icone nom="ventes" />{commandes.length > 0 && <i className="acc-pastille">{commandes.length}</i>}<span>{tr('Commandes')}</span></button>
-      <button type="button" onClick={() => setCompteOuvert(true)}><Icone nom="utilisateur" /><span>{tr('Compte')}</span></button>
-    </nav>
-  );
 
-  if (erreur) return <div className="acc">{barreHaut}<p className="alerte">{erreur}</p>{navBas}</div>;
+  if (erreur) return <div className="acc">{barreHaut}<p className="alerte">{erreur}</p></div>;
   if (!pays || !donnees) {
     return (
       <div className="acc" aria-busy="true">
@@ -235,7 +252,6 @@ export default function Decouverte() {
         <div className="acc-squelette acc-banniere" />
         <div className="acc-squelette-ligne">{[0, 1, 2, 3, 4].map((i) => <span key={i} className="acc-squelette acc-rond" />)}</div>
         <div className="acc-squelette-ligne">{[0, 1, 2].map((i) => <span key={i} className="acc-squelette acc-carte-sq" />)}</div>
-        {navBas}
       </div>
     );
   }
@@ -251,15 +267,34 @@ export default function Decouverte() {
           {autres.length > 0 && <div className="acc-puces">{autres.map((p) => <button key={p.id} type="button" className="acc-puce" onClick={() => changerPays(p.id)}>{tt(p.nom)}</button>)}</div>}
           <Link prefetch={false} className="btn" href="/app/?inscription=1">{tr('Vous êtes commerçant ? Ouvrez votre boutique')}</Link>
         </div>
-        {navBas}
       </div>
     );
   }
 
-  // Bannière : un produit en promotion s'il y en a, sinon la boutique la plus proche
-  const promo = filtrees.flatMap((b) => b.exemples.filter((e) => e.promo != null && e.promo < e.prix).map((e) => ({ b, e }))).sort((x, y) => (y.e.prix - y.e.promo) / y.e.prix - (x.e.prix - x.e.promo) / x.e.prix)[0];
-  const vedette = promo || (filtrees[0] ? { b: filtrees[0], e: filtrees[0].exemples[0] } : null);
-  const pourcent = promo ? Math.round((1 - promo.e.promo / promo.e.prix) * 100) : 0;
+  // Bannières : les plus fortes promotions, puis les boutiques les plus proches pour compléter (3 au moins quand c'est possible, 5 au plus)
+  const pct = (e) => Math.round((1 - e.promo / e.prix) * 100);
+  const promos = filtrees.flatMap((b) => b.exemples.filter((e) => e.promo != null && e.promo < e.prix).map((e) => ({ b, e }))).sort((x, y) => pct(y.e) - pct(x.e));
+  const plusFortePromo = promos[0] ? pct(promos[0].e) : 0;
+  const diapos = promos.slice(0, 4).map(({ b, e }) => ({ cle: 'p-' + b.slug + e.nom, slug: b.slug, titre: e.nom, etiquette: '−' + pct(e) + ' %', photo: photo(b, e), emoji: e.emoji || initiale(e.nom) }));
+  for (const b of filtrees) {
+    if (diapos.length >= 3) break;
+    if (diapos.some((d) => d.slug === b.slug)) continue;
+    const e = b.exemples.find((x) => photo(b, x)) || b.exemples[0];
+    diapos.push({ cle: 'b-' + b.slug, slug: b.slug, titre: b.nom, etiquette: '', sous: distance(b.distanceKm), photo: e ? photo(b, e) : null, emoji: e?.emoji || initiale(b.nom) });
+  }
+  // Une photo représente chaque catégorie quand une boutique en a une
+  const photoRayon = (id) => { for (const b of boutiques) { if (categorieAnnuaire(b.type).id !== id) continue; const e = b.exemples.find((x) => photo(b, x)); if (e) return photo(b, e); } return null; };
+  const badges = (b, e) => [
+    e.promo != null && e.promo < e.prix ? { t: '−' + pct(e) + ' %', c: 'rouge' } : null,
+    b.note && b.note.moyenne >= 4.5 && b.note.nombre >= 3 ? { t: tr('Top noté'), c: 'safran' } : null,
+    b.distanceKm != null && b.distanceKm < 1.5 ? { t: tr('Près de vous'), c: 'vert' } : null,
+  ].filter(Boolean).slice(0, 1);
+  const coeur = async (e, b) => {
+    e.stopPropagation();
+    if (!comptes) return;
+    if (!compte) return setCompteOuvert(true);
+    try { await basculerFavori(b.slug); } catch { /* hors ligne : le cœur ne change pas */ }
+  };
   return (
     <div className="acc">
       {barreHaut}
@@ -271,26 +306,14 @@ export default function Decouverte() {
         </p>
       )}
 
-      {vedette && !texte && (
-        <button type="button" className="acc-banniere acc-banniere-bouton" onClick={() => ouvrirBoutique(vedette.b.slug)}>
-          <div className="acc-banniere-texte">
-            {promo ? <span className="acc-banniere-badge">-{pourcent} %</span> : null}
-            <b>{promo ? vedette.e.nom : vedette.b.nom}</b>
-            {!promo && vedette.b.distanceKm != null && <span className="acc-banniere-prix">{distance(vedette.b.distanceKm)}</span>}
-            <span className="acc-banniere-go">{tr('Commander')} <Icone nom="droite" taille="sm" /></span>
-          </div>
-          <div className="acc-banniere-photo">
-            {vedette.e && photo(vedette.b, vedette.e) ? <img src={photo(vedette.b, vedette.e)} alt="" /> : <span aria-hidden="true">{vedette.e?.emoji || initiale(vedette.b.nom)}</span>}
-          </div>
-        </button>
-      )}
+      {diapos.length > 0 && !texte && <CarrouselAccueil diapos={diapos} surOuvrir={ouvrirBoutique} />}
 
       {rayonsPresents.length > 1 && (
         <div className="acc-rayons" role="tablist" aria-label={tr('Catégories')}>
           <button type="button" className={'acc-rayon' + (!rayon ? ' actif' : '')} onClick={() => setRayon('')}><span className="acc-rayon-rond"><Icone nom="produits" /></span><span>{tr('Tout')}</span></button>
           {rayonsPresents.map((c) => (
             <button key={c.id} type="button" className={'acc-rayon' + (rayon === c.id ? ' actif' : '')} onClick={() => setRayon(rayon === c.id ? '' : c.id)}>
-              <span className="acc-rayon-rond"><Icone nom={ICONE_RAYON[c.id] || 'produits'} /></span><span>{tt(c.nom).split(/,| et /)[0]}</span>
+              <span className="acc-rayon-rond">{photoRayon(c.id) ? <img src={photoRayon(c.id)} alt="" loading="lazy" /> : <Icone nom={ICONE_RAYON[c.id] || 'produits'} />}</span><span>{tt(c.nom).split(/,| et /)[0]}</span>
             </button>
           ))}
         </div>
@@ -323,20 +346,35 @@ export default function Decouverte() {
         <section className="acc-section">
           <h2>{position ? tr('Produits près de vous') : tr('Produits en vedette')}</h2>
           <div className="acc-defile">
-            {produits.map(({ b, e }, i) => (
-              <button key={b.slug + i} type="button" className="acc-produit" onClick={() => ouvrirBoutique(b.slug)} aria-label={e.nom + ' · ' + b.nom}>
-                <Vignette b={b} e={e} />
-                {e.promo != null && e.promo < e.prix && <span className="acc-produit-promo">-{Math.round((1 - e.promo / e.prix) * 100)} %</span>}
-                <b className="acc-produit-nom">{e.nom}</b>
-                <span className="tres-petit muet acc-produit-boutique">{b.nom}</span>
-                <span className="acc-produit-bas">
-                  <b>{formatPrix(e.promo ?? e.prix, b.devise)}</b>
-                  <span className="acc-plus" aria-hidden="true"><Icone nom="plus" /></span>
-                </span>
-              </button>
-            ))}
+            {produits.map(({ b, e }, i) => {
+              const fav = !!compte?.client.favoris.includes(b.slug);
+              const bg = badges(b, e)[0];
+              return (
+                <div key={b.slug + i} className="acc-produit">
+                  <button type="button" className="acc-produit-ouvrir" onClick={() => ouvrirBoutique(b.slug)} aria-label={e.nom + ' · ' + b.nom}>
+                    <Vignette b={b} e={e} />
+                    <b className="acc-produit-nom">{e.nom}</b>
+                    <span className="tres-petit muet acc-produit-boutique">{b.nom}</span>
+                    {b.note ? <span className="acc-produit-note"><NoteMoyenne note={b.note} /></span> : <span className="acc-produit-note" />}
+                    <span className="acc-produit-bas">
+                      <b>{formatPrix(e.promo ?? e.prix, b.devise)}</b>
+                      <span className="acc-plus" aria-hidden="true"><Icone nom="plus" /></span>
+                    </span>
+                  </button>
+                  {bg && <span className={'acc-badge ' + bg.c}>{bg.t}</span>}
+                  {comptes && <button type="button" className={'acc-coeur' + (fav ? ' actif' : '')} onClick={(ev) => coeur(ev, b)} aria-pressed={fav} aria-label={fav ? tr('Retirer des favoris') : tr('Ajouter aux favoris')}><Icone nom="coeur" /></button>}
+                </div>
+              );
+            })}
           </div>
         </section>
+      )}
+
+      {plusFortePromo > 0 && (
+        <button type="button" className="acc-promo-bandeau" onClick={() => { fixerFiltres({ promo: true }); setTimeout(() => document.getElementById('acc-boutiques')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120); }}>
+          <div className="acc-promo-texte"><b>{tr('Promos')}</b><span className="acc-banniere-go">{tr('Voir')} <Icone nom="droite" taille="sm" /></span></div>
+          <span className="acc-promo-rond">−{plusFortePromo}<small>%</small></span>
+        </button>
       )}
 
       {filtrees.length > 0 && (
@@ -347,7 +385,8 @@ export default function Decouverte() {
       )}
 
       {villesAvecBoutiques}
-      {navBas}
     </div>
   );
+  })();
+  return <>{corps}{nav}</>;
 }

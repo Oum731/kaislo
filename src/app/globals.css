@@ -1690,7 +1690,7 @@ html.natif .ecran-chargement > .carte h2 { font-size: 24px; margin: 6px 0 0; }
 html.natif .ecran-chargement > .carte .btn { min-height: 52px; font-size: 16px; }
 
 /* ---------- Accueil client « application » : recherche, bannière, catégories rondes, produits avec +, boutiques, barre du bas ---------- */
-.acc { display: grid; gap: 16px; max-width: 1100px; margin: 0 auto; padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+.acc { display: grid; gap: 16px; max-width: 1100px; margin: 0 auto; }
 :where(.acc) button { font: inherit; color: inherit; cursor: pointer; }
 .acc-haut { display: flex; gap: 10px; align-items: center; }
 .acc-recherche { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 16px; border-radius: 999px; background: var(--surface); border: 1px solid var(--bordure); box-shadow: 0 2px 10px rgba(20, 33, 28, 0.06); color: var(--encre-3); }
@@ -1724,8 +1724,6 @@ html.natif .ecran-chargement > .carte .btn { min-height: 52px; font-size: 16px; 
 .acc-section h2 { margin: 0; font-size: 20px; }
 .acc-defile { display: flex; gap: 12px; overflow-x: auto; padding: 2px 2px 10px; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .acc-defile::-webkit-scrollbar { display: none; }
-.acc-produit { position: relative; flex: 0 0 156px; display: grid; gap: 4px; text-align: left; background: var(--surface); border: 1px solid var(--bordure); border-radius: 18px; padding: 8px 8px 10px; scroll-snap-align: start; box-shadow: 0 3px 12px rgba(20, 33, 28, 0.07); align-content: start; }
-.acc-produit .annuaire-vignette { width: 100%; aspect-ratio: 1; border-radius: 12px; }
 .acc-produit-promo { position: absolute; top: 14px; left: 14px; background: var(--rouge); color: #fff; font-weight: 800; font-size: 12px; border-radius: 999px; padding: 2px 8px; }
 .acc-produit-nom { font-size: 14px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.4em; }
 .acc-produit-boutique { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1756,13 +1754,59 @@ html.natif .ecran-chargement > .carte .btn { min-height: 52px; font-size: 16px; 
 .acc-vide h2 { margin: 0; font-size: 20px; }
 .acc-vide-icone { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: var(--vert-clair); color: var(--vert); }
 .acc-vide-icone .ic { width: 34px; height: 34px; }
-.acc-nav { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 330; max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--vert-fonce); border-radius: 26px; padding: 8px 6px; box-shadow: 0 10px 30px rgba(4, 67, 26, 0.4); }
-.acc-nav button { position: relative; display: grid; justify-items: center; gap: 3px; background: none; border: 0; color: rgba(255, 255, 255, 0.72); font-size: 11px; font-weight: 600; padding: 6px 0; border-radius: 18px; }
+.acc-nav { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 330; max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; background: var(--vert-fonce); border-radius: 26px; padding: 8px 6px; box-shadow: 0 10px 30px rgba(4, 67, 26, 0.4); }
+.acc-nav-court { grid-template-columns: repeat(3, 1fr); }
+.acc-nav button { position: relative; display: grid; justify-items: center; gap: 3px; background: none; border: 0; color: rgba(255, 255, 255, 0.72); font: inherit; font-size: 11px; font-weight: 600; padding: 6px 0; border-radius: 18px; cursor: pointer; }
 .acc-nav button.actif { color: #c8f06a; }
 .acc-nav .ic { width: 22px; height: 22px; }
-.acc-pastille { position: absolute; top: 0; left: calc(50% + 6px); background: #c8f06a; color: #0b3d19; font-style: normal; font-weight: 800; font-size: 10px; min-width: 16px; height: 16px; border-radius: 8px; display: grid; place-items: center; padding: 0 4px; }
-@media (min-width: 900px) { .acc-nav { display: none; } .acc { padding-bottom: 24px; } .acc-banniere { height: 220px; } }
+.acc-nav-centre { margin-top: -26px; }
+.acc-nav-bulle { position: relative; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: #c8f06a; color: #0b3d19; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35); border: 4px solid var(--vert-fonce); }
+.acc-nav-centre.actif .acc-nav-bulle { background: #fff; }
+.acc-nav-centre { color: rgba(255, 255, 255, 0.85) !important; }
+.acc-nav .acc-pastille, .acc-rond .acc-pastille, .acc-filtre .acc-pastille { position: absolute; top: -2px; right: -2px; left: auto; background: var(--rouge); color: #fff; font-style: normal; font-weight: 800; font-size: 10px; min-width: 16px; height: 16px; border-radius: 8px; display: grid; place-items: center; padding: 0 4px; }
+.acc-nav-bulle .acc-pastille { top: -4px; right: -4px; }
+@media (min-width: 900px) { .acc-nav { max-width: 560px; } }
+/* La barre du bas reste visible sous la boutique ouverte, le compte et le suivi ; elle s'efface seulement derrière une feuille (panier, options…) */
+body:has(.acc-nav) .decouverte-boutique { z-index: 55; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+body:has(.acc-nav) .vitrine-barre { bottom: calc(92px + env(safe-area-inset-bottom)); }
+body:has(.acc-nav) .site-pied { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+body:has(.acc-nav) main { padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
+body:has(.vitrine-voile) .acc-nav, body:has(.acc-voile) .acc-nav { display: none; }
 body:has(.acc-nav) .proposer-apk, body:has(.acc-nav) .proposer-install { bottom: calc(86px + env(safe-area-inset-bottom)); }
+.acc-rond { position: relative; flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); color: var(--vert); border: 1px solid var(--bordure); box-shadow: 0 2px 10px rgba(20, 33, 28, 0.08); cursor: pointer; }
+.site-entete .acc-rond { width: 44px; height: 44px; }
+.acc-filtre { position: relative; flex: none; width: 34px; height: 34px; margin-right: -8px; border-radius: 50%; display: grid; place-items: center; background: var(--vert-clair); color: var(--vert); border: 0; cursor: pointer; }
+.acc-filtre.actif { background: var(--vert); color: #fff; }
+.acc-voile { position: fixed; inset: 0; z-index: 400; background: rgba(0, 0, 0, 0.45); display: flex; align-items: flex-end; justify-content: center; }
+.acc-feuille { background: var(--surface); width: 100%; max-width: 520px; border-radius: 24px 24px 0 0; padding: 18px 16px calc(22px + env(safe-area-inset-bottom)); display: grid; gap: 16px; }
+@media (min-width: 640px) { .acc-voile { align-items: center; } .acc-feuille { border-radius: 24px; } }
+.acc > * { min-width: 0; }
+.acc-carrousel { position: relative; min-width: 0; max-width: 100%; }
+.acc-piste { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 22px; -webkit-overflow-scrolling: touch; }
+.acc-piste::-webkit-scrollbar { display: none; }
+.acc-piste .acc-banniere { flex: 0 0 100%; scroll-snap-align: start; }
+.acc-points { position: absolute; left: 0; right: 0; bottom: 10px; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
+.acc-points i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.5); }
+.acc-points i.actif { width: 18px; border-radius: 3px; background: #c8f06a; }
+.acc-rayon-rond { overflow: hidden; }
+.acc-rayon-rond img { width: 100%; height: 100%; object-fit: cover; }
+.acc-produit { position: relative; flex: 0 0 160px; background: var(--surface); border: 1px solid var(--bordure); border-radius: 18px; box-shadow: 0 3px 12px rgba(20, 33, 28, 0.07); scroll-snap-align: start; }
+.acc-produit-ouvrir { width: 100%; display: grid; gap: 4px; text-align: left; background: none; border: 0; padding: 8px 8px 10px; align-content: start; }
+.acc-produit-ouvrir .annuaire-vignette { width: 100%; aspect-ratio: 1; border-radius: 12px; }
+.acc-produit-note { min-height: 16px; font-size: 12px; }
+.acc-produit .note-moyenne { color: var(--safran-fonce); font-weight: 700; }
+.acc-badge { position: absolute; top: 14px; left: 14px; font-weight: 800; font-size: 12px; border-radius: 999px; padding: 2px 9px; background: var(--vert); color: #fff; }
+.acc-badge.rouge { background: var(--rouge); }
+.acc-badge.safran { background: var(--safran); color: #3b2a12; }
+.acc-coeur { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, 0.92); color: var(--encre-3); border: 0; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); cursor: pointer; }
+.acc-coeur .ic { width: 17px; height: 17px; }
+.acc-coeur.actif { color: var(--rouge); }
+.acc-coeur.actif .ic { fill: currentColor; }
+.acc-promo-bandeau { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; text-align: left; border: 0; border-radius: 22px; padding: 18px 20px; background: linear-gradient(120deg, #fdf1d3, #f8d98a); color: #3b2a12; box-shadow: 0 6px 18px rgba(138, 90, 18, 0.18); cursor: pointer; }
+.acc-promo-texte { display: grid; gap: 10px; justify-items: start; }
+.acc-promo-texte b { font-family: var(--marque); font-size: 26px; line-height: 1.1; }
+.acc-promo-rond { flex: none; width: 84px; height: 84px; border-radius: 50%; display: grid; place-content: center; text-align: center; background: var(--rouge); color: #fff; font-weight: 800; font-size: 26px; line-height: 1; box-shadow: 0 6px 16px rgba(180, 65, 47, 0.4); }
+.acc-promo-rond small { font-size: 14px; }
 .acc-squelette { background: linear-gradient(90deg, #ecebe5 25%, #f6f5f1 50%, #ecebe5 75%); background-size: 200% 100%; animation: acc-brille 1.3s infinite; }
 .acc-banniere.acc-squelette { box-shadow: none; }
 .acc-squelette-ligne { display: flex; gap: 12px; overflow: hidden; }
@@ -1783,3 +1827,5 @@ body:has(.acc-nav) .proposer-apk, body:has(.acc-nav) .proposer-install { bottom:
 @media (min-width: 640px) { .acc-langue-pied { display: none; } }
 .acc-langue-pied .liens-langue { color: rgba(255, 255, 255, 0.85); }
 .acc-langue-pied .lien-langue { color: #fff; }
+body:has(.acc-voile) .chat-bouton, body:has(.vitrine-voile) .chat-bouton { display: none; }
+body:has(.acc-nav) .chat-bouton { bottom: calc(96px + env(safe-area-inset-bottom)); }
