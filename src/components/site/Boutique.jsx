@@ -18,6 +18,7 @@ import { tr } from '@/lib/i18n';
 import { suivreCommande, lireCommandesSuivies } from '@/lib/commandes-client';
 import SuiviCommande from '@/components/site/SuiviCommande';
 import { appelApi } from '@/lib/api';
+import { signalerPanier } from '@/lib/accueil-etat';
 import { chemin } from '@/config';
 import { formatPrix } from '@/lib/utils/format';
 import { normaliserTelephone } from '@/lib/donnees/telephone';
@@ -25,7 +26,7 @@ import { prixArticleBoutique, nomsOptions, cleLignePanier, totalPanier, nombreAr
 
 const cleStockage = (slug) => 'kaislo-panier-' + slug;
 const lirePanier = (slug) => { try { return JSON.parse(localStorage.getItem(cleStockage(slug))) || []; } catch { return []; } };
-const garderPanier = (slug, panier) => { try { localStorage.setItem(cleStockage(slug), JSON.stringify(panier)); } catch { /* panier gardé en mémoire seulement */ } };
+const garderPanier = (slug, panier) => { try { localStorage.setItem(cleStockage(slug), JSON.stringify(panier)); } catch { /* panier gardé en mémoire seulement */ } signalerPanier(slug.replace(/-gros$/, '')); }; // l'icône du panier de l'en-tête de l'accueil se met à jour
 
 // Les personnes qui ont déjà commandé dans cette boutique depuis cet appareil (nom, numéro, adresse) : proposées à la commande suivante.
 // Gardé dans l'appareil seulement : la liste des clients d'une boutique n'est jamais montrée au public.
@@ -40,7 +41,7 @@ const garderClient = (slug, c) => {
 };
 
 // slugFixe : la boutique s'ouvre dans l'accueil du site (sans adresse propre) ; sinon elle se lit dans l'adresse (démo, lien des grossistes)
-export default function Boutique({ slugFixe = '', origine = 'accueil' }) {
+export default function Boutique({ slugFixe = '', origine = 'accueil', panierOuvertDepart = false }) {
   const [slug, setSlug] = useState(null);
   const [boutique, setBoutique] = useState(null);
   const [erreur, setErreur] = useState('');
@@ -48,6 +49,7 @@ export default function Boutique({ slugFixe = '', origine = 'accueil' }) {
   const [panier, setPanier] = useState([]);
   const [choix, setChoix] = useState(null); // { produit, options: [ids] } : article dont on choisit les options
   const [panierOuvert, setPanierOuvert] = useState(false);
+  useEffect(() => { if (panierOuvertDepart && boutique && panier.length) setPanierOuvert(true); }, [panierOuvertDepart, boutique]); // eslint-disable-line react-hooks/exhaustive-deps
   const [envoi, setEnvoi] = useState(null); // commande envoyée : { commande, lien }
   const [occupe, setOccupe] = useState(false);
   const [accepte, setAccepte] = useState(false); // conditions de vente cochées (obligatoire avant de confirmer la commande)
