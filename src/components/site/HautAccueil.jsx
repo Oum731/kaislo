@@ -10,6 +10,8 @@ import { useCompteClient } from '@/lib/compte-client';
 import { livraisonActive } from '@/lib/livraison';
 import { useTexteRecherche, demanderOuvertureCompte, useFiltres, nombreFiltres, usePaniers, demanderOuverturePanier } from '@/lib/accueil-etat';
 import FiltresAccueil from '@/components/site/FiltresAccueil';
+import { useNotifsClient, marquerNotificationsVues, texteNotification } from '@/lib/notifs-client';
+import { demanderOuvertureSuivi } from '@/lib/accueil-etat';
 
 export default function HautAccueil() {
   const [texte, fixer] = useTexteRecherche();
@@ -18,6 +20,9 @@ export default function HautAccueil() {
   const paniers = usePaniers();
   const [comptes, setComptes] = useState(false);
   const [filtresOuverts, setFiltresOuverts] = useState(false);
+  const [cloche, setCloche] = useState(false);
+  const { liste: notifs, nonLues } = useNotifsClient();
+  const ouvrirCloche = () => { setCloche((o) => !o); marquerNotificationsVues(); };
   useEffect(() => { livraisonActive().then((a) => setComptes(!!a)); }, []);
   const nb = nombreFiltres(filtres);
   const versBoutiques = () => document.getElementById('acc-boutiques')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -35,11 +40,31 @@ export default function HautAccueil() {
           </button>
         )}
         {comptes && (
+          <button type="button" className="acc-rond" onClick={ouvrirCloche} aria-label={tr('Notifications')} aria-expanded={cloche}>
+            <Icone nom="cloche" />{nonLues > 0 && !cloche && <i className="acc-pastille">{nonLues}</i>}
+          </button>
+        )}
+        {comptes && (
           <button type="button" className="acc-compte" onClick={demanderOuvertureCompte} aria-label={tr('Mon compte')}>
             {compte ? <span>{(compte.client.nom || '?').trim().charAt(0).toUpperCase()}</span> : <Icone nom="utilisateur" />}
           </button>
         )}
       </div>
+      {cloche && (
+        <>
+          <div className="acc-voile-leger" onClick={() => setCloche(false)} aria-hidden="true" />
+          <div className="acc-notifs" role="dialog" aria-label={tr('Notifications')}>
+            <b>{tr('Notifications')}</b>
+            {!notifs.length && <p className="tres-petit muet">{tr('Aucune notification pour le moment. Vous serez prévenu ici de l’avancement de vos commandes.')}</p>}
+            {notifs.map((o) => (
+              <button key={o.cle} type="button" className="acc-notif" onClick={() => { setCloche(false); demanderOuvertureSuivi(o.cle); }}>
+                <span className="acc-commande-icone"><Icone nom="ventes" /></span>
+                <span className="petit">{texteNotification(o)}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
       {filtresOuverts && <FiltresAccueil surFermer={() => setFiltresOuverts(false)} />}
     </>
   );

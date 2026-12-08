@@ -2043,3 +2043,8 @@ button.tb-tr { cursor: pointer; }
 .vitrine-offres { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .vitrine-offre { display: grid; gap: 2px; text-align: left; padding: 10px 14px; border-radius: 14px; background: linear-gradient(145deg, #fdf1d3, #fff); border: 1px dashed var(--safran-fonce); color: var(--encre); cursor: pointer; }
 .vitrine-offre b { color: var(--safran-fonce); }
+
+/* Cloche des notifications du client */
+.acc-voile-leger { position: fixed; inset: 0; z-index: 59; background: transparent; }
+.acc-notifs { position: fixed; z-index: 60; top: 68px; right: 12px; width: min(360px, calc(100vw - 24px)); max-height: 70vh; overflow-y: auto; display: grid; gap: 8px; padding: 14px; border-radius: 18px; background: var(--surface); border: 1px solid var(--bordure); box-shadow: var(--ombre-forte); }
+.acc-notif { display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px; border-radius: 12px; background: var(--vert-tres-clair); border: 0; color: var(--encre); cursor: pointer; }
