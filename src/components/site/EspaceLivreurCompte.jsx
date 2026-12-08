@@ -15,6 +15,7 @@ import { oublierEspace } from '@/lib/espace';
 import { activerPushNatif } from '@/lib/push-natif';
 import Marque from '@/components/Marque';
 import Chargement from '@/components/Chargement';
+import { NoterKaislo } from '@/components/AvisKaislo';
 
 const CLE = 'kaislo-jeton-livreur';
 const lireJeton = () => { try { return localStorage.getItem(CLE); } catch { return null; } };
@@ -122,6 +123,10 @@ export default function EspaceLivreurCompte() {
           </div>
         ))}
       </section>
+      <details className="carte">
+        <summary><b>{tr('Noter Kaislo')}</b></summary>
+        <div style={{ marginTop: 10 }}><NoterKaislo jeton={etat.jeton} services={['kaislo', 'livraison', 'support']} /></div>
+      </details>
       <p className="tres-petit muet centre"><Link href="/app/" prefetch={false}>{tr('Retour à Kaislo')}</Link></p>
     </div>
   );

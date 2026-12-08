@@ -17,6 +17,28 @@
 //   GET /sitemap-decouvrir.xml       (réécrit vers /api/plan-decouvrir)
 // ------------------------------------------------------------
 
+// Catégories de commerces pour les pages « restaurants à Casablanca », « épiceries à Abidjan »… : ce que les gens tapent vraiment dans Google
+const CATEGORIES_SEO = [
+    'restaurants' => ['nom' => 'Restaurants, maquis et cafés', 'court' => 'Restaurants', 'types' => ['restaurant', 'maquis', 'bar'], 'schema' => 'Restaurant', 'atout' => 'menus, prix et livraison'],
+    'epiceries-boulangeries' => ['nom' => 'Épiceries, boulangeries et grossistes', 'court' => 'Épiceries et boulangeries', 'types' => ['epicerie', 'grossiste', 'boulangerie'], 'schema' => 'GroceryStore', 'atout' => 'produits, prix et livraison'],
+    'mode-beaute' => ['nom' => 'Mode, beauté et cosmétiques', 'court' => 'Boutiques de mode et beauté', 'types' => ['boutique', 'beaute'], 'schema' => 'ClothingStore', 'atout' => 'articles, prix et livraison'],
+    'telephonie' => ['nom' => 'Téléphonie et électronique', 'court' => 'Boutiques de téléphonie', 'types' => ['telephonie'], 'schema' => 'ElectronicsStore', 'atout' => 'téléphones, accessoires et prix'],
+    'quincaillerie' => ['nom' => 'Quincaillerie, outillage et matériaux', 'court' => 'Quincailleries', 'types' => ['quincaillerie'], 'schema' => 'HardwareStore', 'atout' => 'outillage, matériaux et prix'],
+    'librairie-papeterie' => ['nom' => 'Livres et papeterie', 'court' => 'Librairies et papeteries', 'types' => ['librairie'], 'schema' => 'BookStore', 'atout' => 'livres, fournitures et prix'],
+];
+
+function categorieSeoDe(string $type): ?string
+{
+    foreach (CATEGORIES_SEO as $id => $c) if (in_array($type, $c['types'], true)) return $id;
+    return null;
+}
+
+/** Note à montrer dans les données structurées : seulement avec au moins 3 avis (pas de note sur un seul avis). */
+function aggregateRatingLd(?array $note): array
+{
+    return $note && $note['nombre'] >= 3 ? ['aggregateRating' => ['@type' => 'AggregateRating', 'ratingValue' => (string) $note['moyenne'], 'bestRating' => '5', 'worstRating' => '1', 'ratingCount' => (string) $note['nombre']]] : [];
+}
+
 const PRODUITS_PAR_VILLE_MAX = 30;
 const BOUTIQUES_PAR_PAGE_MAX = 40;
 const PAGES_PRODUIT_MAX = 4000;
@@ -54,7 +76,10 @@ function indexDecouvrir(): array
         $ville = &$index[$c['pays']][$villeSlug];
         if ($maj > ($ville['maj'] ?? '')) $ville['maj'] = $maj;
         $ville['nom'] = $ville['nom'] ?? (string) $c['ville'];
-        $ville['boutiques'][] = ['nom' => (string) $c['nom'], 'genre' => $genre, 'quartier' => (string) ($c['quartier'] ?? ''), 'devise' => (string) $c['devise'], 'nbArticles' => count($articles)];
+        $note = noteBoutique($c['id']);
+        $notesArticles = notesArticlesBoutique($c['id']);
+        $categorie = categorieSeoDe((string) $c['type']);
+        $ville['boutiques'][] = ['nom' => (string) $c['nom'], 'genre' => $genre, 'type' => (string) $c['type'], 'cat' => $categorie, 'quartier' => (string) ($c['quartier'] ?? ''), 'devise' => (string) $c['devise'], 'nbArticles' => count($articles), 'note' => $note];
         foreach ($articles as $p) {
             $nom = trim((string) $p['nom']);
             $slug = slugSeo($nom);
@@ -64,7 +89,7 @@ function indexDecouvrir(): array
             $produit = &$ville['produits'][$slug];
             $produit['nom'] = $produit['nom'] ?? $nom;
             if ($maj > ($produit['maj'] ?? '')) $produit['maj'] = $maj;
-            $produit['offres'][] = ['boutique' => (string) $c['nom'], 'genre' => $genre, 'quartier' => (string) ($c['quartier'] ?? ''), 'prix' => $prix, 'devise' => (string) $c['devise']];
+            $produit['offres'][] = ['boutique' => (string) $c['nom'], 'genre' => $genre, 'cat' => $categorie, 'quartier' => (string) ($c['quartier'] ?? ''), 'prix' => $prix, 'devise' => (string) $c['devise'], 'note' => $notesArticles[(string) $p['id']] ?? null];
             unset($produit);
         }
         unset($ville);
@@ -159,6 +184,50 @@ function routePageDecouvrir(): never
     $adresseVille = $base . $villeSlug . '/';
     $filVille = [['@type' => 'ListItem', 'position' => 1, 'name' => 'Kaislo', 'item' => $site . '/'], ['@type' => 'ListItem', 'position' => 2, 'name' => $nomPays, 'item' => $base], ['@type' => 'ListItem', 'position' => 3, 'name' => $nomVille, 'item' => $adresseVille]];
 
+    // ---- Une catégorie de commerces dans une ville (« restaurants à Casablanca ») ----
+    $catSlug = strtolower((string) ($_GET['c'] ?? ''));
+    if ($catSlug !== '') {
+        $cat = CATEGORIES_SEO[$catSlug] ?? null;
+        $bs = $cat ? array_values(array_filter($ville['boutiques'], fn ($b) => ($b['cat'] ?? null) === $catSlug)) : [];
+        if (!$bs) repondreHtml($coque, 404, 'no-store');
+        $nb = count($bs);
+        $adresse = $adresseVille . 'categorie/' . $catSlug . '/';
+        $produitsCat = [];
+        foreach ($ville['produits'] as $slug => $p) {
+            $off = array_values(array_filter($p['offres'], fn ($o) => ($o['cat'] ?? null) === $catSlug));
+            if ($off) $produitsCat[] = [$slug, $p['nom'], count($off), min(array_column($off, 'prix')), $off[0]['devise']];
+        }
+        usort($produitsCat, fn ($x, $y) => [$y[2], $x[1]] <=> [$x[2], $y[1]]);
+        $produitsCat = array_slice($produitsCat, 0, 24);
+        $titre = couper($cat['court'] . ' à ' . $nomVille . ' : ' . $cat['atout'], 72) . ' | Kaislo';
+        $exemples = implode(', ', array_map(fn ($p) => $p[1], array_slice($produitsCat, 0, 4)));
+        $description = couper($cat['court'] . ' à ' . $nomVille . ' : ' . $nb . ' commerce' . ($nb > 1 ? 's' : '') . ' prennent vos commandes en ligne' . ($exemples !== '' ? ' : ' . $exemples . '…' : '') . '. Comparez les prix et commandez directement auprès du commerçant, en livraison ou à emporter.', 158);
+        $liste = '<ul>' . implode('', array_map(fn ($b) => '<li><b>' . echapper($b['nom']) . '</b> · ' . echapper($b['genre']) . ($b['quartier'] !== '' ? ' · ' . echapper($b['quartier']) : '') . ' · ' . $b['nbArticles'] . ' article' . ($b['nbArticles'] > 1 ? 's' : '') . ' en ligne'
+            . (!empty($b['note']) ? ' · note ' . echapper(number_format($b['note']['moyenne'], 1, ',', '')) . '/5 (' . $b['note']['nombre'] . ' avis)' : '') . '</li>', array_slice($bs, 0, BOUTIQUES_PAR_PAGE_MAX))) . '</ul>';
+        $liensProduits = array_map(fn ($p) => ['/decouvrir/' . strtolower($pays) . '/' . $villeSlug . '/' . $p[0] . '/', $p[1] . ' — dès ' . montantPage($p[3], $p[4])], $produitsCat);
+        $autresCats = [];
+        foreach (CATEGORIES_SEO as $id => $c2) if ($id !== $catSlug && array_filter($ville['boutiques'], fn ($b) => ($b['cat'] ?? null) === $id)) $autresCats[] = ['/decouvrir/' . strtolower($pays) . '/' . $villeSlug . '/categorie/' . $id . '/', $c2['court'] . ' à ' . $nomVille];
+        $questions = [
+            ['Quels sont les commerces de cette catégorie à ' . $nomVille . ' qui prennent les commandes en ligne ?', $nb . ' commerce' . ($nb > 1 ? 's' : '') . ' (' . mb_strtolower($cat['court']) . ') de ' . $nomVille . ' ' . ($nb > 1 ? 'sont référencés' : 'est référencé') . ', avec ' . array_sum(array_column($bs, 'nbArticles')) . ' articles disponibles à la commande.'],
+            ['Comment commander à ' . $nomVille . ' ?', 'Choisissez un commerce, ajoutez des articles au panier et envoyez la commande : le commerçant la confirme, puis la prépare pour une livraison ou un retrait sur place. Le paiement se règle avec le commerçant.'],
+        ];
+        $html = encadrerSeo('<nav aria-label="Fil d’Ariane"><a href="/">Kaislo</a> › <a href="/decouvrir/' . strtolower($pays) . '/">' . echapper($nomPays) . '</a> › <a href="/decouvrir/' . strtolower($pays) . '/' . $villeSlug . '/">' . echapper($nomVille) . '</a> › ' . echapper($cat['court']) . '</nav>'
+            . '<h1>' . echapper($cat['court']) . ' à ' . echapper($nomVille) . '</h1>'
+            . '<p>' . $nb . ' commerce' . ($nb > 1 ? 's' : '') . ' (' . echapper(mb_strtolower($cat['court'])) . ') de ' . echapper($nomVille) . ' prennent les commandes en ligne : ' . echapper($cat['atout']) . '. Choisissez, comparez et commandez directement auprès du commerçant.</p>'
+            . '<h2>' . echapper($cat['court']) . ' à ' . echapper($nomVille) . '</h2>' . $liste
+            . ($liensProduits ? '<h2>Les plus demandés</h2>' . listeLiens($liensProduits) : '')
+            . '<h2>Questions fréquentes</h2>' . implode('', array_map(fn ($q) => '<h3>' . echapper($q[0]) . '</h3><p>' . echapper($q[1]) . '</p>', $questions))
+            . ($autresCats ? '<h2>Autres commerces à ' . echapper($nomVille) . '</h2>' . listeLiens($autresCats) : ''));
+        $elements = [];
+        foreach (array_slice($bs, 0, BOUTIQUES_PAR_PAGE_MAX) as $i => $b) {
+            $elements[] = ['@type' => 'ListItem', 'position' => $i + 1, 'item' => ['@type' => $cat['schema'], 'name' => $b['nom'], 'address' => ['@type' => 'PostalAddress', 'addressLocality' => $nomVille, 'addressCountry' => $pays] + ($b['quartier'] !== '' ? ['streetAddress' => $b['quartier']] : [])] + aggregateRatingLd($b['note'] ?? null)];
+        }
+        $listeLd = ['@context' => 'https://schema.org', '@type' => 'ItemList', 'name' => $cat['court'] . ' à ' . $nomVille, 'itemListElement' => $elements];
+        $faqLd = ['@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => array_map(fn ($q) => ['@type' => 'Question', 'name' => $q[0], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $q[1]]], $questions)];
+        $filLd = ['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => [...$filVille, ['@type' => 'ListItem', 'position' => 4, 'name' => $cat['court'], 'item' => $adresse]]];
+        repondreHtml(pageDecouvrir($coque, $titre, $description, $adresse, $html, [$listeLd, $faqLd, $filLd]));
+    }
+
     // ---- Un produit ou un plat dans une ville ----
     if ($produitSlug !== '') {
         $produit = $ville['produits'][$produitSlug] ?? null;
@@ -174,7 +243,8 @@ function routePageDecouvrir(): never
         $description = couper($nom . ' à ' . $nomVille . ' : ' . $nbOffres . ' boutique' . ($nbOffres > 1 ? 's' : '') . ' le propose' . ($nbOffres > 1 ? 'nt' : '') . ', ' . ($bas === $haut ? 'à ' . montantPage($bas, $devise) : 'de ' . montantPage($bas, $devise) . ' à ' . montantPage($haut, $devise)) . '. Comparez les prix et commandez directement auprès du commerçant.', 158);
         $lignes = '';
         foreach (array_slice($offres, 0, BOUTIQUES_PAR_PAGE_MAX) as $o) {
-            $lignes .= '<li><b>' . echapper($o['boutique']) . '</b> · ' . echapper($o['genre']) . ($o['quartier'] !== '' ? ' · ' . echapper($o['quartier']) : '') . ' — ' . echapper(montantPage($o['prix'], $o['devise'])) . '</li>';
+            $noteTxt = !empty($o['note']) ? ' · note ' . echapper(number_format($o['note']['moyenne'], 1, ',', '')) . '/5 (' . $o['note']['nombre'] . ' avis)' : '';
+            $lignes .= '<li><b>' . echapper($o['boutique']) . '</b> · ' . echapper($o['genre']) . ($o['quartier'] !== '' ? ' · ' . echapper($o['quartier']) : '') . ' — ' . echapper(montantPage($o['prix'], $o['devise'])) . $noteTxt . '</li>';
         }
         $autres = [];
         foreach ($ville['produits'] as $slug => $p) if ($slug !== $produitSlug) $autres[] = [$slug, $p['nom'], count($p['offres'])];
@@ -185,8 +255,11 @@ function routePageDecouvrir(): never
             . '<p>' . $nbOffres . ' boutique' . ($nbOffres > 1 ? 's' : '') . ' à ' . echapper($nomVille) . ' propose' . ($nbOffres > 1 ? 'nt' : '') . ' « ' . echapper($nom) . ' » sur Kaislo. Prix de ' . echapper(montantPage($bas, $devise)) . ($bas === $haut ? '' : ' à ' . echapper(montantPage($haut, $devise))) . '.</p>'
             . '<ul>' . $lignes . '</ul>'
             . ($liensAutres ? '<h2>Autres produits et plats à ' . echapper($nomVille) . '</h2>' . listeLiens($liensAutres) : ''));
+        $nbNotes = 0; $somme = 0.0;
+        foreach ($offres as $o) if (!empty($o['note'])) { $nbNotes += $o['note']['nombre']; $somme += $o['note']['moyenne'] * $o['note']['nombre']; }
+        $noteProduit = $nbNotes > 0 ? ['moyenne' => round($somme / $nbNotes, 1), 'nombre' => $nbNotes] : null;
         $produitLd = ['@context' => 'https://schema.org', '@type' => 'Product', 'name' => $nom, 'url' => $adresse,
-            'offers' => ['@type' => 'AggregateOffer', 'priceCurrency' => codeDevise($devise, $pays), 'lowPrice' => (string) $bas, 'highPrice' => (string) $haut, 'offerCount' => $nbOffres, 'availability' => 'https://schema.org/InStock']];
+            'offers' => ['@type' => 'AggregateOffer', 'priceCurrency' => codeDevise($devise, $pays), 'lowPrice' => (string) $bas, 'highPrice' => (string) $haut, 'offerCount' => $nbOffres, 'availability' => 'https://schema.org/InStock']] + aggregateRatingLd($noteProduit);
         $filLd = ['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => [...$filVille, ['@type' => 'ListItem', 'position' => 4, 'name' => $nom, 'item' => $adresse]]];
         repondreHtml(pageDecouvrir($coque, $titre, $description, $adresse, $html, [$produitLd, $filLd]));
     }
@@ -204,10 +277,13 @@ function routePageDecouvrir(): never
     $exemples = implode(', ', array_map(fn ($p) => $p[1], array_slice($produits, 0, 4)));
     $description = couper($nb . ' boutique' . ($nb > 1 ? 's' : '') . ' et restaurant' . ($nb > 1 ? 's' : '') . ' à ' . $nomVille . ' (' . implode(', ', array_map('mb_strtolower', array_keys(array_slice($genres, 0, 3)))) . ')' . ($exemples !== '' ? ' : ' . $exemples . '…' : '') . ' Voyez les prix, commandez directement.', 158);
     $liensProduits = array_map(fn ($p) => ['/decouvrir/' . strtolower($pays) . '/' . $villeSlug . '/' . $p[0] . '/', $p[1] . ' — dès ' . montantPage($p[3], $p[4])], $produits);
+    $liensCats = [];
+    foreach (CATEGORIES_SEO as $id => $c2) { $n2 = count(array_filter($boutiques, fn ($b) => ($b['cat'] ?? null) === $id)); if ($n2) $liensCats[] = ['/decouvrir/' . strtolower($pays) . '/' . $villeSlug . '/categorie/' . $id . '/', $c2['court'] . ' à ' . $nomVille . ' (' . $n2 . ')']; }
     $liste = '<ul>' . implode('', array_map(fn ($b) => '<li><b>' . echapper($b['nom']) . '</b> · ' . echapper($b['genre']) . ($b['quartier'] !== '' ? ' · ' . echapper($b['quartier']) : '') . ' · ' . $b['nbArticles'] . ' article' . ($b['nbArticles'] > 1 ? 's' : '') . ' en ligne</li>', array_slice($boutiques, 0, BOUTIQUES_PAR_PAGE_MAX))) . '</ul>';
     $html = encadrerSeo('<nav aria-label="Fil d’Ariane"><a href="/">Kaislo</a> › <a href="/decouvrir/' . strtolower($pays) . '/">' . echapper($nomPays) . '</a> › ' . echapper($nomVille) . '</nav>'
         . '<h1>Boutiques, restaurants et produits à ' . echapper($nomVille) . '</h1>'
         . '<p>' . $nb . ' commerce' . ($nb > 1 ? 's' : '') . ' de ' . echapper($nomVille) . ' prennent les commandes en ligne sur Kaislo. Retrouvez ci-dessous les plats et produits disponibles, puis commandez directement auprès du commerçant.</p>'
+        . ($liensCats ? '<h2>Par type de commerce à ' . echapper($nomVille) . '</h2>' . listeLiens($liensCats) : '')
         . ($liensProduits ? '<h2>Produits et plats à ' . echapper($nomVille) . '</h2>' . listeLiens($liensProduits) : '')
         . '<h2>Les boutiques à ' . echapper($nomVille) . '</h2>' . $liste);
     $elements = [];
@@ -230,6 +306,7 @@ function routePlanDecouvrir(): never
         $urls[$site . '/decouvrir/' . strtolower($pays) . '/'] = $majPays;
         foreach ($villes as $villeSlug => $v) {
             $urls[$site . '/decouvrir/' . strtolower($pays) . '/' . $villeSlug . '/'] = $v['maj'] ?? '';
+            foreach (CATEGORIES_SEO as $catId => $c2) if (array_filter($v['boutiques'], fn ($b) => ($b['cat'] ?? null) === $catId)) $urls[$site . '/decouvrir/' . strtolower($pays) . '/' . $villeSlug . '/categorie/' . $catId . '/'] = $v['maj'] ?? '';
             foreach ($v['produits'] ?? [] as $produitSlug => $p) {
                 if (count($urls) >= PAGES_PRODUIT_MAX) break 3;
                 $urls[$site . '/decouvrir/' . strtolower($pays) . '/' . $villeSlug . '/' . $produitSlug . '/'] = $p['maj'] ?? '';

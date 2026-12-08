@@ -14,6 +14,7 @@ import { useCompteClient, ouvrirCompte, actualiserCompte, enregistrerProfil, com
 import { ChampCodeWhatsApp, OubliCode } from '@/components/site/VerificationNumero';
 import APropos from '@/components/site/APropos';
 import ChatBoutique from '@/components/site/ChatBoutique';
+import { NoterKaislo, InviteAvisKaislo } from '@/components/AvisKaislo';
 import { appelApi } from '@/lib/api';
 
 const erreurTexte = (e) => (e.horsLigne ? tr('Pas de connexion internet : réessayez dans un instant.') : e.message);
@@ -114,6 +115,7 @@ export function CommandesClient({ ouvrirSuivi, surBoutiques, surCompte }) {
           {!compte && <button type="button" className="btn secondaire" onClick={surCompte}>{tr('Me connecter')}</button>}
         </div>
       )}
+      {compte && (commandes || []).some((o) => o.statut === 'livree') && <InviteAvisKaislo jeton={compte.jeton} surOuvrir={surCompte} />}
       {boutiques.length > 1 && (
         <div className="acc-puces" role="group" aria-label={tr('Filtrer par boutique')}>
           <button type="button" className={'acc-puce' + (!boutique ? ' actif' : '')} onClick={() => setBoutique('')}>{tr('Toutes')}</button>
@@ -171,7 +173,7 @@ function Connecte({ compte, boutiques, ouvrirBoutique }) {
   const nomBoutique = (slug) => boutiques.find((b) => b.slug === slug)?.nom || slug;
   const roleNom = (id) => Object.fromEntries(ROLES())[id];
 
-  const TITRES = { profil: tr('Mon profil'), adresses: tr('Mes adresses'), favoris: tr('Mes boutiques favorites'), role: tr('Devenir vendeur, livreur ou commercial'), apropos: tr('À propos') };
+  const TITRES = { profil: tr('Mon profil'), adresses: tr('Mes adresses'), favoris: tr('Mes boutiques favorites'), role: tr('Devenir vendeur, livreur ou commercial'), avis: tr('Noter Kaislo'), apropos: tr('À propos') };
   if (section) {
     return (
       <div className="pile">
@@ -244,6 +246,7 @@ function Connecte({ compte, boutiques, ouvrirBoutique }) {
             )}
           </div>
         )}
+        {section === 'avis' && <NoterKaislo jeton={compte.jeton} services={['kaislo', 'commandes', 'livraison', 'support']} />}
         {section === 'apropos' && <APropos toujours />}
         {message && <p className="petit" role="status">{message}</p>}
       </div>
@@ -261,6 +264,7 @@ function Connecte({ compte, boutiques, ouvrirBoutique }) {
         <Rangee icone="pin" titre={tr('Mes adresses')} sous={c.adresses.length ? String(c.adresses.length) : null} surClic={() => setSection('adresses')} />
         <Rangee icone="coeur" titre={tr('Mes boutiques favorites')} sous={c.favoris.length ? String(c.favoris.length) : null} surClic={() => setSection('favoris')} />
         <Rangee icone="clients" titre={tr('Devenir vendeur, livreur ou commercial')} sous={c.role?.souhaite ? roleNom(c.role.souhaite) + ' · ' + (c.role.traite ? tr('Traitée') : tr('En cours')) : null} surClic={() => setSection('role')} />
+        <Rangee icone="etoile" titre={tr('Noter Kaislo')} sous={tr('Application, commandes, livraison')} surClic={() => setSection('avis')} />
         <Rangee icone="carnet" titre={tr('À propos')} surClic={() => setSection('apropos')} />
         <Rangee icone="sortie" titre={tr('Me déconnecter')} danger surClic={() => fermerCompte()} />
       </div>

@@ -384,6 +384,7 @@ export default function Boutique({ slugFixe = '', origine = 'accueil', panierOuv
               {p.promo ? <span className="vitrine-badge">{'−' + Math.round((1 - p.promo / p.prix) * 100) + ' %'}</span> : null}
               <div className="vitrine-photo">{image(p) ? <img src={image(p)} alt={p.nom} loading="lazy" /> : <span aria-hidden="true">{p.emoji || (p.nom || '?').trim().charAt(0).toUpperCase()}</span>}</div>
               <b>{p.nom}</b>
+              {p.note && <span className="tres-petit vitrine-note" title={tr('{0} avis', [p.note.nombre])}>★ {p.note.moyenne.toLocaleString(undefined, { maximumFractionDigits: 1 })} <span className="muet">({p.note.nombre})</span></span>}
               <p className="vitrine-prix">
                 {formatPrix(p.promo ?? p.prix, devise)}{p.promo ? <>{' '}<s className="muet">{formatPrix(p.prix, devise)}</s></> : null}
                 {p.groupes.length ? <span className="petit muet"> · {tr('options')}</span> : null}

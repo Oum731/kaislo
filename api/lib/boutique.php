@@ -446,6 +446,7 @@ function donneesBoutiquePublique(array $b, array $c, bool $gros = false): array
     }
     $produits = [];
     $utilisees = [];
+    $notesArticles = notesArticlesBoutique($c['id']);
     foreach ($articles as $p) {
         $groupes = [];
         foreach ((array) ($p['groupes'] ?? []) as $g) {
@@ -456,7 +457,7 @@ function donneesBoutiquePublique(array $b, array $c, bool $gros = false): array
         $image = imagePublique((string) ($p['image'] ?? ''));
         $produits[] = [
             'id' => (string) $p['id'], 'nom' => (string) $p['nom'], 'prix' => (float) $p['prix'], 'promo' => prixArticle($p) < (float) $p['prix'] ? prixArticle($p) : null,
-            'categorieId' => (string) ($p['categorieId'] ?? ''), 'emoji' => (string) ($p['emoji'] ?? ''), 'image' => $image, 'unite' => (string) ($p['unite'] ?? ''), 'groupes' => $groupes,
+            'categorieId' => (string) ($p['categorieId'] ?? ''), 'emoji' => (string) ($p['emoji'] ?? ''), 'image' => $image, 'unite' => (string) ($p['unite'] ?? ''), 'groupes' => $groupes, 'note' => $notesArticles[(string) $p['id']] ?? null,
         ] + ($gros ? ['minimum' => $p['_gros']['minimum'], 'uniteGros' => $p['_gros']['unite']] : []);
         $utilisees[$p['categorieId'] ?? ''] = true;
     }
@@ -708,5 +709,6 @@ function routeCommandeSuivi(): never
         'paiement' => ($l['paiement'] ?? '') === 'en_ligne' ? ['mode' => 'en_ligne', 'statut' => $l['paiement_statut']] : ['mode' => 'livraison', 'statut' => null],
         'aLivreur' => !empty($l['livreur_id']),
         'evaluation' => evaluationDeCommande($l['id']),
+        'notationArticles' => ($f = fenetreNotationArticles($l)) ? $f + ['notes' => notesArticlesDeCommande($l['id'])] : null,
     ], 'clePublique' => (function () { try { return cleVapid()['publique']; } catch (Throwable) { return null; } })()]);
 }

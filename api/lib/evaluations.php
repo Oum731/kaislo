@@ -8,7 +8,9 @@
 //   POST /api/public/commande-suivi/evaluer   { cle, boutique: { note, texte? }, livreur?: { note } }
 // ------------------------------------------------------------
 
-const EVALUATION_MODIFIABLE_SECONDES = 172800; // 48 heures
+const EVALUATION_MODIFIABLE_SECONDES = 2592000; // 30 jours : on peut changer sa note de la boutique après avoir goûté les articles
+const EVAL_ARTICLES_DELAI = 86400;               // les articles se notent 24 heures après la livraison (le temps de les essayer)
+const EVAL_ARTICLES_FENETRE = 2592000;           // et jusqu'à 30 jours après
 
 /** Moyenne et nombre de notes d'une boutique : ['moyenne' => 4.5, 'nombre' => 12] ou null s'il n'y en a pas encore. */
 function noteBoutique(string $commerceId): ?array
@@ -34,6 +36,61 @@ function evaluationDeCommande(string $commandeId, bool $avecTexte = true): ?arra
         'livreur' => $e['note_livreur'] !== null ? ['note' => (int) $e['note_livreur']] : null,
         'modifiable' => time() - strtotime((string) $e['cree_le']) < EVALUATION_MODIFIABLE_SECONDES,
     ];
+}
+
+/** Fenêtre pendant laquelle les articles d'une commande livrée peuvent être notés (null tant que la commande n'est pas livrée). */
+function fenetreNotationArticles(array $c): ?array
+{
+    if (($c['statut'] ?? '') !== 'livree') return null;
+    $livreeLe = strtotime((string) ($c['modifie_le'] ?? $c['cree_le']));
+    $ouvre = $livreeLe + EVAL_ARTICLES_DELAI;
+    return ['livreeLe' => gmdate('c', $livreeLe), 'ouvreLe' => gmdate('c', $ouvre), 'ouvert' => time() >= $ouvre && time() <= $livreeLe + EVAL_ARTICLES_FENETRE, 'ferme' => time() > $livreeLe + EVAL_ARTICLES_FENETRE];
+}
+
+/** Notes déjà données aux articles d'une commande : [produitId => ['note' => 4, 'texte' => '…']]. */
+function notesArticlesDeCommande(string $commandeId): array
+{
+    $sortie = [];
+    foreach (requete('SELECT produit_id, note, texte FROM evaluations_produits WHERE commande_id = ?', [$commandeId])->fetchAll() as $r) $sortie[$r['produit_id']] = ['note' => (int) $r['note'], 'texte' => (string) ($r['texte'] ?? '')];
+    return $sortie;
+}
+
+/** Moyenne et nombre de notes de chaque article d'une boutique : [produitId => ['moyenne' => 4.6, 'nombre' => 12]]. */
+function notesArticlesBoutique(string $commerceId): array
+{
+    $sortie = [];
+    foreach (requete('SELECT produit_id, COUNT(*) AS n, AVG(note) AS m FROM evaluations_produits WHERE commerce_id = ? GROUP BY produit_id', [$commerceId])->fetchAll() as $r) $sortie[$r['produit_id']] = ['moyenne' => round((float) $r['m'], 1), 'nombre' => (int) $r['n']];
+    return $sortie;
+}
+
+// POST /api/public/commande-suivi/evaluer-articles { cle, articles: [{ produitId, note, texte? }] }
+function routeSuiviEvaluerArticles(): never
+{
+    exigerLivraison();
+    $e = entree();
+    $cle = (string) ($e['cle'] ?? '');
+    $cleIp = 'evaluation-articles:' . adresseIp();
+    verifierBlocage($cleIp);
+    $c = preg_match('/^[a-f0-9]{20}$/', $cle) ? requete('SELECT * FROM commandes_en_ligne WHERE suivi_cle = ?', [$cle])->fetch() : false;
+    if (!$c) { noterEchec($cleIp, 30); throw new ErreurApi('Commande introuvable', 404); }
+    $f = fenetreNotationArticles($c);
+    if (!$f) throw new ErreurApi('Vous pourrez noter vos articles 24 heures après la livraison', 400);
+    if (!$f['ouvert']) throw new ErreurApi($f['ferme'] ? 'Le délai pour noter ces articles est dépassé' : 'Vous pourrez noter vos articles 24 heures après la livraison', 400);
+    $commandes = [];
+    foreach (json_decode((string) $c['lignes'], true) ?: [] as $l) $commandes[preg_replace('/:demi$/', '', (string) ($l['produitId'] ?? ''))] = (string) ($l['nom'] ?? '');
+    $envoyes = 0;
+    foreach ((array) ($e['articles'] ?? []) as $a) {
+        $pid = (string) ($a['produitId'] ?? '');
+        if (!isset($commandes[$pid])) throw new ErreurApi('Article inconnu dans cette commande', 400);
+        $note = noteValide($a['note'] ?? null, $commandes[$pid] ?: 'cet article');
+        $texte = mb_substr(trim((string) ($a['texte'] ?? '')), 0, 300);
+        $avant = requete('SELECT 1 FROM evaluations_produits WHERE commande_id = ? AND produit_id = ?', [$c['id'], $pid])->fetch();
+        if ($avant) requete('UPDATE evaluations_produits SET note = ?, texte = ?, modifie_le = ? WHERE commande_id = ? AND produit_id = ?', [$note, $texte, maintenant(), $c['id'], $pid]);
+        else requete('INSERT INTO evaluations_produits (commande_id, produit_id, commerce_id, nom, note, texte, cree_le, modifie_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [$c['id'], $pid, $c['commerce_id'], mb_substr($commandes[$pid], 0, 200), $note, $texte, maintenant(), maintenant()]);
+        $envoyes++;
+    }
+    if (!$envoyes) throw new ErreurApi('Choisissez une note pour au moins un article', 400);
+    repondre(['ok' => true, 'notes' => notesArticlesDeCommande($c['id'])]);
 }
 
 function noteValide(mixed $v, string $libelle): int

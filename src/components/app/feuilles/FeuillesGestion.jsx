@@ -763,6 +763,14 @@ export function FeuilleCompte() {
               <Icone nom="droite" className="muet" />
             </button>
           )}
+          {enLigne && !s.estDemoActuel() && (
+            <button className="liste-item" onClick={() => s.ouvrir('avisKaislo')}>
+              <span className="mini-emoji teinte-safran"><Icone nom="etoile" /></span>
+              <b className="grandit">{tr('Noter Kaislo')}</b>
+              <span className="petit muet">{tr('Votre avis compte')}</span>
+              <Icone nom="droite" className="muet" />
+            </button>
+          )}
           <button className="liste-item" onClick={() => s.ouvrir('secret')}>
             <span className="mini-emoji teinte-safran"><Icone nom="bouclier" /></span>
             <b className="grandit">{s.estGerant() || estServeur(s.d) ? tr('Changer mon mot de passe') : tr('Changer mon code PIN')}</b>

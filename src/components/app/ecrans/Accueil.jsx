@@ -13,6 +13,7 @@ import { formatJourLong, formatDate, formatHeure, zeroDevise } from '@/lib/utils
 import { Icone, Segment } from '@/components/ui';
 import { EnTete } from '../EnTete';
 import InvitationAvis from '../InvitationAvis';
+import { InviteAvisKaislo } from '@/components/AvisKaislo';
 import ResumeDuJour from '../ResumeDuJour';
 import CarteDueKaislo from '../CarteDueKaislo';
 import { BarreRecherche, Rayons, Populaires, RapportCommandes, CommandesEnLigne } from '../TableauSombre';
@@ -59,6 +60,7 @@ export default function Accueil() {
         <BandeauFacture />
         <PremiersPas />
         <InvitationAvis />
+        {gerant && !s.estDemoActuel() && estServeur(d) && Date.now() - new Date(d.commerce.creeLe || Date.now()).getTime() > 7 * 86400000 && <InviteAvisKaislo jeton={s.jetonServeur()} surOuvrir={() => s.ouvrir('avisKaislo')} />}
         <div className="ligne" style={{ maxWidth: 620, gap: 8 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
           <Segment options={[['jour', tr('Jour')], ['semaine', tr('Semaine')], ['mois', tr('Mois')], ['annee', tr('Année')]]} valeur={periode} surChanger={(p) => { setPeriode(p); setBarre(null); }} />

@@ -58,6 +58,43 @@ function BlocNote({ c, cle, surMaj }) {
   );
 }
 
+// Notes des articles : ouvertes 24 heures après la livraison (le temps de les essayer), jusqu'à 30 jours ; une simple rangée d'étoiles par article, rien d'obligatoire
+function BlocArticles({ c, cle }) {
+  const n = c.notationArticles;
+  const articles = [...new Map((c.lignes || []).filter((l) => l.produitId).map((l) => [l.produitId, l])).values()];
+  const [notes, setNotes] = useState(() => Object.fromEntries(Object.entries(n?.notes || {}).map(([k, v]) => [k, v.note])));
+  const [occupe, setOccupe] = useState(false);
+  const [message, setMessage] = useState('');
+  if (!n || !articles.length) return null;
+  if (n.ferme && !Object.keys(n.notes || {}).length) return null;
+  if (!n.ouvert && !n.ferme) {
+    const heures = Math.max(1, Math.ceil((new Date(n.ouvreLe).getTime() - Date.now()) / 3600000));
+    return <div className="carte pile"><b>{tr('Vos articles')}</b><p className="petit muet">{tr('Vous pourrez les noter dans {0} h : le temps de les essayer.', [heures])}</p></div>;
+  }
+  const envoyer = async () => {
+    setOccupe(true); setMessage('');
+    try {
+      await appelApi('POST', '/public/commande-suivi/evaluer-articles', { cle, articles: Object.entries(notes).filter(([, v]) => v).map(([produitId, note]) => ({ produitId, note })) });
+      setMessage(tr('Merci pour vos notes !'));
+    } catch (e) { setMessage(e.horsLigne ? tr('Pas de connexion internet : réessayez dans un instant.') : e.message); }
+    setOccupe(false);
+  };
+  return (
+    <div className="carte pile">
+      <b>{tr('Que pensez-vous de vos articles ?')}</b>
+      {articles.map((l) => (
+        <div key={l.produitId} className="pile" style={{ gap: 4 }}>
+          <span className="petit">{l.nom}</span>
+          {n.ferme ? <Etoiles n={notes[l.produitId] || 0} /> : <ChoixEtoiles valeur={notes[l.produitId] || 0} surChanger={(v) => setNotes({ ...notes, [l.produitId]: v })} libelle={tr('Note de {0}', [l.nom])} />}
+        </div>
+      ))}
+      {!n.ferme && <button className="btn" disabled={occupe || !Object.values(notes).some(Boolean)} onClick={envoyer}>{Object.keys(n.notes || {}).length ? tr('Modifier mes notes') : tr('Envoyer mes notes')}</button>}
+      {message && <p className="petit">{message}</p>}
+      <p className="tres-petit muet">{tr('La moyenne des notes de chaque article est visible de tous sur la boutique.')}</p>
+    </div>
+  );
+}
+
 export default function SuiviCommande({ cle, surFermer }) {
   const [c, setC] = useState(null);
   const [clePublique, setClePublique] = useState(null);
@@ -195,6 +232,7 @@ export default function SuiviCommande({ cle, surFermer }) {
               <p className="tres-petit muet">{tr('Vous payez {0} directement, à la {1} ou comme convenu avec le vendeur.', [c.boutique, retrait ? tr('remise') : tr('livraison')])}</p>
             </section>
 
+            {c.statut === 'livree' && <BlocArticles c={c} cle={cle} />}
             {c.statut === 'livree' && <BlocNote c={c} cle={cle} surMaj={(evaluation) => setC((x) => ({ ...x, evaluation }))} />}
             {c.slug && <button type="button" className="sv-ecrire" onClick={() => setDiscussion(true)}><Icone nom="bulles" /> {tr('Écrire à la boutique')}</button>}
             {c.whatsapp && <a className="sv-ecrire" target="_blank" rel="noreferrer" href={'https://wa.me/' + c.whatsapp + '?text=' + encodeURIComponent(tr('Bonjour, à propos de ma commande n° {0}', [c.numero]))}><Icone nom="whatsapp" /> {tr('Écrire à la boutique sur WhatsApp')}</a>}

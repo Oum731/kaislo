@@ -141,3 +141,21 @@ test('plan du site : pays, villes et produits qui ont du contenu, rien de privé
   assert.match(xml, /<loc>https:\/\/kaislo\.com\/<\/loc>/, 'l’accueil figure toujours (Google refuse un plan vide)');
   assert.match(xml, /<loc>https:\/\/kaislo\.com\/decouvrir\/ma\/casablanca\/<\/loc><lastmod>\d{4}-\d\d-\d\d<\/lastmod>/, 'chaque page a la date du dernier changement d’un article');
 });
+
+test('page catégorie : « épiceries à Casablanca » (titre sans marque en tête, FAQ, liste typée) ; 404 si la catégorie est vide ou inconnue ; dans le plan du site', async () => {
+  const r = await page('/page-decouvrir?p=ma&v=casablanca&c=epiceries-boulangeries');
+  assert.equal(r.statut, 200);
+  assert.match(r.texte, /<title>Épiceries et boulangeries à Casablanca : produits, prix et livraison \| Kaislo<\/title>/);
+  assert.match(r.texte, /<link rel="canonical" href="https:\/\/kaislo\.com\/decouvrir\/ma\/casablanca\/categorie\/epiceries-boulangeries\/">/);
+  assert.match(r.texte, /<h1>Épiceries et boulangeries à Casablanca<\/h1>/);
+  const ld = donneesLd(r.texte);
+  assert.equal(ld.find((x) => x['@type'] === 'ItemList').itemListElement[0].item['@type'], 'GroceryStore');
+  assert.equal(ld.find((x) => x['@type'] === 'FAQPage').mainEntity.length, 2);
+  assert.equal(ld.find((x) => x['@type'] === 'BreadcrumbList').itemListElement.length, 4);
+  assert.doesNotMatch(r.texte, /chez-mama-awa|epicerie-al-baraka/, 'toujours pas de lien propre à une boutique');
+  assert.equal((await page('/page-decouvrir?p=ma&v=casablanca&c=librairie-papeterie')).statut, 404, 'aucune librairie');
+  assert.equal((await page('/page-decouvrir?p=ma&v=casablanca&c=inconnue')).statut, 404);
+  // La page de la ville renvoie vers ses catégories
+  assert.match((await page('/page-decouvrir?p=ma&v=casablanca')).texte, /\/decouvrir\/ma\/casablanca\/categorie\/epiceries-boulangeries\//);
+  assert.match((await page('/plan-decouvrir')).texte, /\/decouvrir\/ma\/casablanca\/categorie\/epiceries-boulangeries\//);
+});
