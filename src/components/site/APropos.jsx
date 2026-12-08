@@ -10,9 +10,9 @@ import { langueActive, tr } from '@/lib/i18n';
 import GererCookies from '@/components/site/GererCookies';
 import SelecteurLangueSite from '@/components/site/SelecteurLangueSite';
 
-export default function APropos() {
+export default function APropos({ toujours = false }) {
   return (
-    <div className="carte pile acc-a-propos">
+    <div className={'carte pile acc-a-propos' + (toujours ? ' toujours' : '')}>
       <b>{tr('À propos')}</b>
       <Link href="/a-propos/">{tr('À propos de Kaislo')}</Link>
       <Link href="/contact/">{tr('Nous contacter')}</Link>

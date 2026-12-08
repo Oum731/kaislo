@@ -17,7 +17,7 @@ import { trouverPays, choisirPays, lirePaysChoisi, paysDePosition } from '@/lib/
 import { CATEGORIES_ANNUAIRE, categorieAnnuaire } from '@/lib/donnees/boutique';
 import { tr, tt, localeIntl } from '@/lib/i18n';
 import Boutique from '@/components/site/Boutique';
-import CompteClient from '@/components/site/CompteClient';
+import CompteClient, { CommandesClient } from '@/components/site/CompteClient';
 import { useCompteClient, actualiserCompte, basculerFavori, lireCompte as lireCompteLocal } from '@/lib/compte-client';
 import { useTexteRecherche, useOuvertureCompte, useFiltres, fixerFiltres, useOuverturePanier } from '@/lib/accueil-etat';
 import NavClient from '@/components/site/NavClient';
@@ -219,13 +219,14 @@ export default function Decouverte() {
   };
   const versEcran = (nom) => () => allerAccueil(() => { setEcran(nom); window.scrollTo({ top: 0 }); });
   const actifNav = compteOuvert ? 'compte' : suivie ? 'commandes' : ouverte ? 'boutiques' : ecran;
+  const ouvrirCompteEcran = () => { setOuverte(''); setSuivie(''); setCompteOuvert(true); };
   const nav = (
     <NavClient actif={actifNav} comptes={comptes} nbCommandes={commandes.length}
       surAccueil={versEcran('accueil')}
       surBoutiques={versEcran('boutiques')}
-      surCommandes={() => (commandes.length === 1 ? (toutFermer(), setOuverte(''), setSuivie(commandes[0].cle)) : (setOuverte(''), setSuivie(''), setCompteOuvert(true)))}
+      surCommandes={versEcran('commandes')}
       surPromos={versEcran('promos')}
-      surCompte={() => { setOuverte(''); setSuivie(''); setCompteOuvert(true); }} />
+      surCompte={ouvrirCompteEcran} />
   );
 
   const corps = (() => {
@@ -241,6 +242,9 @@ export default function Decouverte() {
       </div>
     );
   }
+
+  // ----- Écran « Commandes » (onglet du menu) : seulement les commandes -----
+  if (ecran === 'commandes') return <CommandesClient ouvrirSuivi={(cle) => setSuivie(cle)} surBoutiques={() => { setEcran('boutiques'); window.scrollTo({ top: 0 }); }} surCompte={ouvrirCompteEcran} />;
 
   const favorites = compte ? boutiques.filter((b) => compte.client.favoris.includes(b.slug)) : [];
   const barreHaut = message ? <p className="acc-statut" role="status">{message}</p> : null;
