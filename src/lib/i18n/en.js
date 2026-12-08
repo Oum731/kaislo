@@ -2672,6 +2672,7 @@ export const EN = {
   "Code de livraison": "Delivery code",
   "Livraison terminée": "Delivery completed",
   "Position du livreur": "Courier’s position",
+  "Aucune promotion pour le moment.": "No deals right now.",
   "Rechercher": "Search",
   "Filtres": "Filters",
   "Plus proches": "Closest",

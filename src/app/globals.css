@@ -1829,3 +1829,19 @@ body:has(.acc-nav) .proposer-apk, body:has(.acc-nav) .proposer-install { bottom:
 .acc-langue-pied .lien-langue { color: #fff; }
 body:has(.acc-voile) .chat-bouton, body:has(.vitrine-voile) .chat-bouton { display: none; }
 body:has(.acc-nav) .chat-bouton { bottom: calc(96px + env(safe-area-inset-bottom)); }
+
+/* Téléphone : plus de pied de page (son contenu est dans Compte → À propos) ; les écrans Boutiques et Promos sont des écrans du menu */
+@media (max-width: 639px) {
+  body:has(.acc-nav) .site-pied, body:has(.acc-nav) .acc-apropos, body:has(.acc-nav) .annuaire-avertissement { display: none; }
+  body:has(.acc-nav) main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+}
+@media (min-width: 640px) { .acc-a-propos { display: none; } }
+.acc-a-propos { display: flex; flex-direction: column; gap: 0; margin-top: 14px; }
+.acc-a-propos > b { margin: 10px 0 4px; font-size: 15px; }
+.acc-a-propos a, .acc-a-propos button { display: block; color: var(--encre-2); text-decoration: none; padding: 9px 0; border-bottom: 1px solid var(--bordure); font-size: 15px; background: none; border-left: 0; border-right: 0; border-top: 0; text-align: left; width: 100%; font-family: inherit; cursor: pointer; }
+.acc-a-propos > p { margin-top: 12px; }
+.acc-a-propos a:hover { color: var(--vert); }
+.acc-titre-ecran { margin: 4px 0 0; font-size: 26px; }
+.acc-grille-produits { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+@media (min-width: 640px) { .acc-grille-produits { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); } }
+.acc-grille-produits .acc-produit { flex: none; width: auto; }

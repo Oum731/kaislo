@@ -12,6 +12,7 @@ import { lireCommandesSuivies } from '@/lib/commandes-client';
 import { tr, tt } from '@/lib/i18n';
 import { useCompteClient, ouvrirCompte, actualiserCompte, enregistrerProfil, commandesDuCompte, rattacherCommandes, fermerCompte, supprimerCompte, demanderVerification, demanderRole } from '@/lib/compte-client';
 import { ChampCodeWhatsApp, OubliCode } from '@/components/site/VerificationNumero';
+import APropos from '@/components/site/APropos';
 
 const erreurTexte = (e) => (e.horsLigne ? tr('Pas de connexion internet : réessayez dans un instant.') : e.message);
 
@@ -176,6 +177,7 @@ export default function CompteClient({ pays, boutiques = [], surFermer, ouvrirBo
         <h2 style={{ margin: 0 }}>{tr('Mon compte')}</h2>
       </div>
       {compte ? <Connecte compte={compte} boutiques={boutiques} ouvrirBoutique={ouvrirBoutique} ouvrirSuivi={ouvrirSuivi} /> : <Formulaire pays={pays} />}
+      <APropos />
     </div>
   );
 }

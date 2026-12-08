@@ -24,6 +24,7 @@ import { LecteurVideo, AfficheVignette } from './MediasDevise';
 import { FORMULES } from '@/lib/donnees/tarifs';
 import GererCookies from './GererCookies';
 import { tr, langueActive, choisirLangue } from '@/lib/i18n';
+import { PAGES_LEGALES } from '@/lib/pages-legales';
 
 export const LIEN_INSCRIPTION = '/app/?inscription=1';
 export const LIEN_DEMO_RESTO = '/app/?demo=resto-ivoire';
@@ -86,17 +87,7 @@ export function EnTeteDecouverte({ lang = 'fr', accueil = false }) {
   );
 }
 
-// Liste des pages légales (reprise dans le pied de page et le sitemap)
-export const PAGES_LEGALES = () => ([
-  ['/conditions-utilisation/', tr('Conditions d’utilisation')],
-  ['/confidentialite/', tr('Confidentialité')],
-  ['/annexes-pays/', tr('Annexes par pays')],
-  ['/conditions-vente-boutiques/', tr('Conditions de vente des boutiques')],
-  ['/supprimer-mon-compte/', tr('Supprimer mon compte')],
-  ['/cookies/', tr('Cookies et stockage')],
-  ['/securite/', tr('Sécurité')],
-  ['/mentions-legales/', tr('Mentions légales')],
-]);
+export { PAGES_LEGALES }; // la liste vit dans lib/pages-legales.js (aussi utilisée par l'écran « À propos » du compte client)
 
 // cote = 'client' (accueil) : ni guides, ni tutoriels, ni pages métiers : seulement l'essentiel et les informations légales
 export function PiedSite({ cote = 'vendeur' }) {
