@@ -15,14 +15,14 @@
 const DISTANCE_PAR_DEFAUT_KM = 3.0;
 const COEFFICIENT_ROUTE = 1.35;
 
-/** Barème de départ par devise (équivalents de 500 FCFA + 100 FCFA par kilomètre). */
+/** Barème de départ par devise : 10 MAD de base + 1 MAD par km, et les équivalents (1 MAD ≈ 61 FCFA ≈ 880 GNF ; 1 EUR ≈ 10,8 MAD ; 1 USD ≈ 9,3 MAD ; 1 CAD ≈ 6,7 MAD). À ajuster dans l'espace Kaislo. */
 const TARIFS_LIVRAISON_DEFAUT = [
-    'FCFA' => ['base' => 500, 'parKm' => 100, 'minimum' => 500, 'maximum' => 3500],
-    'GNF' => ['base' => 7000, 'parKm' => 1400, 'minimum' => 7000, 'maximum' => 50000],
-    'MAD' => ['base' => 8, 'parKm' => 1.5, 'minimum' => 8, 'maximum' => 50],
-    'EUR' => ['base' => 0.8, 'parKm' => 0.15, 'minimum' => 0.8, 'maximum' => 5],
-    'USD' => ['base' => 0.85, 'parKm' => 0.17, 'minimum' => 0.85, 'maximum' => 6],
-    'CAD' => ['base' => 1.15, 'parKm' => 0.23, 'minimum' => 1.15, 'maximum' => 8],
+    'MAD' => ['base' => 10, 'parKm' => 1, 'minimum' => 10, 'maximum' => 50],
+    'FCFA' => ['base' => 600, 'parKm' => 60, 'minimum' => 600, 'maximum' => 3000],
+    'GNF' => ['base' => 9000, 'parKm' => 900, 'minimum' => 9000, 'maximum' => 45000],
+    'EUR' => ['base' => 0.9, 'parKm' => 0.09, 'minimum' => 0.9, 'maximum' => 4.5],
+    'USD' => ['base' => 1.1, 'parKm' => 0.11, 'minimum' => 1.1, 'maximum' => 5.5],
+    'CAD' => ['base' => 1.5, 'parKm' => 0.15, 'minimum' => 1.5, 'maximum' => 7.5],
 ];
 
 /** Barème en vigueur : celui de l'équipe Kaislo, complété par les valeurs de départ. */
