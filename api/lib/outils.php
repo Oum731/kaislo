@@ -30,7 +30,7 @@ function controlerRestauration(string $pays, string $type, array $e): ?string
     }
     return $regle === 'avis' ? maintenant() : null; // date de la confirmation, gardée avec le commerce
 }
-const DUREE_ESSAI_JOURS = 30;
+const DUREE_ESSAI_JOURS = 15;
 const DUREE_JETON_JOURS = 90;   // un appareil reste connecté 90 jours sans utilisation
 const ESSAIS_AVANT_BLOCAGE = 5; // codes faux autorisés…
 const MINUTES_BLOCAGE = 15;     // …avant un blocage de 15 minutes
