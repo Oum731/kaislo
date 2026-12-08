@@ -300,9 +300,17 @@ function versCommandeLigne(array $c): array
         'independant' => estLivreurIndependant($c['livreur_id'] ?? null),
         'evaluation' => evaluationDeCommande($c['id']),
         'offre' => !empty($c['offre_le']) && empty($c['livreur_id']) ? ['prix' => (float) $c['offre_prix'], 'expireLe' => date('c', strtotime((string) $c['offre_le']) + OFFRE_DUREE_SECONDES)] : null,
+        'clientJoignable' => clientJoignable($c),
         'lienCourse' => !empty($c['course_cle']) ? lienCourse((string) $c['course_cle']) : null,
         'position' => suiviPosition($c),
     ];
+}
+
+/** Le client recevra-t-il les mises à jour tout seul ? (application Android avec son compte, ou notifications autorisées sur son navigateur pour cette commande) */
+function clientJoignable(array $c): bool
+{
+    if (!empty($c['client_id']) && (int) requete('SELECT COUNT(*) AS n FROM appareils_natifs WHERE type = \'client\' AND proprietaire_id = ?', [$c['client_id']])->fetch()['n'] > 0) return true;
+    return !empty($c['suivi_cle']) && (int) requete('SELECT COUNT(*) AS n FROM abonnements_push WHERE utilisateur_id = ?', ['cl:' . $c['suivi_cle']])->fetch()['n'] > 0;
 }
 
 function routeCommandesEnLigneLire(): never
