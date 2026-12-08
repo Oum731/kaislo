@@ -737,6 +737,16 @@ export function FeuilleCompte() {
           </button>
         </div>
       )}
+      {enLigne && !s.estGerant() && s.peut('peutFaireRemises') && (
+        <div className="liste" style={{ marginTop: 18 }}>
+          <button className="liste-item" onClick={() => s.ouvrir('codesPromo')}>
+            <span className="mini-emoji teinte-safran"><Icone nom="remise" /></span>
+            <b className="grandit">{tr('Codes promo')}</b>
+            <span className="petit muet">{tr('Remises sur la boutique')}</span>
+            <Icone nom="droite" className="muet" />
+          </button>
+        </div>
+      )}
       {(enLigne || s.estDemoActuel()) && s.estGerant() && (
         <div className="liste" style={{ marginTop: 18 }}>
           <button className="liste-item" onClick={() => s.ouvrir('commerces')}>

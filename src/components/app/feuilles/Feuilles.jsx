@@ -22,7 +22,7 @@ import { FeuilleCommerces, FeuilleAjoutCommerce } from './FeuillesCommerces';
 import { FeuilleAvis } from './FeuilleAvis';
 import { FeuilleParrainage } from './FeuilleParrainage';
 import { FeuilleVirement } from './FeuilleVirement';
-import { FeuilleBoutique, FeuilleCommandesEnLigne } from './FeuillesBoutique';
+import { FeuilleBoutique, FeuilleCommandesEnLigne, FeuilleCodesPromo } from './FeuillesBoutique';
 import { FeuilleMesLivreurs } from './FeuillesLivreurs';
 
 const FEUILLES = {
@@ -74,6 +74,7 @@ const FEUILLES = {
   virement: FeuilleVirement,
   boutique: FeuilleBoutique,
   commandesEnLigne: FeuilleCommandesEnLigne,
+  codesPromo: FeuilleCodesPromo,
   mesLivreurs: FeuilleMesLivreurs,
 };
 

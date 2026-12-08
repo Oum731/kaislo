@@ -1,6 +1,6 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
 import { createHmac } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -13,7 +13,13 @@ const serveurs = [];
 const maintenant = () => new Date().toISOString();
 const signer = (ref, statut) => createHmac('sha256', SECRET).update(`${ref}|${statut}`).digest('hex');
 
-async function demarrer(extra) {
+// Un restaurant de moins de 15 jours ne paie pas de commission : sauf demande contraire, le commerce du test a « 20 jours »
+function vieillir(base, jours) {
+  const quand = new Date(Date.now() - jours * 86400000).toISOString();
+  execFileSync('php', ['-r', `$p = new PDO('sqlite:${base}'); $p->exec("UPDATE commerces SET cree_le = '${quand}'");`]);
+}
+
+async function demarrer(extra, jeune = false) {
   const port = await portLibre();
   const env = path.join(dossier, `env-${port}`);
   fs.writeFileSync(env, `DbDriver=sqlite\nDbFichier=${path.join(dossier, `t-${port}.sqlite`)}\nCleAdmin=cle-de-test-0123456789\nDefi=non\nNotificationsMode=test\n${extra}`);
@@ -27,6 +33,7 @@ async function demarrer(extra) {
   };
   const g = await api('POST', '/inscription', { commerce: { nom: 'Épicerie L5', type: 'restaurant', pays: 'MA', ville: 'Casablanca', quartier: 'Maarif', telephone: '0612340001' }, gerant: { nom: 'Hassan', telephone: '0612340002', pin: '1234' }, conditionsAcceptees: true });
   assert.equal(g.statut, 201, JSON.stringify(g));
+  if (!jeune) vieillir(path.join(dossier, `t-${port}.sqlite`), 20);
   await api('POST', '/donnees', { elements: [{ type: 'produits', id: 'p1', modifieLe: maintenant(), contenu: { id: 'p1', nom: 'Lait', prix: 100, actif: true, enLigne: true, groupes: [] } }] }, g.jeton);
   assert.equal((await api('POST', '/boutique', { actif: true, slug: 'epicerie-l4', whatsapp: '0612340001', conditionsAcceptees: true, fraisLivraison: 10 }, g.jeton)).ok, true);
   const adm = await api('POST', '/admin/installer', { cle: 'cle-de-test-0123456789', nom: 'Équipe', email: 'equipe@kaislo.test', motDePasse: 'MotDePasse2026' });
@@ -119,4 +126,13 @@ test('sans le réglage, un commerce reste à l’abonnement et ne paie aucune co
   assert.equal((await api('GET', '/commissions', null, jeton)).modele, 'commission');
   await livrerRetrait(api, jeton);
   assert.equal((await api('GET', '/commissions?mois=' + mois, null, jeton)).releve.total, 24, 'seule la commande livrée après le changement porte une commission');
+});
+
+test('les 15 premiers jours d’un restaurant, aucune commission ; au-delà, le taux s’applique', async () => {
+  const { api, jeton } = await demarrer(ACTIF, true);
+  await livrerRetrait(api, jeton);
+  const r = await api('GET', '/commissions?mois=' + mois, null, jeton);
+  assert.equal(r.releve.lignes.length, 1);
+  assert.equal(r.releve.lignes[0].taux, 0);
+  assert.equal(r.releve.total, 0);
 });
