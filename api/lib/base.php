@@ -8,7 +8,7 @@
 // ET écrire l'ALTER TABLE correspondant dans migrer() (bases déjà installées).
 // ------------------------------------------------------------
 
-const VERSION_BASE = 54;
+const VERSION_BASE = 55;
 
 // Types « neutres », traduits pour MySQL ou SQLite
 //   ID : identifiant texte · TEXTE : texte court · LONG : texte long (JSON) · ENTIER · MONTANT · DATE (texte ISO)
@@ -221,7 +221,7 @@ const STRUCTURE = [
             'statut' => 'VARCHAR(12)', // 'recu', 'prevu', 'fait' ou 'refuse'
             'cree_par' => 'TEXTE', 'cree_le' => 'DATE', 'modifie_le' => 'DATE',
         ],
-        'cle' => ['id'], 'index' => [['statut', 'cree_le'], ['commerce_id']],
+        'cle' => ['id'], 'uniques' => [], 'index' => [['statut', 'cree_le'], ['commerce_id']],
     ],
     // Commerciaux Kaislo (code parrain, commission sur les abonnements de leurs clients)
     'commerciaux' => [
@@ -365,6 +365,16 @@ const STRUCTURE = [
         'cle' => ['commerce_id', 'mois'], 'uniques' => [], 'index' => [],
     ],
     // Codes promo des boutiques : pourcentage ou montant, minimum de commande, date de fin, nombre d'utilisations
+    // Notes des articles par les clients, 24 heures après la livraison : une note par article et par commande
+    'evaluations_produits' => [
+        'colonnes' => ['commande_id' => 'ID', 'produit_id' => 'VARCHAR(40)', 'commerce_id' => 'ID', 'nom' => 'TEXTE', 'note' => 'ENTIER', 'texte' => 'TEXTE', 'cree_le' => 'DATE', 'modifie_le' => 'DATE'],
+        'cle' => ['commande_id', 'produit_id'], 'uniques' => [], 'index' => [['commerce_id', 'produit_id']],
+    ],
+    // Avis sur Kaislo et ses services (application, livraison, commandes en ligne…) donnés par tous les types de comptes : un avis par personne et par service
+    'avis_kaislo' => [
+        'colonnes' => ['id' => 'ID', 'auteur_type' => 'VARCHAR(12)', 'auteur_id' => 'ID', 'service' => 'VARCHAR(16)', 'note' => 'ENTIER', 'texte' => 'TEXTE', 'cree_le' => 'DATE', 'modifie_le' => 'DATE'],
+        'cle' => ['id'], 'uniques' => [['auteur_type', 'auteur_id', 'service']], 'index' => [['service']],
+    ],
     // Stories vidéo des commerçants (24 heures) : la vidéo est gardée en base64 dans « donnees »
     'stories' => [
         'colonnes' => ['id' => 'ID', 'commerce_id' => 'ID', 'type' => 'VARCHAR(20)', 'legende' => 'TEXTE', 'donnees' => 'LONG', 'octets' => 'ENTIER', 'vues' => 'ENTIER', 'cree_le' => 'DATE', 'expire_le' => 'DATE'],

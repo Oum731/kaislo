@@ -72,6 +72,7 @@ require __DIR__ . '/lib/livraison.php';
 require __DIR__ . '/lib/livraison-tarif.php';
 require __DIR__ . '/lib/admin-utilisateurs.php';
 require __DIR__ . '/lib/stories.php';
+require __DIR__ . '/lib/avis-kaislo.php';
 require __DIR__ . '/lib/livreurs-independants.php';
 require __DIR__ . '/lib/evaluations.php';
 require __DIR__ . '/lib/commissions.php';
@@ -181,6 +182,9 @@ try {
         'GET /public/boutique-image' => routeBoutiqueImage(),
         'GET /public/story-media' => routeStoryMedia(),
         'POST /public/story-vue' => routeStoryVue(),
+        'GET /avis-kaislo' => routeAvisKaisloLire(),
+        'POST /avis-kaislo' => routeAvisKaisloEcrire(),
+        'GET /admin/avis-kaislo' => routeAdminAvisKaislo(),
         'GET /stories' => routeStoriesLire(),
         'POST /stories' => routeStoriesEcrire(),
         'POST /public/commande' => routeCommandePublique(),
@@ -190,6 +194,7 @@ try {
         'POST /public/course/statut' => routeCourseStatut(),
         'POST /public/course/position' => routeCoursePosition(),
         'POST /public/commande-suivi/notifier' => routeSuiviNotifier(),
+        'POST /public/commande-suivi/evaluer-articles' => routeSuiviEvaluerArticles(),
         'POST /public/commande-suivi/evaluer' => routeSuiviEvaluer(),
         'POST /public/commande-suivi/payer' => routeSuiviPayer(),
         'POST /paiement/notification' => routePaiementNotification(),

@@ -27,9 +27,11 @@ RewriteRule ^sitemap-boutiques\.xml$ - [G,L]
 # Pages « Découvrir » pour Google (pays, ville, produit ou plat) : écrites par l'API à partir de la page d'accueil (api/lib/decouvrir.php)
 RewriteRule ^decouvrir/([a-z]{2})$ /decouvrir/$1/ [R=301,L]
 RewriteRule ^decouvrir/([a-z]{2})/([a-z0-9-]+)$ /decouvrir/$1/$2/ [R=301,L]
+RewriteRule ^decouvrir/([a-z]{2})/([a-z0-9-]+)/categorie/([a-z0-9-]+)$ /decouvrir/$1/$2/categorie/$3/ [R=301,L]
 RewriteRule ^decouvrir/([a-z]{2})/([a-z0-9-]+)/([a-z0-9-]+)$ /decouvrir/$1/$2/$3/ [R=301,L]
 RewriteRule ^decouvrir/([a-z]{2})/?$ /api/index.php?kaislo-page=decouvrir&p=$1 [L,QSA]
 RewriteRule ^decouvrir/([a-z]{2})/([a-z0-9-]+)/?$ /api/index.php?kaislo-page=decouvrir&p=$1&v=$2 [L,QSA]
+RewriteRule ^decouvrir/([a-z]{2})/([a-z0-9-]+)/categorie/([a-z0-9-]+)/?$ /api/index.php?kaislo-page=decouvrir&p=$1&v=$2&c=$3 [L,QSA]
 RewriteRule ^decouvrir/([a-z]{2})/([a-z0-9-]+)/([a-z0-9-]+)/?$ /api/index.php?kaislo-page=decouvrir&p=$1&v=$2&a=$3 [L,QSA]
 RewriteRule ^sitemap-decouvrir\.xml$ /api/index.php?kaislo-page=plan-decouvrir [L]
 # Lien privé des grossistes : page écrite par l'API (api/lib/boutique-page.php)
