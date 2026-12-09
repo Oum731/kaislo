@@ -309,6 +309,7 @@ function Connecte({ compte, boutiques, ouvrirBoutique, surCommandes }) {
 
   return (
     <div className="pile">
+      <h1 className="acc-titre-ecran">{tr('Compte')}</h1>
       <div className="carte acc-profil-tete">
         <span className="acc-avatar" aria-hidden="true">{(c.nom || '?').trim().charAt(0).toUpperCase()}</span>
         <div><b>{c.nom}</b><p className="petit muet">{c.telephone}</p></div>
@@ -331,7 +332,7 @@ export default function CompteClient({ pays, boutiques = [], surFermer, ouvrirBo
   const compte = useCompteClient();
   return (
     <div className="annuaire">
-      <h1 className="acc-titre-ecran">{tr('Compte')}</h1>
+      {!compte && <h1 className="acc-titre-ecran">{tr('Compte')}</h1>}
       {compte ? <Connecte compte={compte} boutiques={boutiques} ouvrirBoutique={ouvrirBoutique} surCommandes={surCommandes} /> : <><Formulaire pays={pays} /><APropos /></>}
     </div>
   );
