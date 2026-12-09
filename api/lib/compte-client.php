@@ -91,6 +91,7 @@ function routeClientInscription(): never
         [$id, $tel['affichage'], $tel['cle'], $pays, $nom, password_hash($code, PASSWORD_DEFAULT), '[]', '[]', maintenant(), maintenant()]);
     $role = roleSouhaiteValide($e['roleSouhaite'] ?? null); // facultatif : « je veux aussi être vendeur, livreur ou commercial »
     if ($role) demanderRole($id, $role);
+    alerterEquipe('client', 'Nouveau client : ' . $nom, strtoupper($pays) . ($role ? ' · souhaite devenir ' . $role : ''));
     repondre(ouvrirSessionClient(requete('SELECT * FROM clients WHERE id = ?', [$id])->fetch()), 201);
 }
 

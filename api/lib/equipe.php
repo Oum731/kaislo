@@ -76,6 +76,7 @@ function routeUtilisateur(): never
             $id, $moi['commerce_id'], $nom, $telephone, $cle, password_hash($pin, PASSWORD_DEFAULT), 'vendeur', $actif ? 1 : 0, $produits, $remises, $posteId, maintenant(), maintenant(),
         ]);
         journaliser($moi['commerce_id'], $moi['id'], 'vendeur-cree', ['vendeur' => $id]);
+        alerterEquipe('vendeur', 'Nouveau vendeur : ' . $nom, (string) (requete('SELECT nom FROM commerces WHERE id = ?', [$moi['commerce_id']])->fetch()['nom'] ?? ''));
     }
     repondre(['ok' => true, 'id' => $id, 'utilisateurs' => equipe($moi['commerce_id'])]);
 }

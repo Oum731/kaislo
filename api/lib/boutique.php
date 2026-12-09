@@ -283,6 +283,7 @@ function routeBoutiqueEnregistrer(): never
         requete('UPDATE boutiques SET paiement_en_ligne = ?, reversement = ? WHERE commerce_id = ?', [$accepte, $reversement, $c['id']]);
     }
     journaliser($c['id'], $u['id'], 'boutique-enregistree', ['slug' => $slug, 'actif' => (bool) $actif]);
+    if ($actif && empty($avant['actif'])) alerterEquipe('boutique', 'Boutique en ligne : ' . $c['nom'], ($c['ville'] ?? '') . ' · kaislo.com/?b=' . $slug);
     $b = requete('SELECT * FROM boutiques WHERE commerce_id = ?', [$c['id']])->fetch();
     repondre(['ok' => true, 'boutique' => versBoutique($b, $c)]);
 }
@@ -681,6 +682,8 @@ function routeCommandePublique(): never
         $urlPaiement = sessionPaiement(requete('SELECT * FROM commandes_en_ligne WHERE id = ?', [$id])->fetch());
     }
     journaliser($c['id'], null, 'commande-en-ligne', ['numero' => $numero, 'total' => $total]);
+    if ($numero === 1) alerterEquipe('commande', 'Première commande en ligne : ' . $c['nom'], formatMontantAlerte((float) $total, (string) $c['devise']) . ' · ' . ($mode ?? 'livraison'));
+    elseif ($numero === 10) alerterEquipe('commande', '10 commandes en ligne : ' . $c['nom'], 'La boutique prend son rythme');
     ajouterClientDeCommande($c['id'], $nom, $tel['affichage'], $adresse);
     $commande = [
         'numero' => $numero, 'total' => $total, 'devise' => $c['devise'], 'lignes' => $lignes,

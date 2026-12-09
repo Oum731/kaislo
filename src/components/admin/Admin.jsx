@@ -190,7 +190,7 @@ function TableauAdmin({ admin, jeton, surDeconnexion }) {
   useEffect(() => { recharger(); const m = setInterval(recharger, 60000); return () => clearInterval(m); }, [recharger]);
 
   const estAdmin = admin.role === 'admin';
-  const liens = [['tableau', 'Accueil', 'accueil'], ['commerces', 'Commerces', 'produits'], ['messages', 'Messages', 'whatsapp', nonLus || null], ['paiements', 'Paiements', 'ventes', paiementsAttente || null], ['avis', 'Avis', 'etoile', avisAttente || null], ['avis-kaislo', 'Avis Kaislo', 'etoile'], ['marketing', 'Marketing', 'cible'], ['retours', 'Retours', 'whatsapp'], ['livreurs', 'Livreurs', 'clients'], ['commissions', 'Commissions', 'ventes'], ['utilisateurs', 'Utilisateurs', 'clients'], ['roles', 'Rôles', 'clients'], ['tarif-livraison', 'Livraison', 'cible'], ['catalogue', 'Catalogue', 'produits'],
+  const liens = [['tableau', 'Accueil', 'accueil'], ['commerces', 'Commerces', 'produits'], ['messages', 'Messages', 'whatsapp', nonLus || null], ['paiements', 'Paiements', 'ventes', paiementsAttente || null], ['avis', 'Avis', 'etoile', avisAttente || null], ['avis-kaislo', 'Avis Kaislo', 'etoile'], ['activite', 'Activité', 'cloche'], ['marketing', 'Marketing', 'cible'], ['retours', 'Retours', 'whatsapp'], ['livreurs', 'Livreurs', 'clients'], ['commissions', 'Commissions', 'ventes'], ['utilisateurs', 'Utilisateurs', 'clients'], ['roles', 'Rôles', 'clients'], ['tarif-livraison', 'Livraison', 'cible'], ['catalogue', 'Catalogue', 'produits'],
     ...(estAdmin ? [['commerciaux', 'Commerciaux', 'hausse', commerciauxAttente || null], ['tarifs', 'Tarifs', 'remise'], ['equipe', 'Équipe', 'clients']] : [])];
   const fiche = donnees?.commerces.find((c) => c.id === ouvert);
   useRetourTelephone(!!fiche, () => setOuvert(null), annoncer);
@@ -246,6 +246,7 @@ function TableauAdmin({ admin, jeton, surDeconnexion }) {
             {ecran === 'catalogue' && <VueCatalogue ctx={ctx} />}
             {ecran === 'avis-kaislo' && <VueAvisKaislo ctx={ctx} />}
             {ecran === 'marketing' && <VueMarketing ctx={ctx} />}
+            {ecran === 'activite' && <VueActivite ctx={ctx} />}
             {ecran === 'utilisateurs' && <VueUtilisateurs ctx={ctx} />}
             {ecran === 'roles' && <VueDemandesRole ctx={ctx} />}
             {ecran === 'tarif-livraison' && <VueTarifsLivraison ctx={ctx} />}
@@ -764,6 +765,39 @@ function VueTarifsLivraison({ ctx }) {
 // L'équipe le contacte (WhatsApp avec le bon lien) pour qu'il complète son profil selon son rôle, puis marque la demande « traitée ».
 const LIEN_ROLE = { vendeur: 'https://kaislo.com/app/?inscription=1', livreur: 'https://kaislo.com/livreurs/', commercial: 'https://kaislo.com/commercial/' };
 const NOM_ROLE = { vendeur: 'Vendeur', livreur: 'Livreur', commercial: 'Commercial' };
+// Journal d'activité : chaque inscription et jalon (restaurants, clients, vendeurs, livreurs, commerciaux, boutiques, premières commandes, avis…)
+const TYPES_ACTIVITE = { inscription: 'Commerces', client: 'Clients', vendeur: 'Vendeurs', livreur: 'Livreurs', commercial: 'Commerciaux', role: 'Rôles', boutique: 'Boutiques', commande: 'Commandes', avis: 'Avis', message: 'Messages', paiement: 'Paiements', visiteur: 'Visiteurs', activation: 'Activations', suppression: 'Suppressions' };
+function VueActivite({ ctx }) {
+  const [d, setD] = useState(null);
+  const [type, setType] = useState('');
+  useEffect(() => { setD(null); ctx.api('GET', '/admin/activite' + (type ? '?type=' + type : '')).then(setD).catch(() => setD({ evenements: [], parType7j: {} })); }, [ctx, type]);
+  const quand = (iso) => { const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000); return s < 90 ? 'à l’instant' : s < 3600 ? Math.round(s / 60) + ' min' : s < 86400 ? Math.round(s / 3600) + ' h' : new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }); };
+  return (
+    <>
+      <EnTeteAdmin surTitre="Ce qui se passe sur Kaislo" titre="Activité" />
+      <div className="contenu pile" style={{ maxWidth: 760 }}>
+        <div className="ligne" style={{ gap: 6, flexWrap: 'wrap' }}>
+          <button type="button" className={'btn petit' + (type === '' ? '' : ' secondaire')} onClick={() => setType('')}>Tout</button>
+          {Object.entries(TYPES_ACTIVITE).map(([c, n]) => (
+            <button key={c} type="button" className={'btn petit' + (type === c ? '' : ' secondaire')} onClick={() => setType(c)}>{n}{d?.parType7j?.[c] ? ' · ' + d.parType7j[c] : ''}</button>
+          ))}
+        </div>
+        <p className="tres-petit muet">Le nombre après chaque catégorie = événements des 7 derniers jours. Pour recevoir une notification sur ce téléphone, activez les alertes sur l’écran d’accueil.</p>
+        {!d ? <p className="muet petit">Chargement…</p> : (
+          <div className="liste">
+            {d.evenements.map((e, i) => (
+              <div key={i} className="liste-item">
+                <span className="texte-commerce"><b className="bloc-texte">{e.titre}</b><span className="tres-petit muet bloc-texte">{TYPES_ACTIVITE[e.type] || e.type} · {quand(e.le)}{e.texte ? ' · ' + e.texte : ''}</span></span>
+              </div>
+            ))}
+            {!d.evenements.length && <p className="muet petit" style={{ padding: 16 }}>Rien pour le moment : les prochaines inscriptions apparaîtront ici.</p>}
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
 // Tableau de bord marketing : où Kaislo s'installe (commerces et restaurants actifs par ville), commandes, conversion des essais
 function VueMarketing({ ctx }) {
   const [d, setD] = useState(null);

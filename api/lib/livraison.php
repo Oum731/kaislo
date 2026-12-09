@@ -149,6 +149,7 @@ function routeLivreursEcrire(): never
         $id = nouvelId('lv');
         requete('INSERT INTO livreurs (id, commerce_id, nom, telephone, cle_telephone, mdp_hash, en_service, actif, cree_le) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)',
             [$id, $u['commerce_id'], $nom, $tel['affichage'], $tel['cle'], $mdp !== '' ? password_hash($mdp, PASSWORD_DEFAULT) : null, $actif, maintenant()]);
+        alerterEquipe('livreur', 'Nouveau livreur d’un commerce : ' . $nom, (string) (requete('SELECT nom FROM commerces WHERE id = ?', [$u['commerce_id']])->fetch()['nom'] ?? ''));
     }
     journaliser($u['commerce_id'], $u['id'], 'livreur-enregistre', ['livreur' => $id, 'actif' => (bool) $actif]);
     repondre(['ok' => true, 'livreur' => versLivreur(requete('SELECT * FROM livreurs WHERE id = ?', [$id])->fetch())]);

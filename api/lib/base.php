@@ -8,7 +8,7 @@
 // ET écrire l'ALTER TABLE correspondant dans migrer() (bases déjà installées).
 // ------------------------------------------------------------
 
-const VERSION_BASE = 56;
+const VERSION_BASE = 57;
 
 // Types « neutres », traduits pour MySQL ou SQLite
 //   ID : identifiant texte · TEXTE : texte court · LONG : texte long (JSON) · ENTIER · MONTANT · DATE (texte ISO)
@@ -375,6 +375,11 @@ const STRUCTURE = [
     'avis_kaislo' => [
         'colonnes' => ['id' => 'ID', 'auteur_type' => 'VARCHAR(12)', 'auteur_id' => 'ID', 'service' => 'VARCHAR(16)', 'note' => 'ENTIER', 'texte' => 'TEXTE', 'cree_le' => 'DATE', 'modifie_le' => 'DATE'],
         'cle' => ['id'], 'uniques' => [['auteur_type', 'auteur_id', 'service']], 'index' => [['service']],
+    ],
+    // Journal d'activité de l'équipe Kaislo : chaque événement qui déclenche une alerte (inscriptions, premières commandes, avis…), lisible dans l'espace équipe
+    'activite_equipe' => [
+        'colonnes' => ['id' => 'ID', 'type' => 'VARCHAR(20)', 'titre' => 'TEXTE', 'texte' => 'TEXTE', 'cree_le' => 'DATE'],
+        'cle' => ['id'], 'uniques' => [], 'index' => [['cree_le'], ['type']],
     ],
     // Stories vidéo des commerçants (24 heures) : la vidéo est gardée en base64 dans « donnees »
     'stories' => [
