@@ -12,7 +12,7 @@ import { postesDe, vendeursDuPoste } from '@/lib/donnees/postes';
 import { VENDEURS_PAR_POSTE } from '@/lib/donnees/tarifs';
 import { estServeur } from '@/lib/donnees/synchro';
 import { Icone, Feuille } from '@/components/ui';
-import { tarifDuCommerce } from './Abonnement';
+import { tarifDuCommerce, sansAbonnement } from './Abonnement';
 import { tr } from '@/lib/i18n';
 
 export default function Postes() {
@@ -20,7 +20,7 @@ export default function Postes() {
   const { d, prefs } = s;
   const postes = postesDe(d);
   const [edition, setEdition] = useState(null); // { id?, nom }
-  const tarif = tarifDuCommerce(d);
+  const tarif = sansAbonnement(d.commerce) ? null : tarifDuCommerce(d); // restaurant à la commission : pas de prix de poste
   const enregistrer = () => {
     const err = s.enregistrerPoste(edition);
     err ? s.message(err, 'erreur') : setEdition(null);

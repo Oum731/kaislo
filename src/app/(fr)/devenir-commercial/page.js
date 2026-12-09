@@ -15,7 +15,7 @@ export const metadata = metaPage({
 });
 
 const nombre = (n) => Math.round(n).toLocaleString('fr-FR').replace(/ | /g, ' ');
-const resto = FORMULES.find((f) => f.id === 'restaurant');
+const resto = FORMULES.find((f) => f.id === 'epicerie'); // l'exemple chiffré porte sur un commerce à abonnement (les restaurants sont à la commission)
 const mensuel = resto.prix.FCFA + resto.prixPoste.FCFA;
 const commission = mensuel * 0.25;
 
@@ -56,7 +56,7 @@ export default function PageDevenirCommercial() {
             </div>
             <div className="carte pile" style={{ marginTop: 24 }}>
               <h3>Exemple chiffré</h3>
-              <p>Un restaurant à Abidjan avec 2 postes paie {nombre(resto.prix.FCFA)} + {nombre(resto.prixPoste.FCFA)} = <b>{nombre(mensuel)} FCFA par mois</b>.</p>
+              <p>Une épicerie à Abidjan avec 2 postes paie {nombre(resto.prix.FCFA)} + {nombre(resto.prixPoste.FCFA)} = <b>{nombre(mensuel)} FCFA par mois</b>.</p>
               <ul className="liste-points">
                 <li>Votre commission : 25 % = <b>{nombre(commission)} FCFA par mois</b>.</li>
                 <li>Au 6e mois : 6 × {nombre(commission)} = <b>{nombre(commission * 6)} FCFA</b> versés d’un coup.</li>

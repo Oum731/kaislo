@@ -4,6 +4,7 @@
 // Chaque activité (épicerie, restaurant…) est un commerce à part : son abonnement, son stock, ses ventes et ses
 // comptes du soir ne se mélangent pas avec ceux des autres.
 // ------------------------------------------------------------
+import { sansAbonnement } from '../ecrans/Abonnement';
 import { quartiersExemples } from '@/lib/donnees/liste-pays';
 import { reglementRestauration, typeRefuse } from '@/lib/donnees/restauration';
 import { ConfirmationRestauration } from '../AvisRestauration';
@@ -84,7 +85,7 @@ export function FeuilleCommerces() {
                   <b>{c.nom}</b>
                   <span className="petit muet" style={{ display: 'block' }}>{libelleType(c.type)} · {c.ville}</span>
                   <span className="tres-petit muet" style={{ display: 'block' }}>
-                    {tr('{0} par mois', [formatPrix(c.tarif.parMois, c.tarif.devise)])}{c.tarif.remiseMulti > 0 ? ' · ' + tr('remise de {0} % comprise', [c.tarif.remiseMulti]) : ''}
+                    {sansAbonnement(c) ? tr('Commission sur les commandes · pas d’abonnement') : tr('{0} par mois', [formatPrix(c.tarif.parMois, c.tarif.devise)])}{!sansAbonnement(c) && c.tarif.remiseMulti > 0 ? ' · ' + tr('remise de {0} % comprise', [c.tarif.remiseMulti]) : ''}
                   </span>
                 </span>
                 <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>

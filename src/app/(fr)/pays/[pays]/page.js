@@ -9,6 +9,8 @@ import { PAYS_SEO, lienPays } from '@/lib/pays-seo';
 import { PAYS } from '@/lib/donnees/modeles';
 import { REGLES_TELEPHONE } from '@/lib/donnees/telephone';
 import { FORMULES } from '@/lib/donnees/tarifs';
+import { TYPES_RESTAURATION } from '@/lib/donnees/restauration';
+import { tauxAccueil, tauxDirect } from '@/lib/donnees/commission';
 import { formatPrix } from '@/lib/utils/format';
 import { metaPage, JsonLd, filAriane } from '@/lib/seo';
 import { GUIDES, adresseGuide } from '@/lib/guides';
@@ -46,7 +48,7 @@ export default async function PagePays({ params }) {
   const prix = `${formatPrix(aPartirDe, pays.devise)} par mois`;
   const regle = REGLES_TELEPHONE[pays.id];
   const local = seo.local;
-  const prixFormules = FORMULES.map((f) => `${f.nom} : ${formatPrix(f.prix[pays.devise], pays.devise)}`).join(' ; ');
+  const prixFormules = FORMULES.filter((f) => f.types.some((t) => !TYPES_RESTAURATION.includes(t))).map((f) => `${f.id === 'maquis' ? 'Boulangerie' : f.nom} : ${formatPrix(f.prix[pays.devise], pays.devise)}`).join(' ; ') + ` (restaurants, cafés et bars : pas d’abonnement, ${tauxAccueil} % sur les commandes trouvées grâce à Kaislo et ${tauxDirect} % sur celles de vos clients directs)`;
   const faqLocale = local ? [
     [`Quel logiciel de caisse choisir ${lieu}, en Wallonie ou à ${local.villes[1]} ?`, `Choisissez un outil qui marche sur le matériel que vous avez déjà, accepte vos moyens de paiement (${modes}) et continue sans internet. Kaislo réunit ces trois points : essai gratuit de 15 jours, puis à partir de ${prix}, sans engagement.`],
     [`Existe-t-il un logiciel de caisse gratuit ${lieu} ?`, `Kaislo est gratuit pendant 15 jours, sans carte bancaire ni engagement, puis payant à partir de ${prix}. Avant de choisir un logiciel présenté comme gratuit, vérifiez ses limites (nombre de ventes, stock, publicité, export de vos données) en le testant quelques jours.`],

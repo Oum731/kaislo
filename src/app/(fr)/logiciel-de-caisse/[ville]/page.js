@@ -8,6 +8,8 @@ import { VILLES_SEO, lienVille } from '@/lib/villes-seo';
 import { PAYS_SEO, lienPays } from '@/lib/pays-seo';
 import { PAYS } from '@/lib/donnees/modeles';
 import { FORMULES } from '@/lib/donnees/tarifs';
+import { TYPES_RESTAURATION } from '@/lib/donnees/restauration';
+import { COMMISSION, tauxAccueil, tauxDirect } from '@/lib/donnees/commission';
 import { formatPrix } from '@/lib/utils/format';
 import { metaPage, JsonLd, filAriane } from '@/lib/seo';
 
@@ -33,11 +35,11 @@ export default async function PageVille({ params }) {
   if (!d) notFound();
   const { v, pays, seoPays, aPartirDe } = d;
   const prix = `${formatPrix(aPartirDe, pays.devise)} par mois`;
-  const prixFormules = FORMULES.map((f) => `${f.nom} : ${formatPrix(f.prix[pays.devise], pays.devise)}`).join(' ; ');
+  const prixFormules = FORMULES.filter((f) => f.types.some((t) => !TYPES_RESTAURATION.includes(t))).map((f) => `${f.id === 'maquis' ? 'Boulangerie' : f.nom} : ${formatPrix(f.prix[pays.devise], pays.devise)}`).join(' ; ') + ` (restaurants, cafés et bars : pas d’abonnement, ${tauxAccueil} % sur les commandes trouvées grâce à Kaislo et ${tauxDirect} % sur celles de vos clients directs)`;
   const lieu = `${v.prep} ${v.nom}`;
   const faq = [
-    [`Quel logiciel de caisse choisir ${lieu} ?`, `Choisissez un outil qui marche sur le téléphone ou la tablette que vous avez déjà, qui continue sans internet et qui gère vos commandes en ligne. Kaislo réunit ces points : essai gratuit de 15 jours, puis à partir de ${prix}, sans engagement.`],
-    [`Combien coûte un logiciel de caisse ${lieu} ?`, `Chez Kaislo, le prix dépend de votre métier, avec 1 poste et 5 vendeurs inclus : ${prixFormules}. À l’année, 2 mois sont offerts. Le premier mois est un essai gratuit de 15 jours.`],
+    [`Quel logiciel de caisse choisir ${lieu} ?`, `Choisissez un outil qui marche sur le téléphone ou la tablette que vous avez déjà, qui continue sans internet et qui gère vos commandes en ligne. Kaislo réunit ces points. Pour un restaurant ou un café : pas d’abonnement, vous payez seulement un pourcentage sur les commandes en ligne (${tauxAccueil} % pour les clients venus de Kaislo, ${tauxDirect} % pour les vôtres), et rien les ${COMMISSION.joursSansCommission} premiers jours.`],
+    [`Combien coûte un logiciel de caisse ${lieu} ?`, `Pour un restaurant ou un café, il n’y a pas d’abonnement : la caisse, les tables et le stock sont sans frais, et Kaislo prélève seulement ${tauxAccueil} % sur les commandes en ligne trouvées grâce à Kaislo et ${tauxDirect} % sur celles de vos propres clients (lien direct, code QR), hors frais de livraison, sans rien payer les ${COMMISSION.joursSansCommission} premiers jours. Pour les autres commerces, abonnement selon le métier : ${prixFormules}.`],
     [`Kaislo fonctionne-t-il sans internet ${lieu} ?`, 'Oui. Vous continuez à vendre même quand la connexion coupe : les ventes sont gardées dans l’appareil et envoyées dès que le réseau revient.'],
     ['Mes clients peuvent-ils commander en ligne ?', 'Oui. Votre boutique Kaislo a un lien et un code QR à partager par WhatsApp ou à coller en vitrine. Le client choisit ses plats ou ses articles, vous recevez la commande tout de suite et la faites avancer étape par étape jusqu’à la livraison ou au retrait.'],
     ['Kaislo encaisse-t-il l’argent de mes clients ?', 'Non, jamais. Vos clients vous paient comme d’habitude (espèces ou carte). Kaislo note les ventes, suit le stock et prépare vos comptes du soir.'],
@@ -60,8 +62,8 @@ export default async function PageVille({ params }) {
         <section className="section claire">
           <div className="site-largeur">
             <span className="etiquette">Tarifs {lieu}</span>
-            <h2>À partir de {prix}.</h2>
-            <p className="chapo">Un abonnement selon votre métier, 1 poste et 5 vendeurs inclus. Essai gratuit de 15 jours, sans engagement. <Link href="/tarifs/">Voir tous les tarifs</Link>.</p>
+            <h2>Restaurants et cafés : pas d’abonnement.</h2>
+            <p className="chapo">Vous payez seulement quand vous vendez : {tauxAccueil} % sur les commandes trouvées grâce à Kaislo, {tauxDirect} % sur celles de vos propres clients (lien direct, code QR), hors frais de livraison, et rien pendant les {COMMISSION.joursSansCommission} premiers jours. La caisse, le stock et les tables sont sans frais. Autres commerces : abonnement à partir de {prix}. <Link href="/tarifs/">Voir tous les tarifs</Link>.</p>
             <p className="petit muet" style={{ marginTop: 12 }}>{v.avertissement}</p>
           </div>
         </section>

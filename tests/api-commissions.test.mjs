@@ -116,8 +116,13 @@ test('règlement : l’équipe voit le total dû de chaque commerce, le marque r
   assert.equal((await api('GET', '/commissions', null, jeton)).solde.du, 16, 'redû après annulation du règlement');
 });
 
-test('sans le réglage, un commerce reste à l’abonnement et ne paie aucune commission ; l’équipe peut changer le modèle', async () => {
-  const { api, jeton, admin } = await demarrer('LivraisonActive=oui\nCompteClientObligatoire=non\n');
+test('sans réglage, un nouveau restaurant est à la commission (pas d’abonnement)', async () => {
+  const { api, jeton } = await demarrer('LivraisonActive=oui\nCompteClientObligatoire=non\n', true);
+  assert.equal((await api('GET', '/commissions?mois=' + mois, null, jeton)).modele, 'commission');
+});
+
+test('ModeleRestaurant=abonnement : un commerce reste à l’abonnement et ne paie aucune commission ; l’équipe peut changer le modèle', async () => {
+  const { api, jeton, admin } = await demarrer('LivraisonActive=oui\nCompteClientObligatoire=non\nModeleRestaurant=abonnement\n');
   await livrerRetrait(api, jeton);
   assert.equal((await api('GET', '/commissions?mois=' + mois, null, jeton)).modele, 'abonnement');
   assert.equal((await api('GET', '/commissions?mois=' + mois, null, jeton)).releve.total, 0);
