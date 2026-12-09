@@ -13,7 +13,7 @@ export const VILLES_SEO = [
     pays: 'MA',
     prep: 'à',
     quartiers: ['Maarif', 'Gauthier', 'Hay Hassani', 'Ain Diab', 'Ain Sebaâ', 'Derb Sultan', 'Sidi Maarouf', 'Bouskoura'],
-    titre: 'Logiciel de caisse à Casablanca pour restaurants et commerces',
+    titre: 'Logiciel de caisse à Casablanca pour restaurants',
     description: 'Logiciel de caisse pour restaurants, cafés, snacks et commerces de Casablanca : ventes, stock, commandes en ligne et WhatsApp, en dirhams. Essai gratuit 15 jours.',
     h1: 'Logiciel de caisse à Casablanca : ventes, stock et commandes en ligne pour votre restaurant ou votre commerce.',
     chapo: 'De Maarif à Ain Sebaâ, en passant par Gauthier et Sidi Maarouf, Kaislo s’installe en deux minutes sur le téléphone ou la tablette que vous avez déjà : vous notez vos ventes, suivez votre stock et recevez les commandes de vos clients, en dirhams.',
