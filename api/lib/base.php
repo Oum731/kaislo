@@ -8,7 +8,7 @@
 // ET écrire l'ALTER TABLE correspondant dans migrer() (bases déjà installées).
 // ------------------------------------------------------------
 
-const VERSION_BASE = 57;
+const VERSION_BASE = 58;
 
 // Types « neutres », traduits pour MySQL ou SQLite
 //   ID : identifiant texte · TEXTE : texte court · LONG : texte long (JSON) · ENTIER · MONTANT · DATE (texte ISO)
@@ -554,6 +554,12 @@ function migrer(PDO $pdo, string $driver): void
         $essayer('ALTER TABLE livreurs ADD COLUMN en_service INTEGER NULL');
         $essayer('ALTER TABLE livreurs ADD COLUMN vu_le VARCHAR(30) NULL');
         $essayer('ALTER TABLE boutiques ADD COLUMN dispatch VARCHAR(8) NULL');
+    }
+
+    // Bases en version 1 à 57 : les restaurants, cafés, bars et maquis passent à la commission (pas d'abonnement). Un restaurant qui a déjà payé
+    // sa période d'abonnement garde son abonnement jusqu'au bout : l'équipe peut le changer à la main ensuite.
+    if ($version >= 1 && $version < 58) {
+        $essayer("UPDATE commerces SET modele_tarif = 'commission' WHERE type IN ('restaurant', 'cafe', 'maquis', 'bar') AND (modele_tarif IS NULL OR modele_tarif <> 'commission') AND (statut <> 'actif' OR periode_fin IS NULL)");
     }
 
     // Bases en version 1 à 55 : produits favoris et historique du client

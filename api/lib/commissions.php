@@ -11,7 +11,7 @@
 //   - commande remboursée (paiement en ligne) : aucune commission
 // Le commercial qui a apporté un restaurant à la commission touche une part (20 % par défaut) de ce que Kaislo gagne sur ses commandes :
 // voir synchroniserCommissionsRestaurants() dans commerciaux.php.
-// Réglages du .env : ModeleRestaurant=commission (les NOUVEAUX restaurants prennent la commission, après 15 jours sans commission ; absent = abonnement), CommissionKaislo, CommissionDirecte, CommissionPlafond.
+// Réglages du .env : ModeleRestaurant=abonnement pour revenir à l'abonnement (par défaut, les restaurants, cafés, bars et maquis prennent la commission, sans commission les 15 premiers jours), CommissionKaislo, CommissionDirecte, CommissionPlafond.
 // L'équipe peut changer le modèle d'un commerce à la main (espace Kaislo). La commission est réglée par le commerçant à Kaislo, une fois par mois :
 // relevé dans l'application, suivi et « réglé » dans l'espace Kaislo. Kaislo ne touche pas l'argent des clients.
 //
@@ -48,10 +48,10 @@ function modeleTarif(array $commerce): string
     return ($commerce['modele_tarif'] ?? '') === 'commission' ? 'commission' : 'abonnement';
 }
 
-/** Modèle donné à un NOUVEAU commerce : la commission pour les restaurants si « ModeleRestaurant=commission », sinon l'abonnement. */
+/** Modèle donné à un NOUVEAU commerce : la commission pour les restaurants, cafés, bars et maquis (« ModeleRestaurant=abonnement » dans le .env pour revenir à l'abonnement), l'abonnement pour les autres. */
 function modeleNouveauCommerce(string $type): string
 {
-    return strtolower((string) (lireFichierEnvCle('ModeleRestaurant') ?? '')) === 'commission' && in_array($type, TYPES_RESTAURATION, true) ? 'commission' : 'abonnement';
+    return strtolower((string) (lireFichierEnvCle('ModeleRestaurant') ?? 'commission')) !== 'abonnement' && in_array($type, TYPES_RESTAURATION, true) ? 'commission' : 'abonnement';
 }
 
 /** Fixe la commission d'une commande qui vient d'être livrée ou retirée (une seule fois). */
