@@ -25,7 +25,7 @@ const FORMULES_DEFAUT = [
         'prix' => ['MAD' => 169, 'FCFA' => 10000, 'EUR' => 15, 'CAD' => 23, 'USD' => 17, 'GNF' => 150000],
         'prixPoste' => ['MAD' => 69, 'FCFA' => 4000, 'EUR' => 6, 'CAD' => 9, 'USD' => 7, 'GNF' => 60000]],
     ['id' => 'restaurant', 'nom' => 'Restaurant et bar', 'famille' => 'Restauration et boissons',
-        'types' => ['restaurant', 'bar'],
+        'types' => ['restaurant', 'cafe', 'bar'],
         'prix' => ['MAD' => 199, 'FCFA' => 12000, 'EUR' => 18, 'CAD' => 27, 'USD' => 20, 'GNF' => 180000],
         'prixPoste' => ['MAD' => 69, 'FCFA' => 4000, 'EUR' => 6, 'CAD' => 9, 'USD' => 7, 'GNF' => 60000]],
     ['id' => 'quincaillerie', 'nom' => 'Quincaillerie', 'famille' => 'Commerces professionnels',

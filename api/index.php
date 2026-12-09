@@ -424,8 +424,8 @@ function routeInscription(): never
     if ($typePrecis || $paysPrecis) requete('UPDATE commerces SET type_precis = ?, pays_precis = ? WHERE id = ?', [$typePrecis, $paysPrecis, $idCommerce]);
     enregistrerSaisiesLibres($idCommerce, $type, $typePrecis, $pays, $paysPrecis, $ville);
     $ligneCommerce = requete('SELECT * FROM commerces WHERE id = ?', [$idCommerce])->fetch();
-    $restau = in_array($type, TYPES_RESTAURATION, true);
-    alerterEquipe('inscription', ($restau ? 'Nouveau restaurant : ' : 'Nouveau commerce : ') . $nom, "$type · $ville ($pays)",
+    $libelleType = in_array($type, TYPES_BARS, true) ? 'Nouveau bar : ' : ($type === 'cafe' ? 'Nouveau café : ' : (in_array($type, TYPES_RESTAURATION, true) ? 'Nouveau restaurant : ' : 'Nouveau commerce : '));
+    alerterEquipe('inscription', $libelleType . $nom, "$type · $ville ($pays)",
         'Kaislo — nouveau commerce : ' . $nom,
         "Un commerce vient de s'inscrire.\n\nCommerce : $nom (code $code)\nActivité : $type\nLieu : $quartier, $ville ($pays)\nGérant : $nomGerant ($telGerant)\nTéléphone du commerce : {$numCommerce['affichage']}\n"
             . ($commercial ? "Apporté par le commercial : {$commercial['code']}\n" : '') . ($parrainCommerce ? "Parrainé par le commerce : {$parrainCommerce['code']}\n" : '')

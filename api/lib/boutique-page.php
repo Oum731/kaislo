@@ -18,11 +18,11 @@
 const ARTICLES_DANS_LA_PAGE = 60;
 
 const NOMS_TYPES_BOUTIQUE = [
-    'restaurant' => 'Restaurant', 'maquis' => 'Maquis', 'bar' => 'Bar', 'boulangerie' => 'Boulangerie', 'epicerie' => 'Épicerie', 'grossiste' => 'Grossiste',
+    'restaurant' => 'Restaurant', 'cafe' => 'Café', 'maquis' => 'Maquis', 'bar' => 'Bar', 'boulangerie' => 'Boulangerie', 'epicerie' => 'Épicerie', 'grossiste' => 'Grossiste',
     'boutique' => 'Boutique', 'quincaillerie' => 'Quincaillerie', 'beaute' => 'Boutique beauté', 'telephonie' => 'Boutique de téléphonie', 'librairie' => 'Librairie', 'autre' => 'Commerce',
 ];
 const TYPES_SCHEMA_BOUTIQUE = [
-    'restaurant' => 'Restaurant', 'maquis' => 'Restaurant', 'bar' => 'BarOrPub', 'boulangerie' => 'Bakery', 'epicerie' => 'GroceryStore',
+    'restaurant' => 'Restaurant', 'cafe' => 'CafeOrCoffeeShop', 'maquis' => 'BarOrPub', 'bar' => 'BarOrPub', 'boulangerie' => 'Bakery', 'epicerie' => 'GroceryStore',
     'quincaillerie' => 'HardwareStore', 'telephonie' => 'ElectronicsStore', 'librairie' => 'BookStore',
 ];
 const DEVISES_ISO_BOUTIQUE = ['MAD' => 'MAD', 'DH' => 'MAD', 'EUR' => 'EUR', '€' => 'EUR', 'CAD' => 'CAD', 'USD' => 'USD', 'GNF' => 'GNF'];

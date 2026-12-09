@@ -9,11 +9,18 @@ require_once __DIR__ . '/saisie.php';
 define('LISTE_PAYS', json_decode((string) file_get_contents(__DIR__ . '/pays.json'), true) ?: []);
 define('PAYS', array_column(LISTE_PAYS, 'devise', 'id'));
 // Métiers proposés à l'inscription (les métiers réglementés comme la pharmacie ne sont plus proposés)
-const TYPES_COMMERCE_OFFERTS = ['restaurant', 'maquis', 'bar', 'boulangerie', 'epicerie', 'grossiste', 'boutique', 'quincaillerie', 'beaute', 'telephonie', 'librairie', 'autre'];
+const TYPES_COMMERCE_OFFERTS = ['restaurant', 'cafe', 'maquis', 'bar', 'boulangerie', 'epicerie', 'grossiste', 'boutique', 'quincaillerie', 'beaute', 'telephonie', 'librairie', 'autre'];
 // Tous les types connus (un ancien commerce « pharmacie » n’existe plus : il est traité comme « autre »)
-const TYPES_COMMERCE = ['restaurant', 'maquis', 'bar', 'boulangerie', 'epicerie', 'grossiste', 'boutique', 'quincaillerie', 'beaute', 'telephonie', 'librairie', 'autre'];
+const TYPES_COMMERCE = ['restaurant', 'cafe', 'maquis', 'bar', 'boulangerie', 'epicerie', 'grossiste', 'boutique', 'quincaillerie', 'beaute', 'telephonie', 'librairie', 'autre'];
 // Restauration et règles locales (champ « restauration » de pays.json) : '' | 'avis' | 'desactive'. Types à tables : restaurant, maquis, bar.
-const TYPES_RESTAURATION = ['restaurant', 'maquis', 'bar'];
+const TYPES_RESTAURATION = ['restaurant', 'cafe', 'maquis', 'bar'];
+// Bars et maquis : rayon à part, et types non proposés dans certains pays (champ « typesRefuses » de pays.json, ex. Maroc)
+const TYPES_BARS = ['maquis', 'bar'];
+function typeRefuse(string $pays, string $type): bool
+{
+    foreach (LISTE_PAYS as $p) if (($p['id'] ?? '') === $pays) return in_array($type, (array) ($p['typesRefuses'] ?? []), true);
+    return false;
+}
 function reglementRestauration(string $pays, string $type): string
 {
     if (!in_array($type, TYPES_RESTAURATION, true)) return '';
@@ -23,6 +30,7 @@ function reglementRestauration(string $pays, string $type): string
 // Refuse l'inscription d'un commerce à tables si le pays ne le permet pas, ou sans la confirmation demandée
 function controlerRestauration(string $pays, string $type, array $e): ?string
 {
+    if (typeRefuse($pays, $type)) throw new ErreurApi('Ce type de commerce n’est pas proposé dans ce pays');
     $regle = reglementRestauration($pays, $type);
     if ($regle === 'desactive') throw new ErreurApi('Les restaurants, cafés et bars ne sont pas encore proposés dans ce pays');
     if ($regle === 'avis' && ($e['avisRestauration'] ?? false) !== true) {
