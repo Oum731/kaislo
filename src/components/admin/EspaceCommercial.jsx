@@ -20,6 +20,7 @@ import { Icone, ChampTelephone, ChampVille, ChampMotDePasse } from '@/components
 import { erreurMotDePasse } from '@/lib/mot-de-passe';
 import { BonusHebdo, CarteClient, CarteContrat, totalDevises, deviseDe, vide } from './Commerciaux';
 import BulleChat from '@/components/BulleChat';
+import { EnTeteEspace, NavEspace } from '@/components/site/BarreEspace';
 import { memoriserEspace, oublierEspace, enregistrerServiceWorker, ADRESSE_SITE, voirLeSite } from '@/lib/espace';
 
 const CLE = 'kaislo-jeton-commercial';
@@ -197,17 +198,14 @@ function Tableau({ infos, sortir, actualiser }) {
   const abonnes = clients.filter((x) => x.statut === 'actif').length;
 
   return (
-    <div className="site" style={{ minHeight: '100dvh', background: 'var(--fond)' }}>
-      <header className="barre-haut" style={{ padding: '14px 16px', background: 'var(--surface)', borderBottom: '1px solid var(--bordure)', flexWrap: 'wrap', gap: 10 }}>
-        <div className="titres" style={{ minWidth: 0, flex: '1 1 160px' }}><p className="sur-titre">Commercial Kaislo</p><h1>{c.nom}</h1></div>
-        <div className="ligne">
-          <a className="btn secondaire petit" href={ADRESSE_SITE} onClick={voirLeSite}><Icone nom="lienExterne" taille="sm" /> Voir le site</a>
-          <button className="btn secondaire petit" onClick={actualiser}>Actualiser</button>
-          <button className="btn fantome petit" onClick={sortir}><Icone nom="sortie" taille="sm" /> Sortir</button>
-        </div>
-      </header>
+    <div className="site espace-page" style={{ minHeight: '100dvh', background: 'var(--fond)' }}>
+      <EnTeteEspace role="Commercial Kaislo" nom={c.nom} actions={[
+        { libelle: 'Voir le site', icone: 'lienExterne', href: ADRESSE_SITE, surLien: voirLeSite },
+        { libelle: 'Actualiser', icone: 'horloge', surClic: actualiser },
+        { libelle: 'Sortir', icone: 'sortie', surClic: sortir },
+      ]} />
       <div className="contenu" style={{ maxWidth: 960, margin: '0 auto', paddingTop: 16 }}>
-        <div className="carte pile">
+        <div className="carte pile" id="code">
           <p className="petit muet">Votre code parrain</p>
           <p style={{ fontSize: 30, fontWeight: 800, letterSpacing: 2 }}>{c.code}</p>
           <p className="tres-petit muet">Le commerçant le saisit à la création de son compte, ou s’inscrit directement avec votre lien :</p>
@@ -224,7 +222,7 @@ function Tableau({ infos, sortir, actualiser }) {
           const v = (t) => totalDevises(t, dv);
           for (const t of [c.totaux.a_payer, c.totaux.attente]) for (const [dev, m] of Object.entries(t || {})) dus[dev] = (dus[dev] || 0) + m;
           return (
-            <div className="carte pile" style={{ marginTop: 14 }}>
+            <div className="carte pile" style={{ marginTop: 14 }} id="gains">
               <div className="ligne espace" style={{ flexWrap: 'wrap', gap: 8 }}>
                 <h3>Kaislo vous doit</h3>
                 <b className="vert-texte" style={{ fontSize: '1.3rem' }}>{totalDevises(dus, dv)}</b>
@@ -247,13 +245,13 @@ function Tableau({ infos, sortir, actualiser }) {
         </div>
 
         <div className="grille-ecran deux" style={{ marginTop: 14 }}>
-          <div className="pile">
+          <div className="pile" id="clients">
             <h3>Vos clients</h3>
             {clients.map((cl) => <CarteClient key={cl.id} cl={cl} />)}
             {!clients.length && <p className="astuce">Pas encore de client. Partagez votre lien : chaque commerce inscrit avec votre code apparaît ici.</p>}
           </div>
           <div className="pile">
-            <div className="carte pile">
+            <div className="carte pile" id="regles">
               <h3>Comment vous êtes payé</h3>
               <p className="petit">Vous touchez <b>{c.taux} %</b> de tout ce que paie chaque client pendant ses <b>{programme.dureeMois} premiers mois</b> (formule et postes supplémentaires compris).</p>
               <p className="petit">Au <b>{programme.moisValidation}e mois payé</b>, si le client a enregistré des ventes chaque semaine, vous recevez d’un coup les commissions des mois 1 à {programme.moisValidation}. Ensuite, chaque mois jusqu’au {programme.dureeMois}e.</p>
@@ -283,6 +281,7 @@ function Tableau({ infos, sortir, actualiser }) {
           </div>
         </div>
       </div>
+      <NavEspace liens={[['code', 'Code', 'utilisateur'], ['gains', 'Gains', 'billet'], ['clients', 'Clients', 'carnet'], ['regles', 'Règles', 'bouclier']]} />
     </div>
   );
 }

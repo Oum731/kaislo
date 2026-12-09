@@ -4,6 +4,7 @@
 // On y voit : disponible / indisponible, les courses proposées autour de soi (prix, commission de Kaislo), la course en cours, ses gains.
 // La position (si le livreur l'autorise) ne sert qu'à lui proposer des courses proches ; elle est effacée dès qu'il se met indisponible.
 // ------------------------------------------------------------
+import { EnTeteEspace, NavEspace } from './BarreEspace';
 import { useCallback, useEffect, useState } from 'react';
 import { appelApi } from '@/lib/api';
 import { formatPrix } from '@/lib/utils/format';
@@ -59,14 +60,15 @@ export default function EspaceLivreur() {
 
   const g = d.gains;
   return (
-    <div className="vitrine">
-      <div className="vitrine-centre" style={{ textAlign: 'start', justifyItems: 'stretch' }}>
-        <h1>{tr('Bonjour {0}', [d.livreur.nom])}</h1>
-        <div className="carte pile">
+    <div className="vitrine espace-page" style={{ alignContent: 'start' }}>
+      <EnTeteEspace role={tr('Espace livreur')} nom={d.livreur.nom} />
+      <div className="vitrine-centre" style={{ textAlign: 'start', justifyItems: 'stretch', paddingTop: 16 }}>
+        <div className="carte pile" id="dispo">
           <b>{d.livreur.disponible ? tr('Vous êtes disponible') : tr('Vous êtes indisponible')}</b>
           <p className="petit muet">{d.livreur.disponible ? tr('Les courses proches de vous s’affichent ici. Votre position n’est utilisée que pour cela.') : tr('Passez disponible pour recevoir des courses.')}</p>
           <button className={d.livreur.disponible ? 'btn secondaire grand' : 'btn grand'} disabled={occupe} onClick={() => changerEtat(!d.livreur.disponible)}>{d.livreur.disponible ? tr('Me mettre indisponible') : tr('Me mettre disponible')}</button>
         </div>
+        <div id="courses" style={{ minHeight: 1 }} />
         {d.courseEnCours && (
           <div className="carte pile">
             <b>{tr('Course en cours : n° {0}', [d.courseEnCours.numero])}</b>
@@ -87,7 +89,7 @@ export default function EspaceLivreur() {
             ))}
           </>
         )}
-        <div className="carte pile">
+        <div className="carte pile" id="gains">
           <b>{tr('Mes gains')}</b>
           <p className="petit">{tr('{0} course(s) livrée(s)', [g.courses])} · {tr('prix des courses : {0}', [formatPrix(g.brut, g.devise || 'MAD')])}</p>
           <p className="petit">{tr('Votre part : {0}', [formatPrix(g.net, g.devise || 'MAD')])}</p>
@@ -96,6 +98,7 @@ export default function EspaceLivreur() {
         </div>
         {erreur && <p className="alerte">{texteErreur}</p>}
       </div>
+      <NavEspace liens={[['dispo', tr('Disponibilité'), 'pin'], ['courses', tr('Courses'), 'cuisine'], ['gains', tr('Gains'), 'billet']]} />
     </div>
   );
 }

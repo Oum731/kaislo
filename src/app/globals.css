@@ -42,7 +42,7 @@
   --texte: var(--font-texte), 'DM Sans', system-ui, sans-serif;
   --titre: var(--texte);
   --marque: var(--font-titre), 'Bricolage Grotesque', var(--texte);
-  --nav-h: 64px;
+  --nav-h: 82px; /* barre du bas flottante : hauteur + marges */
   --bas-securise: env(safe-area-inset-bottom, 0px);
 }
 
@@ -241,24 +241,30 @@ button.liste-item:hover, .liste-item.cliquable:hover { background: var(--surface
 .barre-haut .sur-titre { font-size: 12.5px; color: var(--encre-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .barre-haut h1 { font-size: 22px; }
 
-/* Menu : en bas sur téléphone */
+/* Menu : en bas sur téléphone, pilule flottante verte comme une application native (même style que la barre du client) */
 .menu {
-  position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+  position: fixed; bottom: calc(10px + var(--bas-securise)); left: 12px; right: 12px; z-index: 30;
+  max-width: 560px; margin: 0 auto;
   display: flex;
-  background: var(--surface);
-  border-top: 1px solid var(--bordure);
-  padding: 4px 4px calc(4px + var(--bas-securise));
+  background: var(--vert-fonce);
+  border-radius: 28px;
+  box-shadow: 0 10px 30px rgba(4, 67, 26, 0.38), 0 2px 6px rgba(0, 0, 0, 0.18);
+  padding: 6px;
 }
 .menu .menu-marque, .menu .menu-pied { display: none; }
-.menu .menu-liens { display: flex; flex: 1; }
+.menu .menu-liens { display: flex; flex: 1; gap: 2px; min-width: 0; }
 .menu-lien {
-  flex: 1; height: 56px; min-width: 0;
+  flex: 1; height: 54px; min-width: 0; border-radius: 22px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  font-size: 11px; font-weight: 500; color: var(--encre-3); position: relative;
+  font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.7); position: relative;
+  transition: background 0.18s, color 0.18s, transform 0.12s;
 }
-.menu-lien.actif { color: var(--vert); font-weight: 600; }
+.menu-lien:active { transform: scale(0.94); }
+.menu-lien .ic { width: 22px; height: 22px; transition: transform 0.18s; }
+.menu-lien.actif { color: #c8f06a; font-weight: 700; background: rgba(255, 255, 255, 0.12); }
+.menu-lien.actif .ic { transform: translateY(-1px) scale(1.08); }
 .menu-lien .pastille-nb {
-  position: absolute; top: 5px; left: calc(50% + 6px);
+  position: absolute; top: 4px; left: calc(50% + 6px);
   min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px;
   background: var(--safran); color: var(--encre); font-size: 10.5px; font-weight: 700; display: grid; place-items: center;
 }
@@ -266,26 +272,61 @@ button.liste-item:hover, .liste-item.cliquable:hover { background: var(--surface
 /* Menu admin sur téléphone : le bouton « Plus » ouvre les autres écrans au-dessus de la barre */
 .menu-plus-voile { position: fixed; inset: 0; z-index: 29; background: rgba(20, 33, 28, 0.35); }
 .menu-plus {
-  position: fixed; left: 10px; right: 10px; bottom: calc(64px + var(--bas-securise)); z-index: 31;
-  background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: 0 8px 28px rgba(20, 33, 28, 0.22);
-  padding: 6px; display: grid; gap: 2px;
+  position: fixed; left: 12px; right: 12px; bottom: calc(86px + var(--bas-securise)); z-index: 31; max-width: 560px; margin: 0 auto;
+  background: var(--surface); border: 1px solid var(--bordure); border-radius: 24px; box-shadow: 0 14px 40px rgba(20, 33, 28, 0.28);
+  padding: 10px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; animation: monte-plus 0.2s cubic-bezier(0.2, 0.9, 0.3, 1);
   /* Beaucoup de liens : le menu défile au lieu de dépasser de l'écran (la liste ne bouge plus sinon) */
-  max-height: calc(100dvh - 64px - var(--bas-securise) - 24px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  max-height: calc(100dvh - 86px - var(--bas-securise) - 24px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
 }
-.menu-plus-lien { flex-shrink: 0; display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 14px; border-radius: var(--rayon-petit); font-size: 15px; font-weight: 500; color: var(--encre); text-align: left; }
-.menu-plus-lien.actif { color: var(--vert); font-weight: 600; background: var(--fond-doux, rgba(0, 0, 0, 0.04)); }
+.menu-plus-lien { position: relative; flex-shrink: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; min-height: 96px; padding: 10px 4px; border-radius: 18px; font-size: 12.5px; line-height: 1.2; font-weight: 600; color: var(--encre); text-align: center; text-decoration: none; background: var(--surface); border: 1px solid var(--bordure); }
+.menu-plus-lien .badge { position: absolute; top: 6px; right: 6px; margin: 0 !important; }
+.menu-plus-lien .ic { width: 44px; height: 44px; padding: 10px; border-radius: 14px; background: var(--vert-clair); color: var(--vert); flex: none; box-sizing: border-box; }
+.menu-plus-lien:active { background: var(--fond-doux, rgba(0, 0, 0, 0.05)); }
+.menu-plus-lien.actif .ic { background: var(--vert); color: #fff; }
+.menu-plus-lien.actif { color: var(--vert); border-color: var(--vert); }
+
+/* Espaces à une page (commercial, livreur) : bandeau d'en-tête et barre flottante (src/components/site/BarreEspace.jsx) */
+.entete-espace { background: linear-gradient(160deg, var(--vert-fonce) 0%, #0b6b2c 100%); color: #fff; padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 18px; border-radius: 0 0 28px 28px; box-shadow: 0 8px 24px rgba(4, 67, 26, 0.25); }
+.entete-espace-ligne { display: flex; align-items: center; gap: 12px; max-width: 960px; margin: 0 auto; }
+.entete-espace-marque { width: 40px; height: 40px; flex: none; display: grid; place-items: center; }
+.entete-espace-marque .logo-marque { width: 40px; height: 40px; }
+.entete-espace-titres { flex: 1; min-width: 0; display: grid; }
+.entete-espace-titres span { font-size: 12.5px; color: rgba(255, 255, 255, 0.72); font-weight: 500; }
+.entete-espace-titres h1 { margin: 0; font-size: 21px; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entete-espace-avatar { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: #c8f06a; color: #0b3d19; font-weight: 800; font-size: 15px; flex: none; }
+.entete-espace-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px auto 0; max-width: 960px; }
+.entete-espace-bouton { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.1); color: #fff; font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer; }
+.entete-espace-bouton:active { background: rgba(255, 255, 255, 0.22); }
+.nav-espace { position: fixed; bottom: calc(10px + var(--bas-securise)); left: 12px; right: 12px; z-index: 30; max-width: 520px; margin: 0 auto; display: flex; gap: 2px; background: var(--vert-fonce); border-radius: 28px; box-shadow: 0 10px 30px rgba(4, 67, 26, 0.38), 0 2px 6px rgba(0, 0, 0, 0.18); padding: 6px; }
+.nav-espace .menu-lien { flex: 1; }
+body:has(.nav-espace) .chat-bouton { bottom: calc(var(--nav-h) + var(--bas-securise) + 6px); }
+body:has(.nav-espace) .chat-panneau { bottom: calc(var(--nav-h) + var(--bas-securise) + 66px); }
+.espace-page { padding-bottom: calc(var(--nav-h) + var(--bas-securise) + 24px); }
+.espace-page [id] { scroll-margin-top: 12px; }
+/* Menu « Plus » de l'application : grandes tuiles à icône (comme un écran d'accueil de téléphone) */
+.tuiles-menu { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding-bottom: 6px; }
+.tuile-menu { display: grid; justify-items: center; align-content: center; gap: 8px; min-height: 104px; padding: 12px 6px; border-radius: 20px; background: var(--surface); border: 1px solid var(--bordure); font: inherit; color: var(--encre); text-align: center; cursor: pointer; transition: transform 0.12s, background 0.15s; }
+.tuile-menu:active { transform: scale(0.95); background: var(--vert-clair); }
+.tuile-menu b { font-size: 13px; font-weight: 600; line-height: 1.2; }
+.tuile-menu-icone { position: relative; width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; background: var(--vert-clair); color: var(--vert); }
+.tuile-menu-icone .ic { width: 24px; height: 24px; }
+.tuile-menu.actif { border-color: var(--vert); }
+.tuile-menu.actif .tuile-menu-icone { background: var(--vert); color: #fff; }
+.tuile-menu-pastille { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--safran); color: var(--encre); font-style: normal; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+@keyframes monte-plus { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 
 /* Tablette : menu compact à gauche */
 @media (min-width: 768px) {
   .coque { display: grid; grid-template-columns: 84px 1fr; }
   .menu {
-    position: sticky; top: 0; bottom: auto; height: 100dvh;
+    position: sticky; top: 0; bottom: auto; left: auto; right: auto; max-width: none; margin: 0; border-radius: 0; box-shadow: none; height: 100dvh;
     flex-direction: column; border-top: 0; border-right: 1px solid #0c1612;
     background: var(--encre); padding: 16px 8px;
   }
   .menu .menu-marque { display: grid; place-items: center; margin-bottom: 20px; }
   .menu .menu-liens { flex-direction: column; gap: 2px; flex: 1; }
-  .menu-lien { flex: none; height: 58px; border-radius: var(--rayon-petit); color: rgba(246, 245, 241, 0.62); }
+  .menu-lien { flex: none; height: 58px; border-radius: var(--rayon-petit); color: rgba(246, 245, 241, 0.62); font-weight: 500; }
+  .menu-lien.actif .ic { transform: none; }
   .menu-lien:hover { color: var(--creme); background: rgba(255, 255, 255, 0.04); }
   .menu-lien.actif { color: var(--blanc); background: rgba(255, 255, 255, 0.09); }
   .menu .menu-pied { display: flex; flex-direction: column; align-items: center; gap: 10px; }
