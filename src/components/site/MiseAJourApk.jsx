@@ -1,9 +1,10 @@
 'use client';
 // ------------------------------------------------------------
-// MISE À JOUR OBLIGATOIRE DE L'APPLICATION ANDROID : le site (kaislo.com/app/) se met à jour tout seul, mais la coque native (notifications,
-// Bluetooth…) ne change qu'en installant la nouvelle APK. À l'ouverture et à chaque retour dans l'application, on compare la version installée
-// à la dernière APK publiée (GET /api/android) : si elle est plus ancienne, un écran bloquant propose de l'installer. Si la vérification
-// échoue (pas de réseau, GitHub injoignable), on ne bloque jamais. Ne fait rien dans un navigateur.
+// MISE À JOUR DE L'APPLICATION ANDROID : le site (kaislo.com/app/) se met à jour tout seul, à chaque ouverture, sans rien télécharger.
+// Seule la coque native (notifications, Bluetooth, position…) demande d'installer une APK ; Android impose alors le téléchargement et
+// l'avertissement d'installation, ce qu'on évite autant que possible : l'écran bloquant n'apparaît QUE si la version installée est plus
+// ancienne que la version minimale exigée par le serveur (GET /api/android → minimum), c'est-à-dire quand le code natif a vraiment changé.
+// Si la vérification échoue (pas de réseau, GitHub injoignable), on ne bloque jamais. Ne fait rien dans un navigateur.
 // ------------------------------------------------------------
 import { useEffect, useState } from 'react';
 import { appelApi } from '@/lib/api';
@@ -32,7 +33,8 @@ export default function MiseAJourApk() {
         const info = await App.getInfo();
         const r = await appelApi('GET', '/android');
         if (annule || !r?.disponible || !r.url || !info?.version) return;
-        setMaj(comparerVersions(info.version, r.version) < 0 ? { installee: info.version, derniere: r.version, url: r.url } : null);
+        // Seulement sous la version minimale (code natif changé) ; sans « minimum » (ancien serveur), on ne force rien
+        setMaj(r.minimum && comparerVersions(info.version, r.minimum) < 0 ? { installee: info.version, derniere: r.version, url: r.url } : null);
       } catch { /* hors ligne ou GitHub injoignable : on ne bloque jamais */ }
     };
     verifier();

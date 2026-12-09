@@ -16,6 +16,16 @@ export function messageParrainage(p) {
   return tr('Bonjour ! Je gère mon commerce avec Kaislo (caisse, stock, reçus WhatsApp) et ça m’aide beaucoup. Essayez-le gratuitement pendant {0} jours avec mon code {1} : {2}', [30 + p.joursFilleul, p.code, p.lien]);
 }
 
+/** Messages de parrainage prêts à envoyer selon la personne à qui on écrit : [clé, titre, texte]. */
+export function messagesParrainage(p) {
+  const duree = 30 + p.joursFilleul;
+  return [
+    ['collegue', tr('À un confrère commerçant'), messageParrainage(p)],
+    ['resto', tr('À un restaurateur'), tr('Salut ! Mon restaurant prend maintenant les commandes par un lien et un QR avec Kaislo (caisse, stock, livraison). Tu peux l’essayer gratuitement {0} jours avec mon code {1} : {2}', [duree, p.code, p.lien])],
+    ['court', tr('Message court'), tr('Essaie Kaislo gratuitement {0} jours avec mon code {1} : {2}', [duree, p.code, p.lien])],
+  ];
+}
+
 export function FeuilleParrainage() {
   const s = useKaislo();
   const demo = s.estDemoActuel();
@@ -54,6 +64,16 @@ export function FeuilleParrainage() {
               <p>{tr('2. Il s’inscrit avec votre code : il a {0} jours d’essai gratuit en plus ({1} au total).', [p.joursFilleul, 30 + p.joursFilleul])}</p>
               <p>{tr('3. Quand il fait son premier paiement, vous gagnez {0} jours offerts : ils comptent dans votre mois, vous ne payez que les jours restants.', [p.joursParrain])}</p>
               <p className="tres-petit muet">{tr('Le commerce doit appartenir à une autre personne que vous. Maximum {0} récompenses par commerce.', [p.maximum])}</p>
+            </div>
+            <div className="carte pile">
+              <b>{tr('Messages prêts')}</b>
+              {messagesParrainage(p).map(([cle, titre, texte]) => (
+                <div key={cle} className="pile" style={{ gap: 6 }}>
+                  <span className="petit"><b>{titre}</b></span>
+                  <p className="tres-petit muet" style={{ margin: 0 }}>{texte}</p>
+                  <a className="btn petit" href={'https://wa.me/?text=' + encodeURIComponent(texte)} target="_blank" rel="noreferrer"><Icone nom="whatsapp" /> {tr('Envoyer sur WhatsApp')}</a>
+                </div>
+              ))}
             </div>
             <div className="carte pile">
               <div className="ligne espace"><b>{tr('Vos filleuls')}</b><span className="badge">{tr('{0} jours gagnés', [p.joursGagnes])}</span></div>

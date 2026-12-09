@@ -4,6 +4,7 @@ import { SITE_URL } from '@/config';
 import { PAGES_LEGALES } from '@/components/site/Site';
 import { ACTIVITES } from '@/components/site/activites';
 import { PAYS_SEO, lienPays } from '@/lib/pays-seo';
+import { VILLES_SEO, lienVille } from '@/lib/villes-seo';
 import { PAGES, PAGES_AR } from '@/lib/site-routes';
 import { GUIDES } from '@/lib/guides';
 import { dateDerniereModification } from '@/lib/date-publication';
@@ -14,7 +15,7 @@ export default function sitemap() {
   const pages = [
     '/', '/gestion-restaurant/', '/gestion-epicerie/', '/gestion-stock/',
     ...Object.values(ACTIVITES()).map((a) => a.lien),
-    '/a-propos/', '/contact/', '/vendeurs/', '/livreurs/', '/tarifs/', '/tutoriels/', '/guides/', ...GUIDES.map((g) => `/guides/${g.fr.slug}/`), ...PAYS_SEO.map(lienPays), '/devenir-commercial/',
+    '/a-propos/', '/contact/', '/vendeurs/', '/livreurs/', '/tarifs/', '/tutoriels/', '/guides/', ...GUIDES.map((g) => `/guides/${g.fr.slug}/`), ...PAYS_SEO.map(lienPays), ...VILLES_SEO.map(lienVille), '/devenir-commercial/',
     ...PAGES_LEGALES().map(([lien]) => lien),
   ];
   // Pages avec version anglaise : chacune indique son équivalent (hreflang) pour Google

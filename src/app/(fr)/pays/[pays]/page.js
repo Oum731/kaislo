@@ -12,6 +12,7 @@ import { FORMULES } from '@/lib/donnees/tarifs';
 import { formatPrix } from '@/lib/utils/format';
 import { metaPage, JsonLd, filAriane } from '@/lib/seo';
 import { GUIDES, adresseGuide } from '@/lib/guides';
+import { VILLES_SEO, lienVille } from '@/lib/villes-seo';
 
 export const dynamicParams = false;
 export const generateStaticParams = () => PAYS_SEO.map((p) => ({ pays: p.slug }));
@@ -111,6 +112,7 @@ export default async function PagePays({ params }) {
             <ul className="guide-liens">
               {['pays-', 'caisse-'].map((pre) => GUIDES.find((g) => g.cle === pre + seo.id.toLowerCase())).map((g) => <li key={g.cle}><Link href={adresseGuide(g, 'fr')}>{g.fr.titre}</Link></li>)}
               {local && GUIDES.filter((g) => g.groupe === 'belgique').map((g) => <li key={g.cle}><Link href={adresseGuide(g, 'fr')}>{g.fr.titre}</Link></li>)}
+              {VILLES_SEO.filter((v) => v.pays === seo.id).map((v) => <li key={v.slug}><Link href={lienVille(v)}>Logiciel de caisse {v.prep} {v.nom}</Link></li>)}
               <li><Link href="/logiciel-de-caisse/">Logiciel de caisse : toutes les fonctions</Link></li>
             </ul>
           </div>

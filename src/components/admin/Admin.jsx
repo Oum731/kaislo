@@ -190,7 +190,7 @@ function TableauAdmin({ admin, jeton, surDeconnexion }) {
   useEffect(() => { recharger(); const m = setInterval(recharger, 60000); return () => clearInterval(m); }, [recharger]);
 
   const estAdmin = admin.role === 'admin';
-  const liens = [['tableau', 'Accueil', 'accueil'], ['commerces', 'Commerces', 'produits'], ['messages', 'Messages', 'whatsapp', nonLus || null], ['paiements', 'Paiements', 'ventes', paiementsAttente || null], ['avis', 'Avis', 'etoile', avisAttente || null], ['avis-kaislo', 'Avis Kaislo', 'etoile'], ['retours', 'Retours', 'whatsapp'], ['livreurs', 'Livreurs', 'clients'], ['commissions', 'Commissions', 'ventes'], ['utilisateurs', 'Utilisateurs', 'clients'], ['roles', 'Rôles', 'clients'], ['tarif-livraison', 'Livraison', 'cible'], ['catalogue', 'Catalogue', 'produits'],
+  const liens = [['tableau', 'Accueil', 'accueil'], ['commerces', 'Commerces', 'produits'], ['messages', 'Messages', 'whatsapp', nonLus || null], ['paiements', 'Paiements', 'ventes', paiementsAttente || null], ['avis', 'Avis', 'etoile', avisAttente || null], ['avis-kaislo', 'Avis Kaislo', 'etoile'], ['marketing', 'Marketing', 'cible'], ['retours', 'Retours', 'whatsapp'], ['livreurs', 'Livreurs', 'clients'], ['commissions', 'Commissions', 'ventes'], ['utilisateurs', 'Utilisateurs', 'clients'], ['roles', 'Rôles', 'clients'], ['tarif-livraison', 'Livraison', 'cible'], ['catalogue', 'Catalogue', 'produits'],
     ...(estAdmin ? [['commerciaux', 'Commerciaux', 'hausse', commerciauxAttente || null], ['tarifs', 'Tarifs', 'remise'], ['equipe', 'Équipe', 'clients']] : [])];
   const fiche = donnees?.commerces.find((c) => c.id === ouvert);
   useRetourTelephone(!!fiche, () => setOuvert(null), annoncer);
@@ -245,6 +245,7 @@ function TableauAdmin({ admin, jeton, surDeconnexion }) {
             {ecran === 'commissions' && <VueCommissions ctx={ctx} />}
             {ecran === 'catalogue' && <VueCatalogue ctx={ctx} />}
             {ecran === 'avis-kaislo' && <VueAvisKaislo ctx={ctx} />}
+            {ecran === 'marketing' && <VueMarketing ctx={ctx} />}
             {ecran === 'utilisateurs' && <VueUtilisateurs ctx={ctx} />}
             {ecran === 'roles' && <VueDemandesRole ctx={ctx} />}
             {ecran === 'tarif-livraison' && <VueTarifsLivraison ctx={ctx} />}
@@ -763,6 +764,49 @@ function VueTarifsLivraison({ ctx }) {
 // L'équipe le contacte (WhatsApp avec le bon lien) pour qu'il complète son profil selon son rôle, puis marque la demande « traitée ».
 const LIEN_ROLE = { vendeur: 'https://kaislo.com/app/?inscription=1', livreur: 'https://kaislo.com/livreurs/', commercial: 'https://kaislo.com/commercial/' };
 const NOM_ROLE = { vendeur: 'Vendeur', livreur: 'Livreur', commercial: 'Commercial' };
+// Tableau de bord marketing : où Kaislo s'installe (commerces et restaurants actifs par ville), commandes, conversion des essais
+function VueMarketing({ ctx }) {
+  const [d, setD] = useState(null);
+  const [pays, setPays] = useState('');
+  useEffect(() => { setD(null); ctx.api('GET', '/admin/marketing' + (pays ? '?pays=' + pays : '')).then(setD).catch(() => setD({ villes: [], total: {} })); }, [ctx, pays]);
+  const t = d?.total || {};
+  const pct = (v) => (v == null ? '—' : v + ' %');
+  return (
+    <>
+      <EnTeteAdmin surTitre="Où en est Kaislo ?" titre="Marketing" />
+      <div className="contenu pile" style={{ maxWidth: 900 }}>
+        <div className="ligne" style={{ gap: 8, flexWrap: 'wrap' }}>
+          {[['', 'Tous les pays'], ['MA', 'Maroc'], ['CI', 'Côte d’Ivoire'], ['SN', 'Sénégal']].map(([c, n]) => (
+            <button key={c} type="button" className={'btn petit' + (pays === c ? '' : ' secondaire')} onClick={() => setPays(c)}>{n}</button>
+          ))}
+        </div>
+        {!d ? <p className="muet petit">Chargement…</p> : (
+          <>
+            <div className="ad-kpis">
+              <div className="ad-kpi"><span className="ad-kpi-t">Commerces actifs</span><b>{t.actifs ?? 0}</b><span className="ad-kpi-s">{t.commerces ?? 0} inscrits · {t.inscrits7j ?? 0} cette semaine</span></div>
+              <div className="ad-kpi"><span className="ad-kpi-t">Restaurants actifs</span><b>{t.restaurantsActifs ?? 0}</b><span className="ad-kpi-s">objectif : 30 à 50 dans une ville</span></div>
+              <div className="ad-kpi"><span className="ad-kpi-t">Commandes (30 jours)</span><b>{t.commandes30j ?? 0}</b><span className="ad-kpi-s">{t.commandesLivrees30j ?? 0} livrées</span></div>
+              <div className="ad-kpi"><span className="ad-kpi-t">Conversion des essais</span><b>{pct(t.conversion)}</b><span className="ad-kpi-s">{t.payes ?? 0} payés · {t.essaisEnCours ?? 0} essais en cours · {t.essaisTermines ?? 0} terminés sans paiement</span></div>
+            </div>
+            <div className="liste">
+              {(d.villes || []).map((v) => (
+                <div key={v.pays + v.ville} className="liste-item">
+                  <span className="texte-commerce">
+                    <b className="bloc-texte">{v.ville} · {v.pays || '?'}</b>
+                    <span className="tres-petit muet bloc-texte">{v.actifs} actifs sur {v.commerces} · {v.restaurantsActifs} restaurants/maquis · {v.boutiquesEnLigne} boutiques en ligne · {v.commandes30j} commandes (30 j) · essais : {v.payes} payés, {v.essaisEnCours} en cours, {v.essaisTermines} terminés · conversion {pct(v.conversion)}</span>
+                  </span>
+                </div>
+              ))}
+              {!(d.villes || []).length && <p className="muet petit" style={{ padding: 16 }}>Aucun commerce pour le moment.</p>}
+            </div>
+            <p className="tres-petit muet">« Actif » = en essai ou abonné. Conversion = commerces payés ÷ (payés + essais terminés sans paiement) ; elle apparaît quand un premier essai se termine.</p>
+          </>
+        )}
+      </div>
+    </>
+  );
+}
+
 // Notes que les utilisateurs donnent à Kaislo et à ses services (application, commandes, livraison, aide)
 function VueAvisKaislo({ ctx }) {
   const [d, setD] = useState(null);

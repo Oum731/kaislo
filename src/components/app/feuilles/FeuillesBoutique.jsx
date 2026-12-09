@@ -15,6 +15,7 @@ import { tr } from '@/lib/i18n';
 import { TYPES_RESTAURATION } from '@/lib/donnees/restauration';
 import { preparerVideo } from '@/lib/stories';
 import { NoterKaislo } from '@/components/AvisKaislo';
+import { QrAfficheBoutique } from '../QrAfficheBoutique';
 import { formatDate, formatHeure, formatPrix } from '@/lib/utils/format';
 import { lienWhatsApp } from '@/lib/donnees/whatsapp';
 import { Etapes, actionSuivante, PreveniClient } from '../EtapesCommande';
@@ -217,7 +218,7 @@ export function FeuilleBoutique() {
     } catch (e) { setErreur(messageErreur(e)); }
     setOccupe(false);
   };
-  const lienDirect = b.slug ? 'https://kaislo.com/?b=' + b.slug : '';
+  const lienDirect = b?.slug ? 'https://kaislo.com/?b=' + b.slug : '';
   const copierDirect = async () => {
     try { await navigator.clipboard.writeText(lienDirect); setMessage(tr('Lien direct copié.')); } catch { setErreur(tr('Copie impossible : utilisez le bouton WhatsApp.')); }
   };
@@ -317,6 +318,7 @@ export function FeuilleBoutique() {
                 </div>
               </div>
             )}
+            {b.actif && lienDirect && <QrAfficheBoutique nom={s.d.commerce.nom} lien={lienDirect} />}
             <p className="petit">{tr('{0} article(s) publié(s) en ligne. Pour en publier d’autres : ouvrez la fiche de l’article et cochez « Vendre en ligne ».', [b.articlesPublies])}</p>
             {messageAnnuaire(b) && <p className={messageAnnuaire(b).ok ? 'info-verte petit' : 'alerte petit'}>{messageAnnuaire(b).texte}</p>}
             {aPublier > 0 && <button type="button" className="btn secondaire bloc" disabled={occupe} onClick={publierTout}>{tr('Publier mes {0} article(s) en ligne', [aPublier])}</button>}
