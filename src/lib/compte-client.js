@@ -91,6 +91,20 @@ export async function basculerFavori(slug) {
   return enregistrerProfil({ favoris: actuel.includes(slug) ? actuel.filter((s) => s !== slug) : [...actuel, slug] });
 }
 
+// ---------- Produits favoris : indépendants des boutiques favorites ----------
+const memeProduit = (p, slug, produitId) => p.slug === slug && p.produitId === produitId;
+
+export const estProduitFavori = (compte, slug, produitId) => !!produitId && !!compte?.client?.favorisProduits?.some((p) => memeProduit(p, slug, produitId));
+
+/** Ajoute ou retire UN produit des favoris du compte connecté, sans toucher à la boutique ni aux autres produits. */
+export async function basculerFavoriProduit({ slug, produitId, nom, boutique }) {
+  const actuel = lireCompte()?.client?.favorisProduits || [];
+  const liste = actuel.some((p) => memeProduit(p, slug, produitId))
+    ? actuel.filter((p) => !memeProduit(p, slug, produitId))
+    : [...actuel, { slug, produitId, nom, boutique }];
+  return enregistrerProfil({ favorisProduits: liste });
+}
+
 /** Garde une adresse de livraison dans le compte si elle n'y est pas déjà. */
 export async function memoriserAdresse(adresse) {
   const c = lireCompte()?.client;

@@ -11,7 +11,7 @@ import ChatBoutique from '@/components/site/ChatBoutique';
 import { ChampTelephone, ChampMotDePasse, ZoneMessage, Icone } from '@/components/ui';
 import { erreurMotDePasse } from '@/lib/mot-de-passe';
 import { NoteMoyenne } from '@/components/site/NoteMoyenne';
-import { useCompteClient, basculerFavori, memoriserAdresse, ouvrirCompte, lireCompte, rattacherCommandes, demanderVerification } from '@/lib/compte-client';
+import { useCompteClient, basculerFavori, basculerFavoriProduit, estProduitFavori, memoriserAdresse, ouvrirCompte, lireCompte, rattacherCommandes, demanderVerification } from '@/lib/compte-client';
 import { ChampCodeWhatsApp, OubliCode } from '@/components/site/VerificationNumero';
 import { livraisonActive } from '@/lib/livraison';
 import { tr } from '@/lib/i18n';
@@ -324,7 +324,7 @@ export default function Boutique({ slugFixe = '', origine = 'accueil', panierOuv
               <h1>{boutique.nom}</h1>
               <p className="muet">{[boutique.quartier, boutique.ville].filter(Boolean).join(', ')}</p>
               {boutique.note && <NoteMoyenne note={boutique.note} />}
-              {compte && l1 && slug && <button type="button" className="lien petit" aria-pressed={compte.client.favoris.includes(slug)} onClick={() => basculerFavori(slug).catch(() => {})}><Icone nom="coeur" taille="sm" style={{ fill: compte.client.favoris.includes(slug) ? 'currentColor' : 'none', verticalAlign: '-2px' }} /> {compte.client.favoris.includes(slug) ? tr('Boutique favorite') : tr('Ajouter aux favoris')}</button>}
+              {compte && l1 && slug && <button type="button" className="lien petit" aria-pressed={compte.client.favoris.includes(slug)} onClick={() => basculerFavori(slug).catch(() => {})}><Icone nom="coeur" taille="sm" style={{ fill: compte.client.favoris.includes(slug) ? 'currentColor' : 'none', verticalAlign: '-2px' }} /> {compte.client.favoris.includes(slug) ? tr('Boutique favorite') : tr('Mettre la boutique en favori')}</button>}
             </div>
           </div>
           {boutique.description && <p style={{ whiteSpace: 'pre-line' }}>{boutique.description}</p>}
@@ -381,6 +381,7 @@ export default function Boutique({ slugFixe = '', origine = 'accueil', panierOuv
         <div className="vitrine-grille">
           {produits.map((p) => (
             <article key={p.id} className="vitrine-article">
+              {compte && l1 && slug && <button type="button" className={'vitrine-coeur' + (estProduitFavori(compte, slug, p.id) ? ' actif' : '')} aria-pressed={estProduitFavori(compte, slug, p.id)} aria-label={estProduitFavori(compte, slug, p.id) ? tr('Retirer ce produit des favoris') : tr('Mettre ce produit en favori')} onClick={() => basculerFavoriProduit({ slug, produitId: p.id, nom: p.nom, boutique: boutique.nom }).catch(() => {})}>♥</button>}
               {p.promo ? <span className="vitrine-badge">{'−' + Math.round((1 - p.promo / p.prix) * 100) + ' %'}</span> : null}
               <div className="vitrine-photo">{image(p) ? <img src={image(p)} alt={p.nom} loading="lazy" /> : <span aria-hidden="true">{p.emoji || (p.nom || '?').trim().charAt(0).toUpperCase()}</span>}</div>
               <b>{p.nom}</b>

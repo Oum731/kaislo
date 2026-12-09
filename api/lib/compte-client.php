@@ -9,7 +9,7 @@
 //   POST /api/public/client/inscription   { telephone, pays, nom, code }          (défi anti-robot)
 //   POST /api/public/client/connexion     { telephone, pays, code }               (défi anti-robot)
 //   GET  /api/public/client/moi           profil, adresses, favoris
-//   POST /api/public/client/profil        { nom?, adresses?: [{ libelle, adresse }], favoris?: [slug] }
+//   POST /api/public/client/profil        { nom?, adresses?: [{ libelle, adresse }], favoris?: [slug], favorisProduits?: [{ slug, produitId, nom }], recherches?: [{ q }], vus?: [{ slug, nom, produit? }] }
 //   POST /api/public/client/rattacher     { cles: [clé de suivi, …] }             rattache des commandes déjà passées sur cet appareil
 //   GET  /api/public/client/commandes     les 50 dernières commandes
 //   POST /api/public/client/deconnexion
@@ -19,12 +19,16 @@
 const SESSION_CLIENT_SECONDES = 7776000; // 90 jours
 const ADRESSES_CLIENT_MAX = 10;
 const FAVORIS_CLIENT_MAX = 50;
+const FAVORIS_PRODUITS_CLIENT_MAX = 200;
+const HISTORIQUE_CLIENT_MAX = 30;
 
 function versClient(array $c): array
 {
     return ['nom' => $c['nom'], 'telephone' => $c['telephone'], 'pays' => $c['pays'],
         'role' => ['souhaite' => $c['role_souhaite'] ?: null, 'traite' => !empty($c['role_traite_le'])],
-        'adresses' => json_decode((string) ($c['adresses'] ?? '[]'), true) ?: [], 'favoris' => json_decode((string) ($c['favoris'] ?? '[]'), true) ?: []];
+        'adresses' => json_decode((string) ($c['adresses'] ?? '[]'), true) ?: [], 'favoris' => json_decode((string) ($c['favoris'] ?? '[]'), true) ?: [],
+        'favorisProduits' => json_decode((string) ($c['favoris_produits'] ?? '[]'), true) ?: [],
+        'historique' => (json_decode((string) ($c['historique'] ?? ''), true) ?: []) + ['recherches' => [], 'vus' => []]];
 }
 
 function ouvrirSessionClient(array $c): array
@@ -199,7 +203,26 @@ function routeClientProfil(): never
         $favoris = array_values(array_unique(array_filter(array_map('strval', $e['favoris']), fn ($s) => preg_match('/^[a-z0-9-]{3,60}$/', $s))));
         if (count($favoris) > FAVORIS_CLIENT_MAX) throw new ErreurApi('Vous pouvez avoir ' . FAVORIS_CLIENT_MAX . ' boutiques favorites au plus');
     }
-    requete('UPDATE clients SET nom = ?, adresses = ?, favoris = ? WHERE id = ?', [$nom, json_encode($adresses, JSON_UNESCAPED_UNICODE), json_encode($favoris), $c['id']]);
+    // Produits favoris : indépendants des boutiques favorites (on peut aimer un produit sans sa boutique, et l'inverse)
+    $produitsFavoris = json_decode((string) ($c['favoris_produits'] ?? ''), true) ?: [];
+    if (is_array($e['favorisProduits'] ?? null)) {
+        $produitsFavoris = [];
+        foreach ($e['favorisProduits'] as $p) {
+            if (!is_array($p) || !preg_match('/^[a-z0-9-]{3,60}$/', (string) ($p['slug'] ?? '')) || !preg_match('/^[A-Za-z0-9_:.-]{1,40}$/', (string) ($p['produitId'] ?? ''))) continue;
+            $produitsFavoris[$p['slug'] . '|' . $p['produitId']] = ['slug' => $p['slug'], 'produitId' => (string) $p['produitId'], 'nom' => mb_substr(trim((string) ($p['nom'] ?? '')), 0, 80), 'boutique' => mb_substr(trim((string) ($p['boutique'] ?? '')), 0, 80)];
+        }
+        $produitsFavoris = array_values($produitsFavoris);
+        if (count($produitsFavoris) > FAVORIS_PRODUITS_CLIENT_MAX) throw new ErreurApi('Vous pouvez avoir ' . FAVORIS_PRODUITS_CLIENT_MAX . ' produits favoris au plus');
+    }
+    // Historique (recherches, pages consultées) : les plus récentes d'abord, quelques dizaines au plus
+    $historique = (json_decode((string) ($c['historique'] ?? ''), true) ?: []) + ['recherches' => [], 'vus' => []];
+    if (is_array($e['recherches'] ?? null)) {
+        $historique['recherches'] = array_slice(array_values(array_filter(array_map(fn ($r) => is_array($r) && trim((string) ($r['q'] ?? '')) !== '' ? ['q' => mb_substr(trim((string) $r['q']), 0, 80), 'le' => (string) ($r['le'] ?? gmdate('c'))] : null, $e['recherches']))), 0, HISTORIQUE_CLIENT_MAX);
+    }
+    if (is_array($e['vus'] ?? null)) {
+        $historique['vus'] = array_slice(array_values(array_filter(array_map(fn ($v) => is_array($v) && preg_match('/^[a-z0-9-]{3,60}$/', (string) ($v['slug'] ?? '')) ? ['slug' => $v['slug'], 'nom' => mb_substr(trim((string) ($v['nom'] ?? '')), 0, 80), 'produit' => mb_substr(trim((string) ($v['produit'] ?? '')), 0, 80), 'le' => (string) ($v['le'] ?? gmdate('c'))] : null, $e['vus']))), 0, HISTORIQUE_CLIENT_MAX);
+    }
+    requete('UPDATE clients SET nom = ?, adresses = ?, favoris = ?, favoris_produits = ?, historique = ? WHERE id = ?', [$nom, json_encode($adresses, JSON_UNESCAPED_UNICODE), json_encode($favoris), json_encode($produitsFavoris, JSON_UNESCAPED_UNICODE), json_encode($historique, JSON_UNESCAPED_UNICODE), $c['id']]);
     repondre(['ok' => true, 'client' => versClient(requete('SELECT * FROM clients WHERE id = ?', [$c['id']])->fetch())]);
 }
 
