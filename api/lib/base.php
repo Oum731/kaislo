@@ -8,7 +8,7 @@
 // ET écrire l'ALTER TABLE correspondant dans migrer() (bases déjà installées).
 // ------------------------------------------------------------
 
-const VERSION_BASE = 55;
+const VERSION_BASE = 56;
 
 // Types « neutres », traduits pour MySQL ou SQLite
 //   ID : identifiant texte · TEXTE : texte court · LONG : texte long (JSON) · ENTIER · MONTANT · DATE (texte ISO)
@@ -347,7 +347,8 @@ const STRUCTURE = [
     // Comptes clients (numéro + code à 6 chiffres) : adresses et boutiques favorites en JSON, historique par commandes_en_ligne.client_id
     'clients' => [
         'colonnes' => ['id' => 'ID', 'telephone' => 'VARCHAR(40)', 'cle_telephone' => 'VARCHAR(40)', 'pays' => 'VARCHAR(4)', 'nom' => 'TEXTE', 'code_hash' => 'TEXTE', 'adresses' => 'LONG', 'favoris' => 'LONG', 'cree_le' => 'DATE', 'derniere_le' => 'DATE',
-            'role_souhaite' => 'VARCHAR(12)', 'role_demande_le' => 'DATE', 'role_traite_le' => 'DATE'], // rôle demandé par le client (vendeur, livreur, commercial) : l'équipe le traite
+            'role_souhaite' => 'VARCHAR(12)', 'role_demande_le' => 'DATE', 'role_traite_le' => 'DATE',
+            'favoris_produits' => 'LONG', 'historique' => 'LONG'], // produits favoris (indépendants des boutiques favorites) ; historique : recherches et pages consultées // rôle demandé par le client (vendeur, livreur, commercial) : l'équipe le traite
         'cle' => ['id'], 'uniques' => [['cle_telephone']], 'index' => [],
     ],
     // Adresses déjà localisées (OpenStreetMap) : une adresse n'est cherchée qu'une fois (prix de la livraison, suivi). lat/lng vides = adresse introuvable.
@@ -548,6 +549,12 @@ function migrer(PDO $pdo, string $driver): void
         $essayer('ALTER TABLE livreurs ADD COLUMN en_service INTEGER NULL');
         $essayer('ALTER TABLE livreurs ADD COLUMN vu_le VARCHAR(30) NULL');
         $essayer('ALTER TABLE boutiques ADD COLUMN dispatch VARCHAR(8) NULL');
+    }
+
+    // Bases en version 1 à 55 : produits favoris et historique du client
+    if ($version >= 1 && $version < 56) {
+        $essayer('ALTER TABLE clients ADD COLUMN favoris_produits TEXT NULL');
+        $essayer('ALTER TABLE clients ADD COLUMN historique TEXT NULL');
     }
 
     // Bases en version 1 à 52 : menu du jour et offres affichées sur la boutique
