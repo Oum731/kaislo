@@ -40,6 +40,8 @@ test('une version publiée est proposée avec son adresse de téléchargement', 
   assert.equal(r.version, '1.0.7');
   assert.equal(r.url, 'https://github.com/Oum731/kaislo/releases/download/android-v1.0.7/kaislo.apk');
   assert.equal(r.taille, 2500000);
+  // Pas de nouvelle APK exigée à chaque version : seul le seuil « minimum » force l'installation
+  assert.match(r.minimum, /^\d+\.\d+\.\d+$/);
 });
 
 test('aucune version publiée, ou adresse qui n’est pas celle du dépôt : rien n’est proposé', async () => {

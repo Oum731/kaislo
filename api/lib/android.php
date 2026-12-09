@@ -32,9 +32,20 @@ function versionAndroid(): ?array
     return null;
 }
 
+/**
+ * Version minimale que l'application doit avoir pour continuer à marcher (ex : un nouveau module natif). Le site (kaislo.com/app/) se met à jour
+ * tout seul : une nouvelle APK n'est PAS nécessaire à chaque mise à jour. On ne force l'installation que sous ce seuil.
+ * Réglage du .env : AndroidVersionMinimale=2.0.30 (à monter seulement quand le code natif change).
+ */
+function versionAndroidMinimale(): string
+{
+    $v = trim((string) (lireFichierEnvCle('AndroidVersionMinimale') ?? ''));
+    return preg_match('/^\d+(\.\d+){1,3}$/', $v) ? $v : '2.0.0';
+}
+
 function routeAndroid(): never
 {
     header('Cache-Control: public, max-age=300');
     $v = versionAndroid();
-    repondre($v ? ['ok' => true, 'disponible' => true] + $v : ['ok' => true, 'disponible' => false]);
+    repondre($v ? ['ok' => true, 'disponible' => true, 'minimum' => versionAndroidMinimale()] + $v : ['ok' => true, 'disponible' => false]);
 }

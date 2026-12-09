@@ -21,6 +21,7 @@
 //   GET/POST /api/sauvegardes[/restaurer]   copies datées des données d'un commerce en ligne (voir lib/sauvegardes.php)
 //   GET/POST /api/admin/push[/abonner|/desabonner]   alertes de l'équipe sur ses appareils (voir lib/alertes-equipe.php)
 //   GET /api/factures, GET /api/admin/factures, POST /api/admin/avoir   factures et factures d'avoir d'abonnement émises par Amorac (voir lib/facturation.php)
+//   GET /api/admin/marketing   tableau de bord marketing : commerces actifs par ville, commandes, conversion des essais (voir lib/marketing.php)
 //   GET/POST /api/admin/retours   carnet des retours utilisateurs de l'équipe Kaislo (voir lib/retours.php)
 //   GET  /api/tarifs        formules et règles en vigueur (voir lib/tarifs.php)
 //   GET  /api/pays          pays du visiteur d'après son adresse IP (voir lib/pays.php)
@@ -73,6 +74,7 @@ require __DIR__ . '/lib/livraison-tarif.php';
 require __DIR__ . '/lib/admin-utilisateurs.php';
 require __DIR__ . '/lib/stories.php';
 require __DIR__ . '/lib/avis-kaislo.php';
+require __DIR__ . '/lib/marketing.php';
 require __DIR__ . '/lib/livreurs-independants.php';
 require __DIR__ . '/lib/evaluations.php';
 require __DIR__ . '/lib/commissions.php';
@@ -185,6 +187,7 @@ try {
         'GET /avis-kaislo' => routeAvisKaisloLire(),
         'POST /avis-kaislo' => routeAvisKaisloEcrire(),
         'GET /admin/avis-kaislo' => routeAdminAvisKaislo(),
+        'GET /admin/marketing' => routeAdminMarketing(),
         'GET /stories' => routeStoriesLire(),
         'POST /stories' => routeStoriesEcrire(),
         'POST /public/commande' => routeCommandePublique(),
