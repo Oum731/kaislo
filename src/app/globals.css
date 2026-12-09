@@ -269,8 +269,10 @@ button.liste-item:hover, .liste-item.cliquable:hover { background: var(--surface
   position: fixed; left: 10px; right: 10px; bottom: calc(64px + var(--bas-securise)); z-index: 31;
   background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: 0 8px 28px rgba(20, 33, 28, 0.22);
   padding: 6px; display: grid; gap: 2px;
+  /* Beaucoup de liens : le menu défile au lieu de dépasser de l'écran (la liste ne bouge plus sinon) */
+  max-height: calc(100dvh - 64px - var(--bas-securise) - 24px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
 }
-.menu-plus-lien { display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 14px; border-radius: var(--rayon-petit); font-size: 15px; font-weight: 500; color: var(--encre); text-align: left; }
+.menu-plus-lien { flex-shrink: 0; display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 14px; border-radius: var(--rayon-petit); font-size: 15px; font-weight: 500; color: var(--encre); text-align: left; }
 .menu-plus-lien.actif { color: var(--vert); font-weight: 600; background: var(--fond-doux, rgba(0, 0, 0, 0.04)); }
 
 /* Tablette : menu compact à gauche */
