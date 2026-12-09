@@ -130,3 +130,32 @@ test('espace Kaislo : retrouver un client par numéro ou nom et supprimer son co
   assert.equal((await inscription(api, { motDePasse: 'Client735291' })).statut, 201, 'nouveau compte avec un nouveau code');
   assert.equal((await api('POST', '/admin/clients', { id: 'inconnu' }, admin)).statut, 404);
 });
+
+test('favoris indépendants (produit sans boutique, boutique sans produits) et historique de recherches et de pages consultées', async () => {
+  const { api } = await demarrer(ACTIF);
+  const r = await inscription(api);
+  // Un produit favori, sans que sa boutique le soit
+  let p = await api('POST', '/public/client/profil', { favorisProduits: [{ slug: 'epicerie-l4', produitId: 'p1', nom: 'Lait', boutique: 'Épicerie L4' }] }, r.jeton);
+  assert.equal(p.ok, true, JSON.stringify(p));
+  assert.deepEqual(p.client.favoris, [], 'la boutique n’est pas devenue favorite');
+  assert.equal(p.client.favorisProduits.length, 1);
+  // Une boutique favorite sans ses produits : le produit favori reste seul, la boutique s'ajoute
+  p = await api('POST', '/public/client/profil', { favoris: ['epicerie-l4'] }, r.jeton);
+  assert.deepEqual(p.client.favoris, ['epicerie-l4']);
+  assert.equal(p.client.favorisProduits.length, 1, 'les produits favoris ne changent pas quand on touche aux boutiques');
+  // Un deuxième produit de la même boutique ; en retirer un seul ; les entrées invalides et les doublons sont écartés
+  p = await api('POST', '/public/client/profil', { favorisProduits: [
+    { slug: 'epicerie-l4', produitId: 'p1', nom: 'Lait' }, { slug: 'epicerie-l4', produitId: 'p2', nom: 'Thé' }, { slug: 'epicerie-l4', produitId: 'p2', nom: 'Thé' }, { slug: 'Pas Valide', produitId: 'p3' }, { slug: 'epicerie-l4', produitId: '<script>' },
+  ] }, r.jeton);
+  assert.deepEqual(p.client.favorisProduits.map((x) => x.produitId), ['p1', 'p2']);
+  p = await api('POST', '/public/client/profil', { favorisProduits: [{ slug: 'epicerie-l4', produitId: 'p2', nom: 'Thé' }] }, r.jeton);
+  assert.deepEqual(p.client.favorisProduits.map((x) => x.produitId), ['p2'], 'seul p1 a été retiré');
+  assert.deepEqual(p.client.favoris, ['epicerie-l4'], 'et la boutique reste favorite');
+  // Historique
+  p = await api('POST', '/public/client/profil', { recherches: [{ q: 'poulet braisé' }, { q: '   ' }, { q: 'riz' }], vus: [{ slug: 'epicerie-l4', nom: 'Épicerie L4', produit: 'Lait' }, { slug: 'Pas Valide', nom: 'X' }] }, r.jeton);
+  assert.deepEqual(p.client.historique.recherches.map((x) => x.q), ['poulet braisé', 'riz']);
+  assert.equal(p.client.historique.vus.length, 1);
+  p = await api('POST', '/public/client/profil', { recherches: [], vus: [] }, r.jeton);
+  assert.deepEqual(p.client.historique, { recherches: [], vus: [] }, 'historique effaçable');
+  assert.equal((await api('GET', '/public/client/moi', null, r.jeton)).client.favorisProduits.length, 1);
+});

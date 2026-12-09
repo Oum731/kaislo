@@ -508,7 +508,7 @@ function routeBoutiquesAnnuaire(): never
         // Exemples : les articles avec photo d'abord, quatre au plus
         usort($articles, fn ($x, $y) => (int) !empty($y['image']) <=> (int) !empty($x['image']));
         $exemples = array_map(fn ($p) => [
-            'nom' => (string) $p['nom'], 'prix' => (float) $p['prix'], 'promo' => prixArticle($p) < (float) $p['prix'] ? prixArticle($p) : null,
+            'id' => (string) $p['id'], 'nom' => (string) $p['nom'], 'prix' => (float) $p['prix'], 'promo' => prixArticle($p) < (float) $p['prix'] ? prixArticle($p) : null,
             'emoji' => (string) ($p['emoji'] ?? ''), 'image' => imagePublique((string) ($p['image'] ?? '')),
         ], array_slice($articles, 0, 4));
         $liste[] = [

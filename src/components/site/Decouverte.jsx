@@ -18,7 +18,8 @@ import { CATEGORIES_ANNUAIRE, categorieAnnuaire } from '@/lib/donnees/boutique';
 import { tr, tt, localeIntl } from '@/lib/i18n';
 import Boutique from '@/components/site/Boutique';
 import CompteClient, { CommandesClient } from '@/components/site/CompteClient';
-import { useCompteClient, actualiserCompte, basculerFavori, lireCompte as lireCompteLocal } from '@/lib/compte-client';
+import { useCompteClient, actualiserCompte, basculerFavori, basculerFavoriProduit, estProduitFavori, lireCompte as lireCompteLocal } from '@/lib/compte-client';
+import { noterRecherche, noterVu } from '@/lib/historique-client';
 import { useTexteRecherche, useOuvertureCompte, useFiltres, fixerFiltres, useOuverturePanier, useOuvertureSuivi, useRetourAccueil } from '@/lib/accueil-etat';
 import LogoLien from '@/components/site/LogoLien';
 import Marque from '@/components/Marque';
@@ -55,9 +56,10 @@ function Vignette({ b, e }) {
   );
 }
 
-function CarteBoutique({ b, ouvrir }) {
+function CarteBoutique({ b, ouvrir, favori = false, surCoeur }) {
   const lieu = [b.quartier, b.ville].filter(Boolean).join(', ');
   return (
+    <div className="acc-boutique-carte">
     <button type="button" className="acc-boutique" onClick={() => ouvrir(b.slug)} aria-label={b.nom}>
       <div className="acc-boutique-tete">
         {logo(b) ? <img className="acc-logo" src={logo(b)} alt="" width="48" height="48" loading="lazy" /> : <span className="acc-logo acc-initiale" aria-hidden="true">{initiale(b.nom)}</span>}
@@ -76,6 +78,8 @@ function CarteBoutique({ b, ouvrir }) {
         ))}
       </div>
     </button>
+    {surCoeur && <button type="button" className={'acc-coeur acc-coeur-boutique' + (favori ? ' actif' : '')} onClick={(ev) => surCoeur(ev, b)} aria-pressed={favori} aria-label={favori ? tr('Retirer cette boutique des favoris') : tr('Mettre cette boutique en favori')}><Icone nom="coeur" taille="sm" /></button>}
+    </div>
   );
 }
 
@@ -105,7 +109,13 @@ export default function Decouverte() {
   useOuverturePanier((slug) => { setOrigine('accueil'); setCompteOuvert(false); setSuivie(''); setPanierDepart(true); setOuverte(slug); }); // icône du panier de l'en-tête
   useEffect(() => { livraisonActive().then((a) => { setComptes(!!a); if (a && lireCompteLocal()) actualiserCompte().catch(() => {}); }); }, []);
   // Ouvre une boutique depuis l'accueil (client venu par Kaislo) ; le lien direct d'un commerçant est traité à part
-  const ouvrirBoutique = (slug) => { setOrigine('accueil'); setCompteOuvert(false); setPanierDepart(false); setOuverte(slug); };
+  const ouvrirBoutique = (slug, produit = '') => {
+    const b = (donnees?.boutiques || []).find((x) => x.slug === slug);
+    noterVu({ slug, nom: b?.nom || '', produit }); // historique : boutiques et produits consultés
+    setOrigine('accueil'); setCompteOuvert(false); setPanierDepart(false); setOuverte(slug);
+  };
+  // Historique des recherches : une recherche s'enregistre quand le client s'arrête de taper (3 lettres au moins)
+  useEffect(() => { if (!texte || texte.trim().length < 3) return undefined; const t = setTimeout(() => noterRecherche(texte), 1500); return () => clearTimeout(t); }, [texte]);
   // Quelqu'un tape dans la recherche de l'en-tête depuis le compte ou le suivi : retour à la liste
   useEffect(() => { if (texte) { setCompteOuvert(false); setSuivie(''); } }, [texte]);
   useEffect(() => { livraisonActive().then((a) => { if (a) setCommandes(lireCommandesSuivies()); }); }, []);
@@ -224,7 +234,7 @@ export default function Decouverte() {
   );
 
   const corps = (() => {
-  if (compteOuvert) return <CompteClient pays={pays} boutiques={boutiques} surFermer={() => setCompteOuvert(false)} ouvrirBoutique={ouvrirBoutique} ouvrirSuivi={(cle) => { setCompteOuvert(false); setSuivie(cle); }} />;
+  if (compteOuvert) return <CompteClient pays={pays} boutiques={boutiques} surFermer={() => setCompteOuvert(false)} ouvrirBoutique={ouvrirBoutique} surCommandes={() => { setCompteOuvert(false); setEcran('commandes'); window.scrollTo({ top: 0 }); }} ouvrirSuivi={(cle) => { setCompteOuvert(false); setSuivie(cle); }} />;
 
   if (suivie) return <SuiviCommande cle={suivie} surFermer={() => { setSuivie(''); livraisonActive().then((a) => a && setCommandes(lireCommandesSuivies())); }} />;
 
@@ -285,18 +295,22 @@ export default function Decouverte() {
     b.note && b.note.moyenne >= 4.5 && b.note.nombre >= 3 ? { t: tr('Top noté'), c: 'safran' } : null,
     b.distanceKm != null && b.distanceKm < 1.5 ? { t: tr('Près de vous'), c: 'vert' } : null,
   ].filter(Boolean).slice(0, 1);
-  const coeur = async (e, b) => {
-    e.stopPropagation();
-    if (!comptes) return;
-    if (!compte) return setCompteOuvert(true);
+  // Les cœurs sont indépendants : celui d'un produit ne touche que ce produit, celui d'une boutique que cette boutique
+  const demanderCompte = (ev) => { ev.stopPropagation(); if (!comptes) return false; if (!compte) { setCompteOuvert(true); return false; } return true; };
+  const coeurBoutique = async (ev, b) => {
+    if (!demanderCompte(ev)) return;
     try { await basculerFavori(b.slug); } catch { /* hors ligne : le cœur ne change pas */ }
   };
+  const coeurProduit = async (ev, b, e) => {
+    if (!demanderCompte(ev) || !e.id) return;
+    try { await basculerFavoriProduit({ slug: b.slug, produitId: e.id, nom: e.nom, boutique: b.nom }); } catch { /* hors ligne : le cœur ne change pas */ }
+  };
   const carteProduit = ({ b, e }, i) => {
-    const fav = !!compte?.client.favoris.includes(b.slug);
+    const fav = estProduitFavori(compte, b.slug, e.id);
     const bg = badges(b, e)[0];
     return (
       <div key={b.slug + e.nom + i} className="acc-produit">
-        <button type="button" className="acc-produit-ouvrir" onClick={() => ouvrirBoutique(b.slug)} aria-label={e.nom + ' · ' + b.nom}>
+        <button type="button" className="acc-produit-ouvrir" onClick={() => ouvrirBoutique(b.slug, e.nom)} aria-label={e.nom + ' · ' + b.nom}>
           <Vignette b={b} e={e} />
           <b className="acc-produit-nom">{e.nom}</b>
           <span className="tres-petit muet acc-produit-boutique">{b.nom}</span>
@@ -307,7 +321,7 @@ export default function Decouverte() {
           </span>
         </button>
         {bg && <span className={'acc-badge ' + bg.c}>{bg.t}</span>}
-        {comptes && <button type="button" className={'acc-coeur' + (fav ? ' actif' : '')} onClick={(ev) => coeur(ev, b)} aria-pressed={fav} aria-label={fav ? tr('Retirer des favoris') : tr('Ajouter aux favoris')}><Icone nom="coeur" /></button>}
+        {comptes && e.id && <button type="button" className={'acc-coeur' + (fav ? ' actif' : '')} onClick={(ev) => coeurProduit(ev, b, e)} aria-pressed={fav} aria-label={fav ? tr('Retirer ce produit des favoris') : tr('Mettre ce produit en favori')}><Icone nom="coeur" /></button>}
       </div>
     );
   };
@@ -330,7 +344,7 @@ export default function Decouverte() {
         <h1 className="acc-titre-ecran">{tr('Commerces')} <span className="muet">({filtrees.length})</span></h1>
         {rangeeRayons}
         {!filtrees.length && <p className="acc-rien">{tr('Rien ne correspond à votre recherche.')}</p>}
-        <div className="acc-liste">{filtrees.map((b) => <CarteBoutique key={b.slug} b={b} ouvrir={ouvrirBoutique} />)}</div>
+        <div className="acc-liste">{filtrees.map((b) => <CarteBoutique key={b.slug} b={b} ouvrir={ouvrirBoutique} favori={!!compte?.client.favoris.includes(b.slug)} surCoeur={comptes ? coeurBoutique : undefined} />)}</div>
         {villesAvecBoutiques}
       </div>
     );
@@ -396,10 +410,24 @@ export default function Decouverte() {
           </div>
         </section>
       )}
+      {(compte?.client.favorisProduits || []).length > 0 && (
+        <section className="acc-section">
+          <h2>{tr('Mes produits favoris')}</h2>
+          <div className="acc-defile">
+            {compte.client.favorisProduits.slice(0, 12).map((p) => (
+              <div key={p.slug + p.produitId} className="acc-favori-produit">
+                <button type="button" className="acc-favori-ouvrir" onClick={() => ouvrirBoutique(p.slug, p.nom)}><b className="tronque">{p.nom || tr('Produit')}</b><span className="tres-petit muet tronque">{p.boutique}</span></button>
+                <button type="button" className="acc-coeur actif acc-coeur-petit" aria-pressed="true" aria-label={tr('Retirer ce produit des favoris')} onClick={() => basculerFavoriProduit(p).catch(() => {})}><Icone nom="coeur" taille="sm" /></button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {favorites.length > 0 && (
         <section className="acc-section">
           <h2>{tr('Mes boutiques favorites')}</h2>
-          <div className="acc-liste">{favorites.slice(0, 4).map((b) => <CarteBoutique key={b.slug} b={b} ouvrir={ouvrirBoutique} />)}</div>
+          <div className="acc-liste">{favorites.slice(0, 4).map((b) => <CarteBoutique key={b.slug} b={b} ouvrir={ouvrirBoutique} favori surCoeur={coeurBoutique} />)}</div>
         </section>
       )}
 
@@ -422,7 +450,7 @@ export default function Decouverte() {
       {filtrees.length > 0 && (
         <section className="acc-section" id="acc-boutiques">
           <h2>{position ? tr('Boutiques près de vous') : tr('Commerces')}</h2>
-          <div className="acc-liste">{filtrees.slice(0, 6).map((b) => <CarteBoutique key={b.slug} b={b} ouvrir={ouvrirBoutique} />)}</div>
+          <div className="acc-liste">{filtrees.slice(0, 6).map((b) => <CarteBoutique key={b.slug} b={b} ouvrir={ouvrirBoutique} favori={!!compte?.client.favoris.includes(b.slug)} surCoeur={comptes ? coeurBoutique : undefined} />)}</div>
           {filtrees.length > 6 && <button type="button" className="btn secondaire bloc" onClick={() => { setEcran('boutiques'); window.scrollTo({ top: 0 }); }}>{tr('Voir toutes les boutiques')} ({filtrees.length})</button>}
         </section>
       )}
