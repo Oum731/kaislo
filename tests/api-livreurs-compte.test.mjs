@@ -36,7 +36,7 @@ before(async () => {
   fs.writeFileSync(env, `DbDriver=sqlite\nDbFichier=${base}\nCleAdmin=cle-de-test-0123456789\nDefi=non\nNotificationsMode=test\nLivraisonActive=oui\nCompteClientObligatoire=non\n`);
   serveur = spawn('php', ['-S', `127.0.0.1:${PORT}`, 'api/index.php'], { env: { ...process.env, KAISLO_ENV_FICHIER: env }, stdio: 'ignore' });
   for (let i = 0; i < 50; i++) { try { if ((await api('GET', '/sante')).ok) break; } catch { /* démarrage */ } await new Promise((r) => setTimeout(r, 100)); }
-  const g = await api('POST', '/inscription', { commerce: { nom: 'Maquis Livreurs', type: 'maquis', pays: 'MA', ville: 'Casablanca', quartier: 'Maarif', telephone: '0612340041' }, gerant: { nom: 'Hassan', telephone: '0612340042', pin: '1234' }, conditionsAcceptees: true });
+  const g = await api('POST', '/inscription', { commerce: { nom: 'Maquis Livreurs', type: 'restaurant', pays: 'MA', ville: 'Casablanca', quartier: 'Maarif', telephone: '0612340041' }, gerant: { nom: 'Hassan', telephone: '0612340042', pin: '1234' }, conditionsAcceptees: true });
   assert.equal(g.statut, 201, JSON.stringify(g));
   gerant = g.jeton;
   await api('POST', '/donnees', { elements: [{ type: 'produits', id: 'p1', modifieLe: new Date().toISOString(), contenu: { id: 'p1', nom: 'Poulet', prix: 100, actif: true, enLigne: true, groupes: [] } }] }, gerant);

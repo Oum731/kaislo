@@ -14,7 +14,7 @@ import { useKaislo } from '@/store/kaislo';
 import { COMMERCES_DEMO } from '@/lib/donnees/demo';
 import { telephoneDejaUtilise } from '@/lib/donnees/stockage';
 import { TYPES_COMMERCE, PAYS, paysParId, paysDuNavigateur, cleTelephone } from '@/lib/donnees/modeles';
-import { reglementRestauration } from '@/lib/donnees/restauration';
+import { reglementRestauration, typeRefuse } from '@/lib/donnees/restauration';
 import { ConfirmationRestauration } from './AvisRestauration';
 import { symbole, NOMS_DEVISES } from '@/lib/utils/format';
 import { CONTACT_WHATSAPP, chemin } from '@/config';
@@ -378,6 +378,7 @@ function Inscription() {
     if (faible) return s.message(tr(faible), 'erreur');
     if (f.gerantPin !== f.gerantPin2) return s.message(tr('Les deux mots de passe ne sont pas identiques'), 'erreur');
     if (!f.accepte) return s.message(tr('Merci d’accepter les conditions d’utilisation pour continuer'), 'erreur');
+    if (typeRefuse(f.pays, f.type)) return s.message(tr('Ce type de commerce n’est pas proposé dans ce pays : revenez à l’étape 1 pour en choisir un autre.'), 'erreur');
     if (reglementRestauration(f.pays, f.type) === 'desactive') return s.message(tr('Les restaurants, cafés et bars ne sont pas encore proposés dans ce pays'), 'erreur');
     if (reglementRestauration(f.pays, f.type) === 'avis' && !f.avisResto) return s.message(tr('Merci de confirmer que vous restez responsable du respect des règles de votre pays'), 'erreur');
     // En ligne : le commerce est créé sur le serveur (le numéro y est vérifié dans tout Kaislo)
@@ -396,7 +397,7 @@ function Inscription() {
       {etape === 1 && (
         <>
           <div className="intro"><p className="petit muet">{tr('Étape 1 sur 3')}</p><h1 style={{ marginTop: 4 }}>{tr('Quel est votre commerce ?')}</h1></div>
-          {TYPES_COMMERCE.filter((t) => reglementRestauration(f.pays, t.id) !== 'desactive').map((t) => (
+          {TYPES_COMMERCE.filter((t) => reglementRestauration(f.pays, t.id) !== 'desactive' && !typeRefuse(f.pays, t.id)).map((t) => (
             <button key={t.id} className="choix-carte" onClick={() => { setF({ ...f, type: t.id }); setEtape(2); }}>
               <span className="emoji-grand"><Icone nom={t.icone} /></span>
               <span className="grandit"><h3>{tt(t.nom)}</h3><span className="petit muet">{tt(t.description)}</span></span>
@@ -417,6 +418,7 @@ function Inscription() {
                 {PAYS.map((p) => <option key={p.id} value={p.id}>{tt(p.nom)}</option>)}
               </select>
             </label>
+            {typeRefuse(f.pays, f.type) && <p className="alerte petit">{tr('Ce type de commerce n’est pas proposé dans ce pays : revenez à l’étape 1 pour en choisir un autre.')}</p>}
             <ChampVille libelle={tr('Ville')} pays={f.pays} valeur={f.ville} surChanger={(v) => setF({ ...f, ville: v })} />
           </div>
           {f.pays === 'XX' && <ChampPaysPrecis valeur={f.paysPrecis} surChanger={(v) => setF((c) => ({ ...c, paysPrecis: v }))} />}

@@ -2940,6 +2940,7 @@ export const EN = {
   "Disponibilité": "Availability",
   "Courses": "Deliveries",
   "Gains": "Earnings",
+  "Ce type de commerce n’est pas proposé dans ce pays : revenez à l’étape 1 pour en choisir un autre.": "This type of business is not offered in this country: go back to step 1 to choose another.",
   "Explorer": "Explore",
   "Retour au compte": "Back to account",
   "Mettre la boutique en favori": "Add the shop to favourites",

@@ -7,6 +7,7 @@
 //   article     : « en » ou « au » (en Côte d'Ivoire, au Mali)
 //   seo { slug, commerces } : page /pays/<slug>/ et commerces courants (absent = pas de page)
 //   en { nom, slug } : nom et adresse anglais
+//   typesRefuses : types de commerce non proposés dans ce pays (ex. Maroc : bar, maquis) ; absent = tous proposés
 //   restauration : règles propres aux restaurants, cafés et bars (caisse certifiée…) :
 //                  « avis »     = l'inscription demande de confirmer que Kaislo est un outil de gestion et que le commerçant reste seul responsable ;
 //                  « desactive » = les commerces à tables (restaurant, maquis, bar) ne sont pas proposés dans ce pays ;

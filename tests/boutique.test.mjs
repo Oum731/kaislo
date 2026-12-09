@@ -69,14 +69,17 @@ import { categorieAnnuaire, grouperBoutiques } from '../src/lib/donnees/boutique
 const b = (nom, type, pays = 'CI', ville = 'Abidjan', exemples = []) => ({ slug: nom.toLowerCase(), nom, type, pays, ville, quartier: '', description: '', exemples });
 
 test('l\'annuaire range les boutiques par rayon, filtre par texte et par pays', () => {
-  const liste = [b('Chez Awa', 'epicerie', 'CI', 'Abidjan', [{ nom: 'Riz parfumé' }]), b('Maquis du Plateau', 'maquis'), b('Tech Rabat', 'telephonie', 'MA', 'Rabat'), b('Divers', 'inconnu')];
-  assert.equal(categorieAnnuaire('maquis').id, 'restauration');
+  const liste = [b('Chez Awa', 'epicerie', 'CI', 'Abidjan', [{ nom: 'Riz parfumé' }]), b('Maquis du Plateau', 'maquis'), b('Restaurant Soleil', 'restaurant'), b('Tech Rabat', 'telephonie', 'MA', 'Rabat'), b('Divers', 'inconnu')];
+  assert.equal(categorieAnnuaire('maquis').id, 'bars', 'bars et maquis : rayon à part');
+  assert.equal(categorieAnnuaire('restaurant').id, 'restauration');
+  assert.equal(categorieAnnuaire('cafe').id, 'restauration');
   assert.equal(categorieAnnuaire('type-inconnu').id, 'autres');
-  assert.deepEqual(grouperBoutiques(liste).map((g) => g.categorie.id), ['restauration', 'alimentation', 'telephonie', 'autres']);
+  assert.deepEqual(grouperBoutiques(liste).map((g) => g.categorie.id), ['restauration', 'bars', 'alimentation', 'telephonie', 'autres']);
   assert.deepEqual(grouperBoutiques(liste, { pays: 'MA' }).map((g) => g.boutiques[0].nom), ['Tech Rabat']);
   assert.deepEqual(grouperBoutiques(liste, { texte: 'RIZ' }).map((g) => g.boutiques[0].nom), ['Chez Awa']); // cherche aussi dans les articles
   assert.deepEqual(grouperBoutiques(liste, { texte: 'rabat' }).map((g) => g.boutiques[0].nom), ['Tech Rabat']);
-  assert.deepEqual(grouperBoutiques(liste, { categorie: 'restauration' }).map((g) => g.boutiques[0].nom), ['Maquis du Plateau']);
+  assert.deepEqual(grouperBoutiques(liste, { categorie: 'restauration' }).map((g) => g.boutiques[0].nom), ['Restaurant Soleil']);
+  assert.deepEqual(grouperBoutiques(liste, { categorie: 'bars' }).map((g) => g.boutiques[0].nom), ['Maquis du Plateau']);
   assert.deepEqual(grouperBoutiques(liste, { texte: 'introuvable' }), []);
 });
 

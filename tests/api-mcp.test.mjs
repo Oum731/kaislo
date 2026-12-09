@@ -69,7 +69,7 @@ before(async () => {
   for (let i = 0; i < 50; i++) { try { if ((await api('GET', '/sante')).ok) break; } catch { /* démarrage */ } await attendre(100); }
   await commerce('Chez Mama Awa', 'restaurant', 'Casablanca', '0661480011', [['p1', 'Poulet braisé', 60], ['p2', 'Attiéké <b>"maison"</b>', 25], ['p3', 'Jus', 12]], { slug: 'chez-mama-awa' });
   await commerce('Épicerie Al Baraka', 'epicerie', 'Casablanca', '0661480021', [['p1', 'Poulet braisé (x5)', 70, 55], ['p2', 'Riz', 18]], { slug: 'epicerie-al-baraka' });
-  await commerce('Café de Rabat', 'bar', 'Rabat', '0661480031', [['p1', 'Thé à la menthe', 10]], { slug: 'cafe-de-rabat' });
+  await commerce('Café de Rabat', 'cafe', 'Rabat', '0661480031', [['p1', 'Thé à la menthe', 10]], { slug: 'cafe-de-rabat' });
   await commerce('Boutique Privée', 'epicerie', 'Casablanca', '0661480041', [['p1', 'Produit secret', 99]], { slug: 'boutique-privee', publique: false });
   await commerce('Sans Articles', 'epicerie', 'Casablanca', '0661480051', [], { slug: 'sans-articles' });
   await commerce('Chez Awa Abidjan', 'restaurant', 'Abidjan', '0712340061', [['p1', 'Poulet braisé', 3500]], { slug: 'chez-awa-abidjan', pays: 'CI' });

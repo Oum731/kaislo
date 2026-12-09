@@ -17,6 +17,7 @@
   },
   "fuseaux": ["Africa/Casablanca", "Africa/El_Aaiun"],
   "article": "au",
+  "typesRefuses": ["bar", "maquis"],
   "seo": {
    "slug": "maroc",
    "commerces": ["épiceries et supérettes", "restaurants et cafés", "boutiques", "cosmétiques et beauté"]

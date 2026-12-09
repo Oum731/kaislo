@@ -15,9 +15,10 @@ export const VIREMENT = 'Virement'; // moyen de paiement facultatif : un client 
 //  unite     : unité proposée pour les nouveaux articles
 // Métiers proposés à l'inscription. Les métiers soumis à une réglementation propre (pharmacie…) ne sont pas proposés ; un ancien commerce de ce type est traité comme « Autre ».
 export const TYPES_COMMERCE = [
-  { id: 'restaurant', nom: 'Restaurant', icone: 'cuisine', description: 'Tables, ticket cuisine, plats avec accompagnements', gereStock: false, tables: true, unite: 'portion' },
-  { id: 'maquis', nom: 'Maquis / snack / fast-food', icone: 'caisse', description: 'Service rapide, grillades, boissons', gereStock: true, tables: true, unite: 'portion' },
-  { id: 'bar', nom: 'Bar / café / lounge', icone: 'tables', description: 'Tables, boissons, stock des bouteilles', gereStock: true, tables: true, unite: 'bouteille' },
+  { id: 'restaurant', nom: 'Restaurant / snack / fast-food', icone: 'cuisine', description: 'Tables, ticket cuisine, plats avec accompagnements', gereStock: false, tables: true, unite: 'portion' },
+  { id: 'cafe', nom: 'Café / thé / pâtisserie', icone: 'tables', description: 'Boissons chaudes et froides, pâtisseries, tables', gereStock: true, tables: true, unite: 'pièce' },
+  { id: 'maquis', nom: 'Maquis / buvette', icone: 'caisse', description: 'Grillades, boissons, service rapide', gereStock: true, tables: true, unite: 'portion' },
+  { id: 'bar', nom: 'Bar / lounge', icone: 'tables', description: 'Tables, boissons, stock des bouteilles', gereStock: true, tables: true, unite: 'bouteille' },
   { id: 'boulangerie', nom: 'Boulangerie / pâtisserie', icone: 'etoile', description: 'Pains, viennoiseries, gâteaux sur commande', gereStock: true, tables: false, unite: 'pièce' },
   { id: 'epicerie', nom: 'Épicerie / supérette / alimentation', icone: 'caisse', description: 'Code-barres, stock, carnet de crédit', gereStock: true, tables: false, unite: 'pièce' },
   { id: 'grossiste', nom: 'Grossiste / dépôt / distributeur', icone: 'stock', description: 'Cartons, sacs, gros volumes, crédit clients', gereStock: true, tables: false, unite: 'carton' },
@@ -80,6 +81,13 @@ export const CATEGORIES_DEPART = {
     { nom: 'Grillades', couleur: 'terre' },
     { nom: 'Boissons', couleur: 'bleu' },
     { nom: 'Desserts', couleur: 'safran' },
+  ],
+  cafe: [
+    { nom: 'Cafés', couleur: 'terre' },
+    { nom: 'Thés et infusions', couleur: 'vert' },
+    { nom: 'Jus et boissons fraîches', couleur: 'bleu' },
+    { nom: 'Pâtisseries', couleur: 'prune' },
+    { nom: 'Petit-déjeuner', couleur: 'safran' },
   ],
   maquis: [
     { nom: 'Plats', couleur: 'vert' },

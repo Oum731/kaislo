@@ -89,7 +89,8 @@ export const STATUTS_COMMANDE = [
 // ---------- Boutiques de l’accueil de kaislo.com ----------
 // Les métiers sont regroupés en rayons que les clients comprennent. L'ordre est celui de l'affichage.
 export const CATEGORIES_ANNUAIRE = [
-  { id: 'restauration', nom: 'Restaurants, maquis et cafés', emoji: '🍽️', types: ['restaurant', 'maquis', 'bar'] },
+  { id: 'restauration', nom: 'Restaurants et cafés', emoji: '🍽️', types: ['restaurant', 'cafe'] },
+  { id: 'bars', nom: 'Bars et maquis', emoji: '🍻', types: ['maquis', 'bar'] },
   { id: 'alimentation', nom: 'Alimentation et boulangeries', emoji: '🛒', types: ['epicerie', 'grossiste', 'boulangerie'] },
   { id: 'mode', nom: 'Mode, beauté et cosmétiques', emoji: '👗', types: ['boutique', 'beaute'] },
   { id: 'telephonie', nom: 'Téléphonie et électronique', emoji: '📱', types: ['telephonie'] },
