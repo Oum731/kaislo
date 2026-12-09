@@ -10,12 +10,14 @@ import { CONTACT_WHATSAPP } from '@/config';
 import { formatPrix } from '@/lib/utils/format';
 import { lireCommandesSuivies } from '@/lib/commandes-client';
 import { tr, tt } from '@/lib/i18n';
-import { useCompteClient, ouvrirCompte, actualiserCompte, enregistrerProfil, commandesDuCompte, rattacherCommandes, fermerCompte, supprimerCompte, demanderVerification, demanderRole } from '@/lib/compte-client';
+import { useCompteClient, ouvrirCompte, actualiserCompte, enregistrerProfil, commandesDuCompte, basculerFavoriProduit, rattacherCommandes, fermerCompte, supprimerCompte, demanderVerification, demanderRole } from '@/lib/compte-client';
 import { ChampCodeWhatsApp, OubliCode } from '@/components/site/VerificationNumero';
 import APropos from '@/components/site/APropos';
 import ChatBoutique from '@/components/site/ChatBoutique';
 import { useEnDirect } from '@/lib/rafraichir';
 import { NoterKaislo, InviteAvisKaislo } from '@/components/AvisKaislo';
+import { useHistorique, viderHistorique, retirerRecherche } from '@/lib/historique-client';
+import { fixerTexteRecherche, demanderRetourAccueil } from '@/lib/accueil-etat';
 import { appelApi } from '@/lib/api';
 
 const erreurTexte = (e) => (e.horsLigne ? tr('Pas de connexion internet : réessayez dans un instant.') : e.message);
@@ -164,8 +166,9 @@ function Rangee({ icone, titre, sous, surClic, danger }) {
 }
 
 /** Écran « Compte » : un menu de rubriques (profil, adresses, favoris, rôle, à propos), chacune sur son écran. Les commandes ont leur propre onglet. */
-function Connecte({ compte, boutiques, ouvrirBoutique }) {
+function Connecte({ compte, boutiques, ouvrirBoutique, surCommandes }) {
   const c = compte.client;
+  const hist = useHistorique();
   const [section, setSection] = useState(null); // null = le menu
   const [nom, setNom] = useState(c.nom);
   const [nouvelle, setNouvelle] = useState('');
@@ -177,7 +180,7 @@ function Connecte({ compte, boutiques, ouvrirBoutique }) {
   const nomBoutique = (slug) => boutiques.find((b) => b.slug === slug)?.nom || slug;
   const roleNom = (id) => Object.fromEntries(ROLES())[id];
 
-  const TITRES = { profil: tr('Mon profil'), adresses: tr('Mes adresses'), favoris: tr('Mes boutiques favorites'), role: tr('Devenir vendeur, livreur ou commercial'), avis: tr('Noter Kaislo'), apropos: tr('À propos') };
+  const TITRES = { profil: tr('Mon profil'), adresses: tr('Mes adresses'), favoris: tr('Mes favoris'), historique: tr('Mon historique'), role: tr('Devenir vendeur, livreur ou commercial'), avis: tr('Noter Kaislo'), apropos: tr('À propos') };
   if (section) {
     return (
       <div className="pile">
@@ -222,14 +225,61 @@ function Connecte({ compte, boutiques, ouvrirBoutique }) {
           </div>
         )}
         {section === 'favoris' && (
-          <div className="carte pile">
-            {c.favoris.length === 0 && <p className="petit muet">{tr('Touchez le cœur sur un produit ou une boutique pour la retrouver ici.')}</p>}
-            {c.favoris.map((slug) => (
-              <div key={slug} className="ligne espace">
-                <button className="lien" onClick={() => ouvrirBoutique(slug)}><Icone nom="coeur" taille="sm" style={{ fill: 'currentColor', verticalAlign: '-2px' }} /> {nomBoutique(slug)}</button>
-                <button className="lien petit" onClick={() => agir(enregistrerProfil({ favoris: c.favoris.filter((s) => s !== slug) }))}>{tr('Retirer')}</button>
+          <div className="pile">
+            <p className="petit muet">{tr('Le cœur d’un produit et celui d’une boutique sont indépendants : mettez en favori ce que vous voulez, séparément.')}</p>
+            <div className="carte pile">
+              <b>{tr('Boutiques')}</b>
+              {c.favoris.length === 0 && <p className="petit muet">{tr('Aucune boutique en favori.')}</p>}
+              {c.favoris.map((slug) => (
+                <div key={slug} className="ligne espace">
+                  <button className="lien" onClick={() => ouvrirBoutique(slug)}><Icone nom="coeur" taille="sm" style={{ fill: 'currentColor', verticalAlign: '-2px' }} /> {nomBoutique(slug)}</button>
+                  <button className="lien petit" onClick={() => agir(enregistrerProfil({ favoris: c.favoris.filter((s) => s !== slug) }))}>{tr('Retirer')}</button>
+                </div>
+              ))}
+            </div>
+            <div className="carte pile">
+              <b>{tr('Produits')}</b>
+              {(c.favorisProduits || []).length === 0 && <p className="petit muet">{tr('Aucun produit en favori : touchez le cœur d’un produit.')}</p>}
+              {(c.favorisProduits || []).map((p) => (
+                <div key={p.slug + p.produitId} className="ligne espace">
+                  <button className="lien" onClick={() => ouvrirBoutique(p.slug, p.nom)}><Icone nom="coeur" taille="sm" style={{ fill: 'currentColor', verticalAlign: '-2px' }} /> {p.nom || tr('Produit')} <span className="muet petit">· {p.boutique || nomBoutique(p.slug)}</span></button>
+                  <button className="lien petit" onClick={() => agir(basculerFavoriProduit(p))}>{tr('Retirer')}</button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+        {section === 'historique' && (
+          <div className="pile">
+            <p className="petit muet">{tr('Vos dernières recherches et les boutiques ou produits que vous avez consultés, pour retrouver vos habitudes. Vous seul les voyez, et vous pouvez tout effacer.')}</p>
+            <div className="carte pile">
+              <div className="ligne espace"><b>{tr('Recherches récentes')}</b>{hist.recherches.length > 0 && <button className="lien petit" onClick={() => viderHistorique('recherches')}>{tr('Effacer')}</button>}</div>
+              {hist.recherches.length === 0 && <p className="petit muet">{tr('Aucune recherche pour le moment.')}</p>}
+              <div className="acc-puces">
+                {hist.recherches.slice(0, 12).map((r) => (
+                  <span key={r.q} className="acc-puce acc-puce-histo">
+                    <button type="button" onClick={() => { fixerTexteRecherche(r.q); demanderRetourAccueil(); }}>{r.q}</button>
+                    <button type="button" aria-label={tr('Retirer cette recherche')} onClick={() => retirerRecherche(r.q)}>×</button>
+                  </span>
+                ))}
               </div>
-            ))}
+            </div>
+            <div className="carte pile">
+              <div className="ligne espace"><b>{tr('Consultés récemment')}</b>{hist.vus.length > 0 && <button className="lien petit" onClick={() => viderHistorique('vus')}>{tr('Effacer')}</button>}</div>
+              {hist.vus.length === 0 && <p className="petit muet">{tr('Aucune boutique ni produit consulté pour le moment.')}</p>}
+              {hist.vus.slice(0, 15).map((v, i) => (
+                <div key={v.slug + v.produit + i} className="ligne espace">
+                  <button className="lien" onClick={() => ouvrirBoutique(v.slug, v.produit)}>{v.produit ? v.produit + ' · ' : ''}{v.nom || nomBoutique(v.slug)}</button>
+                  <span className="tres-petit muet">{new Date(v.le).toLocaleDateString()}</span>
+                </div>
+              ))}
+            </div>
+            <div className="carte pile">
+              <b>{tr('Mes commandes')}</b>
+              <p className="petit muet">{tr('Retrouvez toutes vos commandes passées, avec leurs articles, dans l’onglet Commandes.')}</p>
+              <button type="button" className="btn secondaire petit" onClick={surCommandes}>{tr('Voir mes commandes')}</button>
+            </div>
+            {(hist.recherches.length > 0 || hist.vus.length > 0) && <button type="button" className="btn danger petit" onClick={() => viderHistorique('tout')}>{tr('Effacer tout mon historique')}</button>}
           </div>
         )}
         {section === 'role' && (
@@ -266,7 +316,8 @@ function Connecte({ compte, boutiques, ouvrirBoutique }) {
       <div className="acc-rangees">
         <Rangee icone="utilisateur" titre={tr('Mon profil')} surClic={() => setSection('profil')} />
         <Rangee icone="pin" titre={tr('Mes adresses')} sous={c.adresses.length ? String(c.adresses.length) : null} surClic={() => setSection('adresses')} />
-        <Rangee icone="coeur" titre={tr('Mes boutiques favorites')} sous={c.favoris.length ? String(c.favoris.length) : null} surClic={() => setSection('favoris')} />
+        <Rangee icone="coeur" titre={tr('Mes favoris')} sous={(c.favoris.length + (c.favorisProduits || []).length) ? tr('{0} boutique(s) · {1} produit(s)', [c.favoris.length, (c.favorisProduits || []).length]) : null} surClic={() => setSection('favoris')} />
+        <Rangee icone="horloge" titre={tr('Mon historique')} sous={tr('Recherches et consultations')} surClic={() => setSection('historique')} />
         <Rangee icone="clients" titre={tr('Devenir vendeur, livreur ou commercial')} sous={c.role?.souhaite ? roleNom(c.role.souhaite) + ' · ' + (c.role.traite ? tr('Traitée') : tr('En cours')) : null} surClic={() => setSection('role')} />
         <Rangee icone="etoile" titre={tr('Noter Kaislo')} sous={tr('Application, commandes, livraison')} surClic={() => setSection('avis')} />
         <Rangee icone="carnet" titre={tr('À propos')} surClic={() => setSection('apropos')} />
@@ -276,7 +327,7 @@ function Connecte({ compte, boutiques, ouvrirBoutique }) {
   );
 }
 
-export default function CompteClient({ pays, boutiques = [], surFermer, ouvrirBoutique }) {
+export default function CompteClient({ pays, boutiques = [], surFermer, ouvrirBoutique, surCommandes }) {
   const compte = useCompteClient();
   return (
     <div className="annuaire">
@@ -284,7 +335,7 @@ export default function CompteClient({ pays, boutiques = [], surFermer, ouvrirBo
         <button type="button" className="btn secondaire petit" onClick={surFermer}>← {tr('Retour aux boutiques')}</button>
         <h2 style={{ margin: 0 }}>{tr('Compte')}</h2>
       </div>
-      {compte ? <Connecte compte={compte} boutiques={boutiques} ouvrirBoutique={ouvrirBoutique} /> : <><Formulaire pays={pays} /><APropos /></>}
+      {compte ? <Connecte compte={compte} boutiques={boutiques} ouvrirBoutique={ouvrirBoutique} surCommandes={surCommandes} /> : <><Formulaire pays={pays} /><APropos /></>}
     </div>
   );
 }
