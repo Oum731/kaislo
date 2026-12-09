@@ -4,6 +4,8 @@
 // prix au mois et à l'année (2 mois offerts), tarif fondateur.
 // Commerce en ligne : tarif calculé par le serveur. Démo / sans serveur : grille par défaut.
 // ------------------------------------------------------------
+import { COMMISSION, tauxAccueil, tauxDirect } from '@/lib/donnees/commission';
+import { TYPES_RESTAURATION } from '@/lib/donnees/restauration';
 import { useEffect, useState } from 'react';
 import { useKaislo } from '@/store/kaislo';
 import { etatAbonnement, LIBELLES_STATUT, DUREE_ESSAI_JOURS } from '@/lib/donnees/abonnement';
@@ -82,14 +84,52 @@ function ReleveCommissions() {
           </>
         )}
       </div>
+      <CommentCaSePasse />
       <p className="tres-petit muet">{tr('Une question sur la commission ? Bouton « Discuter avec nous » ou écran Aide.')}</p>
+    </div>
+  );
+}
+
+/** Un restaurant (café, bar, maquis) est à la commission : pas de prix d'abonnement, sauf s'il a déjà payé une période d'abonnement. */
+export function sansAbonnement(commerce) {
+  const ab = commerce?.abonnement;
+  return TYPES_RESTAURATION.includes(commerce?.type) && !(ab?.statut === 'actif' && ab?.modele !== 'commission');
+}
+
+// Démo ou commerce pas encore relié au serveur : un restaurant voit la commission (jamais un prix d'abonnement)
+function CommissionExplication() {
+  return (
+    <div className="pile">
+      <div className="carte pile abo-etat">
+        <p className="petit muet">{tr('Formule commission')}</p>
+        <h3>{tr('Pas d’abonnement : vous payez seulement quand vous vendez')}</h3>
+        <p className="petit">{tr('Kaislo prélève {0} % sur les commandes trouvées grâce à Kaislo et {1} % sur celles de vos propres clients (lien direct), hors frais de livraison. La caisse et le stock restent sans frais.', [tauxAccueil, tauxDirect])}</p>
+      </div>
+      <CommentCaSePasse />
+    </div>
+  );
+}
+
+function CommentCaSePasse() {
+  return (
+    <div className="carte pile">
+      <b>{tr('Comment ça se passe')}</b>
+      <p className="petit">{tr('1. Vos {0} premiers jours : aucune commission.', [COMMISSION.joursSansCommission])}</p>
+      <p className="petit">{tr('2. Ensuite, chaque commande livrée ou retirée qui passe par Kaislo porte une commission : {0} % si le client vient de l’accueil de Kaislo, {1} % s’il vient de votre lien direct ou de votre code QR.', [tauxAccueil, tauxDirect])}</p>
+      <p className="petit">{tr('3. Les frais de livraison ne portent pas de commission, et une commande remboursée n’en porte aucune.')}</p>
+      <p className="petit">{tr('4. Chaque mois, le relevé ci-dessus liste la commission commande par commande. Vous la réglez à Kaislo le mois suivant : l’équipe vous écrit. Kaislo ne touche jamais l’argent de vos clients.')}</p>
     </div>
   );
 }
 
 export default function AbonnementCommerce() {
   const s = useKaislo();
-  return s.d.commerce.abonnement?.modele === 'commission' && estServeur(s.d) && !s.estDemoActuel() ? <ReleveCommissions /> : <AbonnementClassique />;
+  const ab = s.d.commerce.abonnement;
+  const modele = ab?.modele;
+  if (modele === 'commission' && estServeur(s.d) && !s.estDemoActuel()) return <ReleveCommissions />;
+  // Un restaurant qui a déjà payé sa période d'abonnement la voit jusqu'au bout ; les autres ne voient que la commission
+  if (sansAbonnement(s.d.commerce)) return <CommissionExplication />;
+  return <AbonnementClassique />;
 }
 
 function AbonnementClassique() {

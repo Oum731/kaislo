@@ -1,6 +1,7 @@
 // ------------------------------------------------------------
 // Page "Logiciel de gestion des ventes pour restaurant" (référencement Google)
 // ------------------------------------------------------------
+import { COMMISSION, tauxAccueil, tauxDirect } from '@/lib/donnees/commission';
 import PageMetier from '@/components/site/PageMetier';
 import { LIEN_DEMO_RESTO } from '@/components/site/Site';
 import { metaPage } from '@/lib/seo';
@@ -67,7 +68,7 @@ const contenu = () => ({
     [tr('Et pour la vente à emporter ?'), tr('Validez directement la vente depuis l’écran de vente, ou créez une table « À emporter » pour envoyer la commande en cuisine.')],
     [tr('Faut-il une imprimante ?'), tr('Non, c’est facultatif : l’aperçu du ticket s’affiche à l’écran. Pour imprimer, une imprimante thermique Bluetooth 58 ou 80 mm suffit.')],
     [tr('Puis-je envoyer l’addition par WhatsApp ?'), tr('Oui : pour une livraison ou une commande par téléphone, cochez « Client à distance » et le reçu s’ouvre dans WhatsApp, prêt à être envoyé.')],
-    [tr('Combien ça coûte ?'), tr('Essai gratuit de 15 jours, puis un abonnement selon votre métier : au prix de votre pays (voir la page Tarifs), 1 poste et 5 vendeurs inclus, 2 mois offerts à l’année. Détail sur la page Tarifs.')],
+    [tr('Combien ça coûte ?'), tr('Pas d’abonnement pour les restaurants. La caisse, les tables, le ticket cuisine et le stock sont sans frais. Kaislo prélève seulement un pourcentage sur les commandes livrées ou retirées qui passent par Kaislo : {0} % pour les clients venus de l’accueil de kaislo.com, {1} % pour vos propres clients (lien direct, code QR), et rien pendant les {2} premiers jours.', [tauxAccueil, tauxDirect, COMMISSION.joursSansCommission])],
   ],
   titreFinal: tr('Testez la démo restaurant de Kaislo.'),
   texteFinal: tr('Un restaurant de démonstration déjà rempli : tables occupées, plats, statistiques. Ou créez directement le vôtre.'),
