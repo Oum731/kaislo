@@ -2914,6 +2914,7 @@ export const EN = {
   "« {0} » est une ville de {1}, alors que le pays choisi est {2} : changez le pays ou la ville.": "“{0}” is a city in {1}, but the country chosen is {2}: change the country or the city.",
   "Boutiques par ville": "Shops by city",
   "Explorer": "Explore",
+  "Retour au compte": "Back to account",
   "Mettre la boutique en favori": "Add the shop to favourites",
   "Mes produits favoris": "My favourite products",
   "Mettre cette boutique en favori": "Add this shop to favourites",
