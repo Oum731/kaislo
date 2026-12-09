@@ -879,12 +879,11 @@ export function FeuilleMenu() {
   const liens = liensMenu(s).slice(4);
   return (
     <Feuille titre={tr('Menu')} surFermer={s.fermer}>
-      <div className="liste">
-        {liens.map(([ecran, libelle, icone]) => (
-          <button key={ecran} className="liste-item" onClick={() => s.allerA(ecran)}>
-            <span className="mini-emoji teinte-vert"><Icone nom={icone} /></span>
-            <b className="grandit">{libelle}</b>
-            <Icone nom="droite" className="muet" />
+      <div className="tuiles-menu">
+        {liens.map(([ecran, libelle, icone, pastille]) => (
+          <button key={ecran} className={'tuile-menu' + (s.ecran === ecran ? ' actif' : '')} onClick={() => s.allerA(ecran)}>
+            <span className="tuile-menu-icone"><Icone nom={icone} />{pastille ? <i className="tuile-menu-pastille">{pastille}</i> : null}</span>
+            <b>{libelle}</b>
           </button>
         ))}
       </div>
