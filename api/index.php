@@ -21,6 +21,7 @@
 //   GET/POST /api/sauvegardes[/restaurer]   copies datées des données d'un commerce en ligne (voir lib/sauvegardes.php)
 //   GET/POST /api/admin/push[/abonner|/desabonner]   alertes de l'équipe sur ses appareils (voir lib/alertes-equipe.php)
 //   GET /api/factures, GET /api/admin/factures, POST /api/admin/avoir   factures et factures d'avoir d'abonnement émises par Amorac (voir lib/facturation.php)
+//   GET /api/admin/activite   journal d'activité de l'équipe : inscriptions, premières commandes, avis… (voir lib/alertes-equipe.php)
 //   GET /api/admin/marketing   tableau de bord marketing : commerces actifs par ville, commandes, conversion des essais (voir lib/marketing.php)
 //   GET/POST /api/admin/retours   carnet des retours utilisateurs de l'équipe Kaislo (voir lib/retours.php)
 //   GET  /api/tarifs        formules et règles en vigueur (voir lib/tarifs.php)
@@ -188,6 +189,7 @@ try {
         'POST /avis-kaislo' => routeAvisKaisloEcrire(),
         'GET /admin/avis-kaislo' => routeAdminAvisKaislo(),
         'GET /admin/marketing' => routeAdminMarketing(),
+        'GET /admin/activite' => routeAdminActivite(),
         'GET /stories' => routeStoriesLire(),
         'POST /stories' => routeStoriesEcrire(),
         'POST /public/commande' => routeCommandePublique(),
@@ -422,7 +424,8 @@ function routeInscription(): never
     if ($typePrecis || $paysPrecis) requete('UPDATE commerces SET type_precis = ?, pays_precis = ? WHERE id = ?', [$typePrecis, $paysPrecis, $idCommerce]);
     enregistrerSaisiesLibres($idCommerce, $type, $typePrecis, $pays, $paysPrecis, $ville);
     $ligneCommerce = requete('SELECT * FROM commerces WHERE id = ?', [$idCommerce])->fetch();
-    alerterEquipe('inscription', 'Nouveau commerce : ' . $nom, "$type · $ville ($pays)",
+    $restau = in_array($type, TYPES_RESTAURATION, true);
+    alerterEquipe('inscription', ($restau ? 'Nouveau restaurant : ' : 'Nouveau commerce : ') . $nom, "$type · $ville ($pays)",
         'Kaislo — nouveau commerce : ' . $nom,
         "Un commerce vient de s'inscrire.\n\nCommerce : $nom (code $code)\nActivité : $type\nLieu : $quartier, $ville ($pays)\nGérant : $nomGerant ($telGerant)\nTéléphone du commerce : {$numCommerce['affichage']}\n"
             . ($commercial ? "Apporté par le commercial : {$commercial['code']}\n" : '') . ($parrainCommerce ? "Parrainé par le commerce : {$parrainCommerce['code']}\n" : '')

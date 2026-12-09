@@ -24,6 +24,9 @@ function appareilsEquipe(): array
  */
 function alerterEquipe(string $type, string $titre, string $texte, ?string $sujetEmail = null, ?string $corpsEmail = null, string $url = '/admin/'): void
 {
+    journalActivite($type, $titre, $texte);
+    // Types mis en sourdine dans le .env (AlertesEquipeMuet=client,commande) : on les garde dans le journal, sans e-mail ni notification
+    if (in_array($type, typesAlertesMuets(), true)) return;
     if ($sujetEmail !== null) envoyerEmail(lireFichierEnvCle('EmailEquipe') ?? 'contact@kaislo.com', $sujetEmail, (string) $corpsEmail);
     apresReponse(function () use ($type, $titre, $texte, $url) {
         try {
@@ -31,6 +34,42 @@ function alerterEquipe(string $type, string $titre, string $texte, ?string $suje
             if ($appareils) diffuserPush($appareils, ABONNES_EQUIPE, $type, $titre, $texte, $url);
         } catch (Throwable) { /* l'alerte est un plus : jamais d'erreur visible */ }
     });
+}
+
+/** « 3 500 FCFA » pour les textes d'alerte. */
+function formatMontantAlerte(float $m, string $devise): string
+{
+    return rtrim(rtrim(number_format($m, 2, ',', ' '), '0'), ',') . ' ' . $devise;
+}
+
+/** Types d'alertes sans e-mail ni notification (le journal les garde). */
+function typesAlertesMuets(): array
+{
+    return array_values(array_filter(array_map('trim', explode(',', strtolower((string) (lireFichierEnvCle('AlertesEquipeMuet') ?? ''))))));
+}
+
+/** Écrit l'événement dans le journal d'activité (jamais d'erreur visible ; on garde 90 jours). */
+function journalActivite(string $type, string $titre, string $texte): void
+{
+    try {
+        requete('INSERT INTO activite_equipe (id, type, titre, texte, cree_le) VALUES (?, ?, ?, ?, ?)', [nouvelId('ae'), mb_substr($type, 0, 20), mb_substr($titre, 0, 200), mb_substr($texte, 0, 300), maintenant()]);
+        if (random_int(1, 50) === 1) requete('DELETE FROM activite_equipe WHERE cree_le < ?', [maintenant(-90 * 86400)]);
+    } catch (Throwable) { /* le journal est un plus */ }
+}
+
+/** GET /api/admin/activite[?type=] : derniers événements (inscriptions, premières commandes, avis…) pour suivre l'évolution de Kaislo. */
+function routeAdminActivite(): never
+{
+    adminConnecte();
+    $type = trim((string) ($_GET['type'] ?? ''));
+    $lignes = $type !== ''
+        ? requete('SELECT type, titre, texte, cree_le FROM activite_equipe WHERE type = ? ORDER BY cree_le DESC LIMIT 200', [$type])->fetchAll()
+        : requete('SELECT type, titre, texte, cree_le FROM activite_equipe ORDER BY cree_le DESC LIMIT 200')->fetchAll();
+    $depuis = maintenant(-7 * 86400);
+    $parType = [];
+    foreach (requete('SELECT type, COUNT(*) AS n FROM activite_equipe WHERE cree_le >= ? GROUP BY type', [$depuis])->fetchAll() as $r) $parType[$r['type']] = (int) $r['n'];
+    header('Cache-Control: private, no-store');
+    repondre(['ok' => true, 'evenements' => array_map(fn ($r) => ['type' => $r['type'], 'titre' => $r['titre'], 'texte' => (string) $r['texte'], 'le' => $r['cree_le']], $lignes), 'parType7j' => $parType]);
 }
 
 function lienAdmin(): string
