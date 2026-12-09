@@ -2914,6 +2914,7 @@ export const EN = {
   "« {0} » est une ville de {1}, alors que le pays choisi est {2} : changez le pays ou la ville.": "“{0}” is a city in {1}, but the country chosen is {2}: change the country or the city.",
   "Boutiques par ville": "Shops by city",
   "Explorer": "Explore",
+  "Retour au compte": "Back to account",
   "Commandes en ligne en cours": "Online orders in progress",
   "Changer l’étape à la main": "Change the step manually",
   "Aucune commande en attente. Les nouvelles commandes apparaissent ici toutes seules.": "No pending orders. New orders appear here by themselves.",

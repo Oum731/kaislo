@@ -181,9 +181,9 @@ function Connecte({ compte, boutiques, ouvrirBoutique }) {
   if (section) {
     return (
       <div className="pile">
-        <div className="ligne" style={{ gap: 8 }}>
-          <button type="button" className="btn secondaire petit" onClick={() => { setSection(null); setMessage(''); }}>← {tr('Compte')}</button>
-          <h3 style={{ margin: 0 }}>{TITRES[section]}</h3>
+        <div className="ligne" style={{ gap: 10 }}>
+          <button type="button" className="bouton-retour" onClick={() => { setSection(null); setMessage(''); }} aria-label={tr('Retour au compte')}><Icone nom="gauche" /></button>
+          <h2 style={{ margin: 0 }}>{TITRES[section]}</h2>
         </div>
         {section === 'profil' && (
           <>
@@ -280,10 +280,7 @@ export default function CompteClient({ pays, boutiques = [], surFermer, ouvrirBo
   const compte = useCompteClient();
   return (
     <div className="annuaire">
-      <div className="ligne" style={{ gap: 8 }}>
-        <button type="button" className="btn secondaire petit" onClick={surFermer}>← {tr('Retour aux boutiques')}</button>
-        <h2 style={{ margin: 0 }}>{tr('Compte')}</h2>
-      </div>
+      <h1 className="acc-titre-ecran">{tr('Compte')}</h1>
       {compte ? <Connecte compte={compte} boutiques={boutiques} ouvrirBoutique={ouvrirBoutique} /> : <><Formulaire pays={pays} /><APropos /></>}
     </div>
   );

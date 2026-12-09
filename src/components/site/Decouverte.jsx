@@ -231,7 +231,7 @@ export default function Decouverte() {
   if (ouverte) {
     return (
       <div className="decouverte-boutique" role="dialog" aria-modal="true">
-        <div className="decouverte-boutique-barre"><button type="button" className="btn secondaire petit" onClick={fermer}>← {tr('Retour aux boutiques')}</button><LogoLien href={chemin('/')}><Marque taille={28} /> {tr('Kaislo')}</LogoLien></div>
+        <div className="decouverte-boutique-barre"><button type="button" className="bouton-retour" onClick={fermer} aria-label={tr('Retour')}><Icone nom="gauche" /></button><LogoLien href={chemin('/')}><Marque taille={28} /> {tr('Kaislo')}</LogoLien></div>
         <Boutique slugFixe={ouverte} origine={origine} panierOuvertDepart={panierDepart} />
       </div>
     );

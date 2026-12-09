@@ -2133,3 +2133,7 @@ button.tb-tr { cursor: pointer; }
 .prevenir-client { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 10px; border-radius: 12px; background: var(--safran-clair); color: var(--safran-fonce); }
 .tb-articles { margin: 0; padding-left: 18px; font-size: 13px; display: grid; gap: 2px; }
 .tb-cmd { display: grid; gap: 8px; }
+
+/* Un seul bouton de retour par écran : une flèche ronde, sans texte */
+.bouton-retour { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--bordure); color: var(--encre); box-shadow: 0 2px 8px rgba(20, 33, 28, 0.08); cursor: pointer; }
+.bouton-retour:hover { background: var(--vert-tres-clair); }
