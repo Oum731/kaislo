@@ -29,7 +29,7 @@ async function demarrer() {
     const type = r.headers.get('content-type') || '';
     return type.includes('json') ? { statut: r.status, ...(await r.json()) } : { statut: r.status, entetes: r.headers, octets: Buffer.from(await r.arrayBuffer()) };
   };
-  const g = await api('POST', '/inscription', { commerce: { nom: 'Maquis Story', type: 'maquis', pays: 'MA', ville: 'Casablanca', quartier: 'Maarif', telephone: '0612360001' }, gerant: { nom: 'Hassan', telephone: '0612360002', pin: '1234' }, conditionsAcceptees: true });
+  const g = await api('POST', '/inscription', { commerce: { nom: 'Maquis Story', type: 'restaurant', pays: 'MA', ville: 'Casablanca', quartier: 'Maarif', telephone: '0612360001' }, gerant: { nom: 'Hassan', telephone: '0612360002', pin: '1234' }, conditionsAcceptees: true });
   assert.equal(g.statut, 201, JSON.stringify(g));
   await api('POST', '/donnees', { elements: [{ type: 'produits', id: 'p1', modifieLe: new Date().toISOString(), contenu: { id: 'p1', nom: 'Poulet', prix: 100, actif: true, enLigne: true, groupes: [] } }] }, g.jeton);
   assert.equal((await api('POST', '/boutique', { actif: true, slug: 'maquis-story', whatsapp: '0612360001', conditionsAcceptees: true }, g.jeton)).ok, true);

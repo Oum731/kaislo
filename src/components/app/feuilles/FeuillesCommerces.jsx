@@ -5,7 +5,7 @@
 // comptes du soir ne se mélangent pas avec ceux des autres.
 // ------------------------------------------------------------
 import { quartiersExemples } from '@/lib/donnees/liste-pays';
-import { reglementRestauration } from '@/lib/donnees/restauration';
+import { reglementRestauration, typeRefuse } from '@/lib/donnees/restauration';
 import { ConfirmationRestauration } from '../AvisRestauration';
 import { useEffect, useState } from 'react';
 import { useKaislo } from '@/store/kaislo';
@@ -140,7 +140,7 @@ export function FeuilleAjoutCommerce() {
         <div className="duo">
           <label className="champ"><span>{tr('Activité')}</span>
             <select value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })}>
-              {TYPES_COMMERCE.filter((t) => reglementRestauration(s.d.commerce.pays, t.id) !== 'desactive').map((t) => <option key={t.id} value={t.id}>{tt(t.nom)}</option>)}
+              {TYPES_COMMERCE.filter((t) => reglementRestauration(s.d.commerce.pays, t.id) !== 'desactive' && !typeRefuse(s.d.commerce.pays, t.id)).map((t) => <option key={t.id} value={t.id}>{tt(t.nom)}</option>)}
             </select>
           </label>
           <ChampVille libelle={tr('Ville')} pays={s.d.commerce.pays} valeur={f.ville} surChanger={(v) => setF({ ...f, ville: v })} />

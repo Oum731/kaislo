@@ -40,7 +40,7 @@ before(async () => {
 after(() => { serveur?.kill(); fs.rmSync(dossier, { recursive: true, force: true }); });
 
 test('règle par pays et par type de commerce (même règle côté site)', () => {
-  assert.deepEqual(TYPES_RESTAURATION, ['restaurant', 'maquis', 'bar']);
+  assert.deepEqual(TYPES_RESTAURATION, ['restaurant', 'cafe', 'maquis', 'bar']);
   for (const p of ['BE', 'FR', 'CA']) for (const t of TYPES_RESTAURATION) assert.equal(reglementRestauration(p, t), 'avis', p + ' ' + t);
   assert.equal(reglementRestauration('CI', 'restaurant'), '');
   assert.equal(reglementRestauration('BE', 'epicerie'), '', 'une épicerie belge n’est pas concernée');

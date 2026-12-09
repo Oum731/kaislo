@@ -19,7 +19,7 @@ test('activité : chaque inscription et jalon est dans le journal de l’équipe
   const U = `http://127.0.0.1:${port}/api`;
   for (let i = 0; i < 50; i++) { try { if ((await fetch(U + '/sante')).ok) break; } catch { /* démarrage */ } await new Promise((r) => setTimeout(r, 100)); }
   const api = async (m, c, corps, jeton) => { const r = await fetch(U + c, { method: m, headers: { 'Content-Type': 'application/json', ...(jeton ? { Authorization: 'Bearer ' + jeton } : {}) }, body: corps ? JSON.stringify(corps) : undefined }); return { statut: r.status, ...(await r.json()) }; };
-  const g = await api('POST', '/inscription', { commerce: { nom: 'Maquis Activité', type: 'maquis', pays: 'MA', ville: 'Casablanca', quartier: 'Maarif', telephone: '0612370001' }, gerant: { nom: 'Hassan', telephone: '0612370002', pin: '1234' }, conditionsAcceptees: true });
+  const g = await api('POST', '/inscription', { commerce: { nom: 'Maquis Activité', type: 'restaurant', pays: 'MA', ville: 'Casablanca', quartier: 'Maarif', telephone: '0612370001' }, gerant: { nom: 'Hassan', telephone: '0612370002', pin: '1234' }, conditionsAcceptees: true });
   assert.equal(g.statut, 201, JSON.stringify(g));
   const admin = (await api('POST', '/admin/installer', { cle: 'cle-de-test-0123456789', nom: 'Équipe', email: 'equipe@kaislo.test', motDePasse: 'MotDePasse2026' })).jeton;
   assert.equal((await api('GET', '/admin/activite')).statut, 401);

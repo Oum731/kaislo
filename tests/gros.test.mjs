@@ -85,7 +85,7 @@ test('fiche article : le bloc gros est vérifié', () => {
 });
 
 test('jamais de vente en gros pour la restauration (restaurant, snack, fast-food, bar)', () => {
-  for (const type of ['restaurant', 'maquis', 'bar']) {
+  for (const type of ['restaurant', 'cafe', 'maquis', 'bar']) {
     assert.equal(grosDisponible({ type }), false, type);
     assert.equal(venteEnGros({ commerce: { type }, produits: [coca] }), false, type);
   }

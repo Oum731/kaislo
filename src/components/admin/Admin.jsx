@@ -818,7 +818,7 @@ function VueMarketing({ ctx }) {
           <>
             <div className="ad-kpis">
               <div className="ad-kpi"><span className="ad-kpi-t">Commerces actifs</span><b>{t.actifs ?? 0}</b><span className="ad-kpi-s">{t.commerces ?? 0} inscrits · {t.inscrits7j ?? 0} cette semaine</span></div>
-              <div className="ad-kpi"><span className="ad-kpi-t">Restaurants actifs</span><b>{t.restaurantsActifs ?? 0}</b><span className="ad-kpi-s">objectif : 30 à 50 dans une ville</span></div>
+              <div className="ad-kpi"><span className="ad-kpi-t">Restaurants et cafés actifs</span><b>{t.restaurantsActifs ?? 0}</b><span className="ad-kpi-s">objectif : 30 à 50 dans une ville</span></div>
               <div className="ad-kpi"><span className="ad-kpi-t">Commandes (30 jours)</span><b>{t.commandes30j ?? 0}</b><span className="ad-kpi-s">{t.commandesLivrees30j ?? 0} livrées</span></div>
               <div className="ad-kpi"><span className="ad-kpi-t">Conversion des essais</span><b>{pct(t.conversion)}</b><span className="ad-kpi-s">{t.payes ?? 0} payés · {t.essaisEnCours ?? 0} essais en cours · {t.essaisTermines ?? 0} terminés sans paiement</span></div>
             </div>
@@ -827,7 +827,7 @@ function VueMarketing({ ctx }) {
                 <div key={v.pays + v.ville} className="liste-item">
                   <span className="texte-commerce">
                     <b className="bloc-texte">{v.ville} · {v.pays || '?'}</b>
-                    <span className="tres-petit muet bloc-texte">{v.actifs} actifs sur {v.commerces} · {v.restaurantsActifs} restaurants/maquis · {v.boutiquesEnLigne} boutiques en ligne · {v.commandes30j} commandes (30 j) · essais : {v.payes} payés, {v.essaisEnCours} en cours, {v.essaisTermines} terminés · conversion {pct(v.conversion)}</span>
+                    <span className="tres-petit muet bloc-texte">{v.actifs} actifs sur {v.commerces} · {v.restaurantsActifs} restaurants/cafés{v.barsActifs ? ' · ' + v.barsActifs + ' bars/maquis' : ''} · {v.boutiquesEnLigne} boutiques en ligne · {v.commandes30j} commandes (30 j) · essais : {v.payes} payés, {v.essaisEnCours} en cours, {v.essaisTermines} terminés · conversion {pct(v.conversion)}</span>
                   </span>
                 </div>
               ))}

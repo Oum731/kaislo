@@ -6,7 +6,14 @@
 // ------------------------------------------------------------
 import { DONNEES_PAYS } from './liste-pays.js';
 
-export const TYPES_RESTAURATION = ['restaurant', 'maquis', 'bar'];
+export const TYPES_RESTAURATION = ['restaurant', 'cafe', 'maquis', 'bar'];
+/** Bars et maquis (boissons, alcool) : ni restaurants ni cafés, ils ont leurs propres rayons et ne sont pas proposés partout. */
+export const TYPES_BARS = ['maquis', 'bar'];
+
+/** Vrai si ce type de commerce n'est pas proposé dans ce pays (champ « typesRefuses » de pays.json). */
+export function typeRefuse(paysId, typeId) {
+  return !!DONNEES_PAYS.find((p) => p.id === paysId)?.typesRefuses?.includes(typeId);
+}
 
 /** '' (rien de particulier) | 'avis' (confirmation obligatoire à l'inscription) | 'desactive' (non proposé) */
 export function reglementRestauration(paysId, typeId) {

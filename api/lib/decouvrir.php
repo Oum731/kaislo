@@ -19,7 +19,8 @@
 
 // Catégories de commerces pour les pages « restaurants à Casablanca », « épiceries à Abidjan »… : ce que les gens tapent vraiment dans Google
 const CATEGORIES_SEO = [
-    'restaurants' => ['nom' => 'Restaurants, maquis et cafés', 'court' => 'Restaurants', 'types' => ['restaurant', 'maquis', 'bar'], 'schema' => 'Restaurant', 'atout' => 'menus, prix et livraison'],
+    'restaurants' => ['nom' => 'Restaurants et cafés', 'court' => 'Restaurants', 'types' => ['restaurant', 'cafe'], 'schema' => 'Restaurant', 'atout' => 'menus, prix et livraison'],
+    'bars-maquis' => ['nom' => 'Bars et maquis', 'court' => 'Bars et maquis', 'types' => ['maquis', 'bar'], 'schema' => 'BarOrPub', 'atout' => 'carte, boissons et livraison'],
     'epiceries-boulangeries' => ['nom' => 'Épiceries, boulangeries et grossistes', 'court' => 'Épiceries et boulangeries', 'types' => ['epicerie', 'grossiste', 'boulangerie'], 'schema' => 'GroceryStore', 'atout' => 'produits, prix et livraison'],
     'mode-beaute' => ['nom' => 'Mode, beauté et cosmétiques', 'court' => 'Boutiques de mode et beauté', 'types' => ['boutique', 'beaute'], 'schema' => 'ClothingStore', 'atout' => 'articles, prix et livraison'],
     'telephonie' => ['nom' => 'Téléphonie et électronique', 'court' => 'Boutiques de téléphonie', 'types' => ['telephonie'], 'schema' => 'ElectronicsStore', 'atout' => 'téléphones, accessoires et prix'],

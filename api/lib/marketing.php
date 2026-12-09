@@ -18,7 +18,7 @@ function cleVilleMarketing(string $ville): string
 function chiffresMarketing(array $commerces, array $commandes30j, string $aujourdhui): array
 {
     $villes = [];
-    $vide = fn (string $pays, string $nom) => ['pays' => $pays, 'ville' => $nom, 'commerces' => 0, 'actifs' => 0, 'restaurants' => 0, 'restaurantsActifs' => 0, 'boutiquesEnLigne' => 0, 'essaisEnCours' => 0, 'essaisTermines' => 0, 'payes' => 0, 'commandes30j' => 0, 'commandesLivrees30j' => 0, 'inscrits7j' => 0];
+    $vide = fn (string $pays, string $nom) => ['pays' => $pays, 'ville' => $nom, 'commerces' => 0, 'actifs' => 0, 'restaurants' => 0, 'restaurantsActifs' => 0, 'bars' => 0, 'barsActifs' => 0, 'boutiquesEnLigne' => 0, 'essaisEnCours' => 0, 'essaisTermines' => 0, 'payes' => 0, 'commandes30j' => 0, 'commandesLivrees30j' => 0, 'inscrits7j' => 0];
     $il7 = date('Y-m-d', strtotime($aujourdhui . ' -7 days'));
     $parId = [];
     foreach ($commerces as $c) {
@@ -27,13 +27,15 @@ function chiffresMarketing(array $commerces, array $commandes30j, string $aujour
         $villes[$cle] ??= $vide(strtoupper((string) $c['pays']), trim((string) $c['ville']) !== '' ? trim((string) $c['ville']) : 'Ville non renseignée');
         $parId[$c['id']] = $cle;
         $v = &$villes[$cle];
-        $resto = in_array($c['type'], TYPES_RESTAURATION, true);
+        $bar = in_array($c['type'], TYPES_BARS, true);
+        $resto = !$bar && in_array($c['type'], TYPES_RESTAURATION, true); // restaurants et cafés ; les bars et maquis sont comptés à part
         $statut = (string) $c['statut'];
         $actif = in_array($statut, ['essai', 'actif'], true);
         $paye = !empty($c['periode_fin']) && empty($c['periode_provisoire']);
         $v['commerces']++;
         if ($resto) $v['restaurants']++;
-        if ($actif) { $v['actifs']++; if ($resto) $v['restaurantsActifs']++; }
+        if ($bar) $v['bars']++;
+        if ($actif) { $v['actifs']++; if ($resto) $v['restaurantsActifs']++; if ($bar) $v['barsActifs']++; }
         if ($actif && (int) ($c['boutique_active'] ?? 0) === 1) $v['boutiquesEnLigne']++;
         if (substr((string) $c['cree_le'], 0, 10) >= $il7) $v['inscrits7j']++;
         if ($paye) $v['payes']++;
