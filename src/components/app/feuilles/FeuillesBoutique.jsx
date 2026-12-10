@@ -90,7 +90,7 @@ function CodesPromo() {
 }
 
 // Stories vidéo : de courtes vidéos (20 secondes, 24 heures) montrées en haut de l'accueil des clients, par proximité
-function StoriesGerant() {
+export function StoriesGerant() {
   const s = useKaislo();
   const [liste, setListe] = useState(null);
   const [max, setMax] = useState(5);

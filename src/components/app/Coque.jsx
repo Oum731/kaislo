@@ -6,6 +6,7 @@
 //  - la fenêtre ouverte (s'il y en a une)
 // Le menu dépend du rôle et des droits de la personne connectée.
 // ------------------------------------------------------------
+import Stories from './ecrans/Stories';
 import { useEffect, useRef } from 'react';
 import { useKaislo } from '@/store/kaislo';
 import { Icone, Avatar } from '@/components/ui';
@@ -46,6 +47,8 @@ export function liensMenu(s) {
   liens.push(['clients', tr('Crédit'), 'carnet']);
   if (s.peut('peutGererProduits')) liens.push(['produits', tr('Produits'), 'produits']);
   if (s.gereStock() && s.peut('peutGererProduits')) liens.push(['stock', tr('Stock'), 'stock']);
+  // Stories vidéo : le gérant publie de courtes vidéos montrées aux clients en haut de l'accueil du site
+  if (gerant && estServeur(s.d) && !s.estDemoActuel()) liens.push(['stories', tr('Stories'), 'photo']);
   // Vendeur : pas d'onglet « Imprimante » (bouton imprimante en haut de l'écran de vente, et dans « Mon compte »),
   // pour que son menu tienne en 5 liens maximum, sans « Plus »
   if (gerant) liens.push(['reglages', tr('Réglages'), 'reglages']);
@@ -56,7 +59,7 @@ export function liensMenu(s) {
   return liens;
 }
 
-const ECRANS = { accueil: Accueil, caisse: Caisse, tables: Tables, cuisine: Cuisine, ventes: Ventes, clients: Clients, produits: Produits, stock: Stock, reglages: Reglages, imprimante: EcranImprimante, aide: Aide, discussions: Discussions, commandes: CommandesLigne };
+const ECRANS = { stories: Stories, accueil: Accueil, caisse: Caisse, tables: Tables, cuisine: Cuisine, ventes: Ventes, clients: Clients, produits: Produits, stock: Stock, reglages: Reglages, imprimante: EcranImprimante, aide: Aide, discussions: Discussions, commandes: CommandesLigne };
 
 export default function Coque() {
   const s = useKaislo();
