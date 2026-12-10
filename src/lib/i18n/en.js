@@ -3094,7 +3094,6 @@ export const EN = {
   "Story publiée : elle reste visible 24 heures.": "Story published: it stays visible for 24 hours.",
   "Préparation de la vidéo…": "Preparing the video…",
   "Notre carte": "Our menu",
-  "Frais. Authentique. Inoubliable.": "Fresh. Authentic. Unforgettable.",
   "Commande n° {0} · {1}": "Order no. {0} · {1}",
   "Aucune notification pour le moment. Vous serez prévenu ici de l’avancement de vos commandes.": "No notifications yet. You will be told here how your orders are progressing.",
   "Remises sur la boutique": "Shop discounts",

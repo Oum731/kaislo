@@ -369,7 +369,7 @@ export default function Boutique({ slugFixe = '', origine = 'accueil', panierOuv
       {resto && (
         <section className="vitrine-hero vitrine-largeur" style={photoHero ? { '--photo-hero': 'url(' + photoHero + ')' } : undefined}>
           <div className="vitrine-hero-texte">
-            <em>{boutique.menuJour?.plats?.length ? (boutique.menuJour.titre || tr('Menu du jour')) : tr('Frais. Authentique. Inoubliable.')}</em>
+            {boutique.menuJour?.plats?.length > 0 && <em>{boutique.menuJour.titre || tr('Menu du jour')}</em>}
             <h2>{boutique.menuJour?.plats?.length ? boutique.menuJour.plats.slice(0, 3).map((x) => x.nom).join(' · ') : boutique.nom}</h2>
             <button type="button" className="vitrine-hero-bouton" onClick={() => document.getElementById('vitrine-carte')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{tr('Commander')} →</button>
           </div>

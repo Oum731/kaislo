@@ -2092,24 +2092,26 @@ button.tb-tr { cursor: pointer; }
 .acc-notifs { position: fixed; z-index: 60; top: 68px; right: 12px; width: min(360px, calc(100vw - 24px)); max-height: 70vh; overflow-y: auto; display: grid; gap: 8px; padding: 14px; border-radius: 18px; background: var(--surface); border: 1px solid var(--bordure); box-shadow: var(--ombre-forte); }
 .acc-notif { display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px; border-radius: 12px; background: var(--vert-tres-clair); border: 0; color: var(--encre); cursor: pointer; }
 
-/* =============== Page d'un restaurant : thème sombre (.vitrine-resto) =============== */
+/* =============== Page d'un restaurant : thème gastronomie (.vitrine-resto) ===============
+   Crème, épices et chocolat : papier chaud, paprika pour les boutons et les prix, safran pour les repères, brun pour le texte. */
 .vitrine-resto {
-  --fond: #14171a; --surface: #1e2226; --surface-2: #252a2f; --encre: #f2f3ef; --encre-2: #c3c8c4; --encre-3: #8c948f;
-  --bordure: #2e353b; --bordure-forte: #3a434a; --vert: #3ecf6b; --vert-clair: #1d3a2a; --vert-tres-clair: #172b20;
-  --safran-clair: #3a2f14; --safran-fonce: #f5b014; --rouge-clair: #3b1f1a;
+  --fond: #fbf4e8; --surface: #fffaf1; --surface-2: #f4e8d4; --encre: #2e1f16; --encre-2: #5c4636; --encre-3: #8a7461;
+  --bordure: #ead9bf; --bordure-forte: #dcc6a3; --vert: #b9421a; --vert-clair: #f7dfd0; --vert-tres-clair: #fbece1;
+  --safran-clair: #fbeccb; --safran-fonce: #b7791f; --rouge-clair: #f8ddd5;
+  background: var(--fond); color: var(--encre);
 }
 .vitrine-resto .vitrine-tete { background: var(--fond); border-bottom-color: var(--bordure); }
-.vitrine-resto .vitrine-article { background: var(--surface); border-color: var(--bordure); position: relative; }
-.vitrine-resto .vitrine-article .btn { background: var(--vert); color: #0c1a12; border-color: var(--vert); border-radius: 999px; }
+.vitrine-resto .vitrine-article { background: var(--surface); border-color: var(--bordure); position: relative; box-shadow: 0 2px 10px rgba(92, 52, 24, 0.08); }
+.vitrine-resto .vitrine-article .btn { background: var(--vert); color: #fff; border-color: var(--vert); border-radius: 999px; }
 .vitrine-resto .vitrine-prix { color: var(--vert); }
 .vitrine-resto .vitrine-menujour { background: var(--surface); border-color: var(--bordure); }
-.vitrine-resto .vitrine-offre { background: linear-gradient(145deg, #3a2f14, #1e2226); border-color: var(--safran-fonce); color: var(--encre); }
+.vitrine-resto .vitrine-offre { background: linear-gradient(145deg, #fbeccb, #fff7e6); border-color: var(--safran-fonce); color: var(--encre); }
 .vitrine-resto .vitrine-feuille, .vitrine-resto .vitrine-groupe { background: var(--surface); color: var(--encre); }
-.vitrine-hero { margin-top: 14px; border-radius: 22px; overflow: hidden; min-height: 200px; display: flex; align-items: flex-end; background: linear-gradient(90deg, rgba(10, 14, 12, .92) 25%, rgba(10, 14, 12, .25)), var(--photo-hero, none) center / cover, #101412; }
+.vitrine-hero { margin-top: 14px; border-radius: 22px; overflow: hidden; min-height: 200px; display: flex; align-items: flex-end; background: linear-gradient(90deg, rgba(58, 26, 10, .88) 25%, rgba(58, 26, 10, .12)), var(--photo-hero, none) center / cover, #6b3416; }
 .vitrine-hero-texte { padding: 22px; display: grid; gap: 8px; max-width: 70%; }
-.vitrine-hero-texte em { color: var(--safran-fonce); font-family: var(--marque); font-size: 18px; }
+.vitrine-hero-texte em { color: #ffd88a; font-family: var(--marque); font-size: 18px; }
 .vitrine-hero-texte h2 { margin: 0; font-size: 26px; line-height: 1.15; color: #fff; }
-.vitrine-hero-bouton { justify-self: start; margin-top: 6px; padding: 11px 20px; border: 0; border-radius: 999px; background: var(--vert); color: #0c1a12; font-weight: 800; cursor: pointer; }
+.vitrine-hero-bouton { justify-self: start; margin-top: 6px; padding: 11px 20px; border: 0; border-radius: 999px; background: #f5b014; color: #3a1a0a; font-weight: 800; cursor: pointer; }
 .vitrine-rayons { display: flex; gap: 14px; overflow-x: auto; padding: 16px 2px 6px; scrollbar-width: none; }
 .vitrine-rayon { flex: none; display: grid; justify-items: center; gap: 6px; width: 76px; background: none; border: 0; color: var(--encre-2); font-size: 12px; cursor: pointer; }
 .vitrine-rayon b { max-width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
@@ -2189,9 +2191,9 @@ button.tb-tr { cursor: pointer; }
 .vitrine-coeur { position: absolute; top: 8px; right: 8px; z-index: 1; width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.9); color: #9aa39e; font-size: 17px; line-height: 1; cursor: pointer; display: grid; place-items: center; }
 .vitrine-coeur.actif { color: var(--rouge); }
 .vitrine-partage { position: absolute; top: 44px; right: 8px; z-index: 1; width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.9); color: var(--encre-2); display: grid; place-items: center; cursor: pointer; padding: 0; }
-.vitrine-resto .vitrine-partage { background: rgba(0, 0, 0, 0.55); color: #fff; }
+.vitrine-resto .vitrine-partage { background: rgba(255, 250, 241, 0.92); color: var(--encre-2); }
 .vitrine-article-cible { outline: 3px solid #c8f06a; outline-offset: 3px; border-radius: 14px; transition: outline-color 0.4s; }
-.vitrine-resto .vitrine-coeur { background: rgba(0, 0, 0, 0.55); }
+.vitrine-resto .vitrine-coeur { background: rgba(255, 250, 241, 0.92); }
 
 /* Historique des recherches */
 .acc-recents { top: 64px; }
