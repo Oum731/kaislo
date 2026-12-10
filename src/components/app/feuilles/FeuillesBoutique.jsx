@@ -418,7 +418,7 @@ export function FeuilleCommandesEnLigne() {
     setEdition(null);
     if (refaire && vente) {
       // Ancienne vente annulée (stock et totaux remis à jour), puis la commande corrigée s'ouvre dans la caisse
-      const ok = await s.annulerVente(vente, e.pin, tr('Commande en ligne n° {0} modifiée', [modifiee.numero]), { ouvrirTicket: false });
+      const ok = await s.annulerVente(vente, e.pin, tr('Commande en ligne n° {0} modifiée', [modifiee.numero]), { ouvrirTicket: false, annulerCommande: false });
       if (ok) return ouvrirDansCaisse(modifiee, true);
       return setMessage(tr('Commande modifiée, mais la vente n° {0} n’a pas pu être annulée.', [vente.numero]));
     }
@@ -433,7 +433,7 @@ export function FeuilleCommandesEnLigne() {
   };
   const annulerAvecVente = async (c) => {
     const vente = venteDe(c);
-    const ok = await s.annulerVente(vente, annulation.pin, tr('Commande en ligne n° {0} annulée', [c.numero]), { ouvrirTicket: false });
+    const ok = await s.annulerVente(vente, annulation.pin, tr('Commande en ligne n° {0} annulée', [c.numero]), { ouvrirTicket: false, annulerCommande: false });
     if (!ok) return setAnnulation({ ...annulation, pin: '' }); // message déjà affiché
     await changer(c, 'annulee');
     setAnnulation(null);

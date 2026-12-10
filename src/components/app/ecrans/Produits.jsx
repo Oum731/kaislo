@@ -90,7 +90,8 @@ export default function Produits() {
                               {p.enLigne && <span className="marge-pastille">{tr('En ligne')}</span>}
                             </span>
                           </span>
-                          <span onClick={(e) => e.stopPropagation()}>
+                          <span onClick={(e) => e.stopPropagation()} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <button type="button" className="icone-btn" aria-label={tr('Partager ce produit')} onClick={() => s.ouvrir('partageProduit', { produit: p })}><Icone nom="partager" taille="sm" /></button>
                             <Interrupteur actif={p.actif} surChanger={() => s.basculerProduit(p.id)} label={p.actif ? tr('Masquer de la vente') : tr('Afficher à la vente')} />
                           </span>
                         </div>

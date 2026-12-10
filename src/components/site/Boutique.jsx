@@ -5,6 +5,7 @@
 // à envoyer au commerçant). La commande est aussi enregistrée dans Kaislo (le commerçant la voit dans « Commandes en ligne »).
 // Kaislo n'encaisse rien : le client paie le commerçant comme d'habitude. Aucun suivi publicitaire sur cette page.
 // ------------------------------------------------------------
+import { lienProduit, messageProduit, partagerTexte } from '@/lib/partage-produit';
 import { useEffect, useMemo, useState } from 'react';
 import Marque from '@/components/Marque';
 import ChatBoutique from '@/components/site/ChatBoutique';
@@ -134,6 +135,21 @@ export default function Boutique({ slugFixe = '', origine = 'accueil', panierOuv
 
   const majPanier = (liste) => { setPanier(liste); garderPanier(slug + (pro ? '-gros' : ''), liste); };
   const devise = boutique?.devise;
+  // Produit partagé (kaislo.com/?b=nom&p=id) : la carte arrive au milieu de l'écran, mise en avant un instant
+  useEffect(() => {
+    if (!boutique) return undefined;
+    const id = (new URLSearchParams(window.location.search).get('p') || '').slice(0, 60);
+    if (!id) return undefined;
+    const t = setTimeout(() => {
+      const el = [...document.querySelectorAll('[data-produit]')].find((e) => e.getAttribute('data-produit') === id);
+      if (!el) return;
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.classList.add('vitrine-article-cible');
+      setTimeout(() => el.classList.remove('vitrine-article-cible'), 3500);
+    }, 500);
+    return () => clearTimeout(t);
+  }, [boutique]);
+  const partagerArticle = (p) => partagerTexte({ titre: p.nom, texte: messageProduit({ nom: p.nom, prix: formatPrix(p.promo ?? p.prix, boutique.devise), boutique: boutique.nom, lien: lienProduit(slug, p.id) }, tr('{0} · {1} chez {2}. Commandez ici : {3}')), lien: lienProduit(slug, p.id) });
   const produits = useMemo(() => (boutique?.produits || []).filter((p) => !categorie || p.categorieId === categorie), [boutique, categorie]);
 
   const ajouter = (produit, optionIds) => {
@@ -380,7 +396,8 @@ export default function Boutique({ slugFixe = '', origine = 'accueil', panierOuv
         {resto && <h2 id="vitrine-carte" className="vitrine-titre-carte">{tr('Notre carte')}</h2>}
         <div className="vitrine-grille">
           {produits.map((p) => (
-            <article key={p.id} className="vitrine-article">
+            <article key={p.id} data-produit={p.id} className="vitrine-article">
+              {slug && <button type="button" className="vitrine-partage" aria-label={tr('Partager ce produit')} onClick={() => partagerArticle(p)}><Icone nom="partager" taille="sm" /></button>}
               {compte && l1 && slug && <button type="button" className={'vitrine-coeur' + (estProduitFavori(compte, slug, p.id) ? ' actif' : '')} aria-pressed={estProduitFavori(compte, slug, p.id)} aria-label={estProduitFavori(compte, slug, p.id) ? tr('Retirer ce produit des favoris') : tr('Mettre ce produit en favori')} onClick={() => basculerFavoriProduit({ slug, produitId: p.id, nom: p.nom, boutique: boutique.nom }).catch(() => {})}>♥</button>}
               {p.promo ? <span className="vitrine-badge">{'−' + Math.round((1 - p.promo / p.prix) * 100) + ' %'}</span> : null}
               <div className="vitrine-photo">{image(p) ? <img src={image(p)} alt={p.nom} loading="lazy" /> : <span aria-hidden="true">{p.emoji || (p.nom || '?').trim().charAt(0).toUpperCase()}</span>}</div>

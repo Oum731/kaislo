@@ -77,12 +77,12 @@ function moisValide(string $mois): string
 /** Relevé d'un mois : lignes, total « Kaislo », total « direct » avant et après plafond, total dû. */
 function releveCommissions(string $commerceId, string $mois): array
 {
-    $lignes = requete("SELECT numero, total, frais, devise, origine, commission_plateforme, commission_taux, commission_plateforme_le, paiement_statut
+    $lignes = requete("SELECT numero, total, frais, devise, origine, commission_plateforme, commission_taux, commission_plateforme_le, paiement_statut, statut
         FROM commandes_en_ligne WHERE commerce_id = ? AND commission_plateforme_le IS NOT NULL AND SUBSTR(commission_plateforme_le, 1, 7) = ? ORDER BY commission_plateforme_le", [$commerceId, $mois])->fetchAll();
     $devise = (string) (requete('SELECT devise FROM commerces WHERE id = ?', [$commerceId])->fetch()['devise'] ?? '');
     $sortie = []; $accueil = 0.0; $direct = 0.0;
     foreach ($lignes as $l) {
-        $remboursee = in_array((string) $l['paiement_statut'], ['rembourse', 'a_rembourser'], true);
+        $remboursee = in_array((string) $l['paiement_statut'], ['rembourse', 'a_rembourser'], true) || (string) ($l['statut'] ?? '') === 'annulee'; // payée en ligne puis remboursée, ou annulée après coup : aucune commission
         $m = $remboursee ? 0.0 : (float) $l['commission_plateforme'];
         if (($l['origine'] ?? 'accueil') === 'direct') $direct += $m; else $accueil += $m;
         $sortie[] = ['numero' => (int) $l['numero'], 'le' => $l['commission_plateforme_le'], 'total' => (float) $l['total'], 'origine' => $l['origine'] === 'direct' ? 'direct' : 'accueil', 'taux' => (float) $l['commission_taux'], 'commission' => $m, 'remboursee' => $remboursee];

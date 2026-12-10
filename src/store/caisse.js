@@ -275,8 +275,17 @@ export const trancheCaisse = (set, get) => ({
     }
   },
 
-  // ouvrirTicket : false quand l'annulation fait partie d'un autre geste (commande en ligne annulée ou refaite)
-  async annulerVente(vente, pin, motif, { ouvrirTicket = true } = {}) {
+  // Annule la commande en ligne côté serveur (le client la voit « annulée » et est prévenu). Sans effet si elle l'est déjà ou hors ligne.
+  async annulerCommandeEnLigne(id) {
+    try {
+      const { appelApi } = await import('@/lib/api');
+      await appelApi('POST', '/commandes-en-ligne', { id, statut: 'annulee' }, get().jetonServeur());
+    } catch { /* hors ligne ou déjà annulée : la vente reste annulée ici */ }
+  },
+
+  // ouvrirTicket : false quand l'annulation fait partie d'un autre geste (commande en ligne annulée ou refaite) ; annulerCommande : false quand la commande suit un autre chemin
+  // (commande corrigée puis refaite, ou annulée par l'écran des commandes)
+  async annulerVente(vente, pin, motif, { ouvrirTicket = true, annulerCommande = true } = {}) {
     const gerant = await get().verifierPinGerant(pin);
     if (gerant === false) return false; // message déjà affiché
     if (!gerant) {
@@ -288,6 +297,9 @@ export const trancheCaisse = (set, get) => ({
       ventes: d.ventes.map((v) => (v.id === vente.id ? annulee : v)),
       // Les articles reviennent dans le stock tout seuls : une vente annulée ne compte plus dans le calcul du stock
     }));
+    // Vente d'une commande en ligne (reprise ou encaissée à la caisse) : la commande est annulée aussi, pour que le client le voie
+    const idCommande = vente.commandeEnLigne?.id || (String(vente.id).startsWith('vo_') ? String(vente.id).slice(3) : '');
+    if (idCommande && annulerCommande) get().annulerCommandeEnLigne?.(idCommande);
     if (ouvrirTicket) get().ouvrir('ticket', { vente: annulee });
     get().message(tr('Vente n° {0} annulée', [vente.numero]));
     return true;

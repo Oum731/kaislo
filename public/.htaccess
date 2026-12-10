@@ -15,6 +15,11 @@ RewriteRule ^(.*)$ https://kaislo.com/$1 [L,R=301]
 RewriteCond %{HTTP:Accept} text/markdown
 RewriteRule ^$ /accueil.md [L]
 
+# Lien de partage d'une boutique (/?b=nom) ou d'un produit (/?b=nom&p=id) : l'accueil, avec l'aperçu de la boutique ou du produit pour WhatsApp et les réseaux
+# (écrit par l'API : api/lib/boutique-page.php). L'application s'ouvre ensuite sur la boutique comme avant.
+RewriteCond %{QUERY_STRING} (^|&)b=[a-z0-9-]+
+RewriteCond %{QUERY_STRING} !(^|&)pro=
+RewriteRule ^$ /api/index.php?kaislo-page=accueil [L,QSA]
 # Plus de lien propre à chaque boutique : l'accueil montre les boutiques par proximité. Les anciens liens (/boutique/nom/ ou /boutique/?b=nom)
 # renvoient à l'accueil. Restent seulement le lien privé des grossistes (?pro=clé) et la démo (/boutique/?demo=…).
 RewriteCond %{QUERY_STRING} !(^|&)pro=

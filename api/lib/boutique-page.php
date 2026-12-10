@@ -181,6 +181,69 @@ function routePageBoutique(): never
     repondreHtml($page);
 }
 
+// ---------- Lien de partage d'une boutique ou d'un produit : kaislo.com/?b=slug  et  kaislo.com/?b=slug&p=idProduit ----------
+// L'accueil est la même page pour tout le monde ; sans cela, WhatsApp et les réseaux montrent l'aperçu de l'accueil. Ici, le serveur reprend l'accueil
+// et change seulement l'aperçu de partage : le produit (nom, prix, photo) ou la boutique avec quelques-uns de ses articles. Page jamais indexée
+// (la page « découvrir » et les pages de produits sont faites pour Google) ; l'application, elle, s'ouvre sur la boutique comme avant.
+/** Remplace (ou ajoute) une balise meta de l'aperçu de partage. */
+function remplacerMeta(string $page, string $attribut, string $nom, string $valeur): string
+{
+    $balise = '<meta ' . $attribut . '="' . $nom . '" content="' . echapper($valeur) . '">';
+    $motif = '#<meta ' . $attribut . '="' . preg_quote($nom, '#') . '" content="[^"]*"\s*/?>#';
+    if (preg_match($motif, $page)) return preg_replace_callback($motif, fn () => $balise, $page, 1);
+    return preg_replace_callback('#</head>#', fn () => $balise . '</head>', $page, 1);
+}
+
+// GET /api/page-accueil?b=slug[&p=idProduit]
+function routePageAccueil(): never
+{
+    $coque = coqueAccueil();
+    $slug = strtolower((string) ($_GET['b'] ?? ''));
+    try {
+        [$b, $c] = boutiqueParSlug($slug);
+    } catch (ErreurApi $e) {
+        repondreHtml($coque, 200, 'public, max-age=60'); // boutique inconnue ou fermée : l'accueil habituel
+    }
+    $d = donneesBoutiquePublique($b, $c);
+    $site = 'https://' . DOMAINE_OFFICIEL;
+    $genre = NOMS_TYPES_BOUTIQUE[$d['type']] ?? 'Commerce';
+    $lieu = trim(($d['quartier'] !== '' ? $d['quartier'] . ', ' : '') . $d['ville']);
+    $urlImage = fn (string $ref) => $site . '/api/public/boutique-image?b=' . rawurlencode($d['slug']) . '&i=' . rawurlencode($ref);
+    $adresse = $site . '/?b=' . rawurlencode($d['slug']);
+    $produit = null;
+    $idProduit = (string) ($_GET['p'] ?? '');
+    if ($idProduit !== '') foreach ($d['produits'] as $p) if ((string) $p['id'] === $idProduit) { $produit = $p; break; }
+    $image = null;
+    if ($produit) {
+        $adresse .= '&p=' . rawurlencode((string) $produit['id']);
+        $prix = montantPage((float) ($produit['promo'] ?? $produit['prix']), $d['devise']);
+        $titre = couper($produit['nom'] . ' · ' . $prix, 60) . ' — ' . couper($d['nom'], 40);
+        $description = couper(($produit['description'] ?? '') !== '' ? $produit['description'] . ' ' : '', 80) . $genre . ' à ' . $lieu . '. Commandez en ligne sur Kaislo.';
+        if (!empty($produit['image'])) $image = $urlImage($produit['image']);
+    } else {
+        $liste = array_map(fn ($p) => $p['nom'] . ' ' . montantPage((float) ($p['promo'] ?? $p['prix']), $d['devise']), array_slice($d['produits'], 0, 4));
+        $titre = couper($d['nom'] . ' · ' . $genre . ' à ' . $d['ville'], 60);
+        $description = couper(($liste ? implode(' · ', $liste) . '. ' : '') . 'Commandez en ligne sur Kaislo.', 200);
+    }
+    if (!$image) foreach ($d['produits'] as $p) if (!empty($p['image'])) { $image = $urlImage($p['image']); break; }
+    if (!$image && !empty($d['logo'])) $image = $urlImage($d['logo']);
+    $page = $coque;
+    $page = preg_replace_callback('#<title>.*?</title>#s', fn () => '<title>' . echapper($titre) . ' | Kaislo</title>', $page, 1);
+    $page = remplacerMeta($page, 'name', 'description', $description);
+    $page = remplacerMeta($page, 'name', 'robots', 'noindex, follow');
+    $page = remplacerMeta($page, 'property', 'og:title', $titre);
+    $page = remplacerMeta($page, 'property', 'og:description', $description);
+    $page = remplacerMeta($page, 'property', 'og:url', $adresse);
+    $page = remplacerMeta($page, 'property', 'og:type', $produit ? 'product' : 'website');
+    if ($image) {
+        $page = remplacerMeta($page, 'property', 'og:image', $image);
+        $page = remplacerMeta($page, 'name', 'twitter:image', $image);
+    }
+    $page = remplacerMeta($page, 'name', 'twitter:title', $titre);
+    $page = remplacerMeta($page, 'name', 'twitter:description', $description);
+    repondreHtml($page, 200, 'public, max-age=300');
+}
+
 // GET /api/plan-boutiques : plan du site des boutiques indexables (même règle que ci-dessus)
 function routePlanBoutiques(): never
 {

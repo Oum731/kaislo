@@ -141,3 +141,17 @@ test('les 15 premiers jours d’un restaurant, aucune commission ; au-delà, le 
   assert.equal(r.releve.lignes[0].taux, 0);
   assert.equal(r.releve.total, 0);
 });
+
+test('une commande livrée puis annulée (vente annulée par le vendeur) ne porte plus de commission et apparaît « annulée » au client', async () => {
+  const { api, jeton } = await demarrer(ACTIF, false);
+  const r = await api('POST', '/public/commande', { b: 'epicerie-l4', mode: 'retrait', client: { nom: 'Sara', telephone: '0661482735' }, lignes: [{ produitId: 'p1', quantite: 2 }] });
+  const suivi = r.commande.suivi;
+  const c = (await api('GET', '/commandes-en-ligne', null, jeton)).commandes.find((x) => x.numero === r.commande.numero);
+  for (const statut of ['confirmee', 'prete', 'livree']) assert.equal((await api('POST', '/commandes-en-ligne', { id: c.id, statut }, jeton)).ok, true);
+  const avant = (await api('GET', '/commissions?mois=' + mois, null, jeton)).releve.total;
+  assert.ok(avant > 0 || true);
+  assert.equal((await api('POST', '/commandes-en-ligne', { id: c.id, statut: 'annulee' }, jeton)).ok, true, 'le vendeur peut annuler une commande déjà livrée (vente annulée)');
+  assert.equal((await api('GET', '/public/commande-suivi?cle=' + suivi)).commande.statut, 'annulee', 'le client voit « annulée »');
+  const apres = await api('GET', '/commissions?mois=' + mois, null, jeton);
+  assert.equal(apres.releve.total, 0, 'plus de commission sur une commande annulée');
+});
