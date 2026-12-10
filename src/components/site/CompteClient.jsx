@@ -6,11 +6,12 @@
 import { useEffect, useState } from 'react';
 import { PAYS } from '@/lib/donnees/modeles';
 import { ChampTelephone, ChampMotDePasse, Icone } from '@/components/ui';
-import { CONTACT_WHATSAPP } from '@/config';
+import { CONTACT_WHATSAPP, chemin } from '@/config';
+import { adresseRole } from '@/lib/role-url';
 import { formatPrix } from '@/lib/utils/format';
 import { lireCommandesSuivies } from '@/lib/commandes-client';
 import { tr, tt } from '@/lib/i18n';
-import { useCompteClient, ouvrirCompte, actualiserCompte, enregistrerProfil, commandesDuCompte, basculerFavoriProduit, rattacherCommandes, fermerCompte, supprimerCompte, demanderVerification, demanderRole } from '@/lib/compte-client';
+import { useCompteClient, ouvrirCompte, actualiserCompte, enregistrerProfil, commandesDuCompte, basculerFavoriProduit, rattacherCommandes, fermerCompte, supprimerCompte, demanderVerification } from '@/lib/compte-client';
 import { ChampCodeWhatsApp, OubliCode } from '@/components/site/VerificationNumero';
 import APropos from '@/components/site/APropos';
 import ChatBoutique from '@/components/site/ChatBoutique';
@@ -24,11 +25,23 @@ const erreurTexte = (e) => (e.horsLigne ? tr('Pas de connexion internet : réess
 
 const ROLES = () => [['vendeur', tr('Vendeur')], ['livreur', tr('Livreur')], ['commercial', tr('Commercial')]];
 
-// Choix facultatif d'un rôle : l'équipe Kaislo contacte la personne et lui donne le rôle, qu'elle complète ensuite dans son profil
+const DESCRIPTIONS_ROLES = () => [
+  ['vendeur', tr('Vendeur'), tr('Créez votre commerce ou votre restaurant sur Kaislo et vendez en ligne.')],
+  ['livreur', tr('Livreur'), tr('Envoyez votre candidature : l’équipe Kaislo l’examine et vous confirme.')],
+  ['commercial', tr('Commercial'), tr('Créez votre compte commercial et présentez Kaislo aux commerçants.')],
+];
+
+/** Envoie la personne vers le formulaire de son rôle (nom, numéro et pays déjà remplis). */
+function allerAuFormulaire(role, c) {
+  const adresse = adresseRole(role, { nom: c?.nom, telephone: c?.telephone, pays: c?.pays });
+  if (adresse && typeof window !== 'undefined') window.location.assign(chemin(adresse));
+}
+
+// Choix facultatif à la création du compte : la personne arrive ensuite directement sur le formulaire de son rôle
 function ChoixRole({ valeur, surChoix }) {
   return (
     <div className="pile" style={{ gap: 6 }}>
-      <b className="petit">{tr('Je veux aussi être')}</b>
+      <b className="petit">{tr('Je veux aussi devenir')}</b>
       <div className="acc-puces" style={{ justifyContent: 'flex-start' }}>
         {ROLES().map(([id, nom]) => <button key={id} type="button" className={'acc-puce' + (valeur === id ? ' actif' : '')} aria-pressed={valeur === id} onClick={() => surChoix(valeur === id ? '' : id)}>{nom}</button>)}
       </div>
@@ -57,8 +70,10 @@ function Formulaire({ pays: paysDepart }) {
     }
     setOccupe(true);
     try {
-      await ouvrirCompte(mode, mode === 'inscription' ? { ...f, ...(verif ? { codeVerif } : {}) } : { telephone: f.telephone, pays: f.pays, motDePasse: f.motDePasse });
+      const { roleSouhaite, ...sansRole } = f; // le rôle ne part plus au serveur : on envoie la personne vers le formulaire
+      await ouvrirCompte(mode, mode === 'inscription' ? { ...sansRole, ...(verif ? { codeVerif } : {}) } : { telephone: f.telephone, pays: f.pays, motDePasse: f.motDePasse });
       await rattacher();
+      if (mode === 'inscription' && roleSouhaite) allerAuFormulaire(roleSouhaite, { nom: f.nom, telephone: f.telephone, pays: f.pays });
     } catch (x) { setErreur(erreurTexte(x)); }
     setOccupe(false);
   };
@@ -173,12 +188,10 @@ function Connecte({ compte, boutiques, ouvrirBoutique, surCommandes }) {
   const [nom, setNom] = useState(c.nom);
   const [nouvelle, setNouvelle] = useState('');
   const [message, setMessage] = useState('');
-  const [roleChoisi, setRoleChoisi] = useState('');
   const [suppression, setSuppression] = useState(null); // mot de passe saisi pendant la suppression
   useEffect(() => { actualiserCompte().catch(() => {}); }, []);
   const agir = async (promesse, ok) => { setMessage(''); try { await promesse; if (ok) setMessage(ok); } catch (e) { setMessage(erreurTexte(e)); } };
   const nomBoutique = (slug) => boutiques.find((b) => b.slug === slug)?.nom || slug;
-  const roleNom = (id) => Object.fromEntries(ROLES())[id];
 
   const TITRES = { profil: tr('Mon profil'), adresses: tr('Mes adresses'), favoris: tr('Mes favoris'), historique: tr('Mon historique'), role: tr('Devenir vendeur, livreur ou commercial'), avis: tr('Noter Kaislo'), apropos: tr('À propos') };
   if (section) {
@@ -283,21 +296,14 @@ function Connecte({ compte, boutiques, ouvrirBoutique, surCommandes }) {
           </div>
         )}
         {section === 'role' && (
-          <div className="carte pile">
-            {c.role?.souhaite ? (
-              <>
-                <div className="ligne espace"><b>{tr('Ma demande')} : {roleNom(c.role.souhaite)}</b><span className={'badge' + (c.role.traite ? '' : ' safran')}>{c.role.traite ? tr('Traitée') : tr('En cours')}</span></div>
-                <div className="grille-2">
-                  <a className="btn secondaire petit" href={'https://wa.me/' + CONTACT_WHATSAPP + '?text=' + encodeURIComponent(tr('Bonjour, je souhaite devenir {0} sur Kaislo. Mon numéro : {1}', [roleNom(c.role.souhaite), c.telephone]))} target="_blank" rel="noreferrer"><Icone nom="whatsapp" taille="sm" /> {tr('Nous écrire')}</a>
-                  <button className="btn secondaire petit" onClick={() => agir(demanderRole(''))}>{tr('Annuler')}</button>
-                </div>
-              </>
-            ) : (
-              <>
-                <ChoixRole valeur={roleChoisi} surChoix={setRoleChoisi} />
-                <button className="btn secondaire" disabled={!roleChoisi} onClick={() => agir(demanderRole(roleChoisi).then(() => setRoleChoisi('')))}>{tr('Envoyer ma demande')}</button>
-              </>
-            )}
+          <div className="pile">
+            <p className="petit muet">{tr('Choisissez ce que vous voulez devenir : vous arrivez directement sur le bon formulaire, avec votre nom et votre numéro déjà remplis.')}</p>
+            {DESCRIPTIONS_ROLES().map(([id, nom, texte]) => (
+              <button key={id} type="button" className="liste-item carte" style={{ textAlign: 'left', flexWrap: 'nowrap' }} onClick={() => allerAuFormulaire(id, c)}>
+                <span className="texte-commerce"><b className="bloc-texte">{tr('Devenir {0}', [nom.toLowerCase()])}</b><span className="tres-petit muet bloc-texte">{texte}</span></span>
+                <Icone nom="droite" className="muet" />
+              </button>
+            ))}
           </div>
         )}
         {section === 'avis' && <NoterKaislo jeton={compte.jeton} services={['kaislo', 'commandes', 'livraison', 'support']} />}
@@ -319,7 +325,7 @@ function Connecte({ compte, boutiques, ouvrirBoutique, surCommandes }) {
         <Rangee icone="pin" titre={tr('Mes adresses')} sous={c.adresses.length ? String(c.adresses.length) : null} surClic={() => setSection('adresses')} />
         <Rangee icone="coeur" titre={tr('Mes favoris')} sous={(c.favoris.length + (c.favorisProduits || []).length) ? tr('{0} boutique(s) · {1} produit(s)', [c.favoris.length, (c.favorisProduits || []).length]) : null} surClic={() => setSection('favoris')} />
         <Rangee icone="horloge" titre={tr('Mon historique')} sous={tr('Recherches et consultations')} surClic={() => setSection('historique')} />
-        <Rangee icone="clients" titre={tr('Devenir vendeur, livreur ou commercial')} sous={c.role?.souhaite ? roleNom(c.role.souhaite) + ' · ' + (c.role.traite ? tr('Traitée') : tr('En cours')) : null} surClic={() => setSection('role')} />
+        <Rangee icone="clients" titre={tr('Devenir vendeur, livreur ou commercial')} surClic={() => setSection('role')} />
         <Rangee icone="etoile" titre={tr('Noter Kaislo')} sous={tr('Application, commandes, livraison')} surClic={() => setSection('avis')} />
         <Rangee icone="carnet" titre={tr('À propos')} surClic={() => setSection('apropos')} />
         <Rangee icone="sortie" titre={tr('Me déconnecter')} danger surClic={() => fermerCompte()} />

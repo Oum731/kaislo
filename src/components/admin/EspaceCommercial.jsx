@@ -20,6 +20,7 @@ import { Icone, ChampTelephone, ChampVille, ChampMotDePasse } from '@/components
 import { erreurMotDePasse } from '@/lib/mot-de-passe';
 import { BonusHebdo, CarteClient, CarteContrat, totalDevises, deviseDe, vide } from './Commerciaux';
 import BulleChat from '@/components/BulleChat';
+import { coordonneesDansUrl } from '@/lib/role-url';
 import { EnTeteEspace, NavEspace } from '@/components/site/BarreEspace';
 import { memoriserEspace, oublierEspace, enregistrerServiceWorker, ADRESSE_SITE, voirLeSite } from '@/lib/espace';
 
@@ -97,7 +98,8 @@ function usePaysDetecte(setF) {
 
 // Inscription d'un commercial : demande « en attente », l'équipe Kaislo la valide ; le code parrain est créé automatiquement
 function FormulaireInscription() {
-  const [f, setF] = useState({ pays: 'CI', nom: '', telephone: '', ville: '', quartier: '', email: '', pin: '', pin2: '', accepte: false });
+  const pre = coordonneesDansUrl(); // venu de « Devenir commercial » : nom, numéro et pays déjà remplis
+  const [f, setF] = useState({ pays: pre.pays && PAYS.some((x) => x.id === pre.pays) ? pre.pays : 'CI', nom: pre.nom, telephone: pre.tel, ville: '', quartier: '', email: '', pin: '', pin2: '', accepte: false });
   usePaysDetecte(setF);
   const [erreur, setErreur] = useState('');
   const [enCours, setEnCours] = useState(false);

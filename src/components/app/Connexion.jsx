@@ -7,6 +7,7 @@
 // Tous les champs fonctionnent au clavier (ordinateur ou téléphone) :
 // Entrée valide, Tab passe au champ suivant.
 // ------------------------------------------------------------
+import { coordonneesDansUrl } from '@/lib/role-url';
 import { quartiersExemples } from '@/lib/donnees/liste-pays';
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
@@ -346,7 +347,8 @@ function CommerceSuspendu() {
 function Inscription() {
   const s = useKaislo();
   const [etape, setEtape] = useState(1);
-  const [f, setF] = useState({ type: '', typePrecis: '', paysPrecis: '', nom: '', pays: paysDuNavigateur(), ville: '', quartier: '', telephone: '', gerantNom: '', gerantTelephone: '', gerantPin: '', gerantPin2: '', accepte: false, avisResto: false, codeParrain: s.prefs.codeParrain || '' });
+  const pre = coordonneesDansUrl(); // venu de « Devenir vendeur » : nom, numéro et pays déjà remplis
+  const [f, setF] = useState({ type: '', typePrecis: '', paysPrecis: '', nom: '', pays: pre.pays && PAYS.some((x) => x.id === pre.pays) ? pre.pays : paysDuNavigateur(), ville: '', quartier: '', telephone: '', gerantNom: pre.nom, gerantTelephone: pre.tel, gerantPin: '', gerantPin2: '', accepte: false, avisResto: false, codeParrain: s.prefs.codeParrain || '' });
   const paysTouche = useRef(false);
   const maj = (champ) => (e) => { if (champ === 'pays') paysTouche.current = true; setF({ ...f, [champ]: e.target.value }); };
   // Pays pré-rempli : choix déjà fait, sinon adresse IP / fuseau horaire (sauf si la personne a déjà choisi elle-même)
