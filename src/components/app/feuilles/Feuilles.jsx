@@ -2,6 +2,7 @@
 // ------------------------------------------------------------
 // Affiche la fenêtre demandée par s.ouvrir('type', infos)
 // ------------------------------------------------------------
+import { FeuillePartageProduit } from './FeuillePartageProduit';
 import { useKaislo } from '@/store/kaislo';
 import {
   FeuilleOptions, FeuillePanier, FeuilleTicket, FeuilleAnnulation, FeuilleRetourArticle, FeuilleCuisine, FeuilleDiviser, FeuilleRemise,
@@ -73,6 +74,7 @@ const FEUILLES = {
   parrainage: FeuilleParrainage,
   virement: FeuilleVirement,
   boutique: FeuilleBoutique,
+  partageProduit: FeuillePartageProduit,
   commandesEnLigne: FeuilleCommandesEnLigne,
   codesPromo: FeuilleCodesPromo,
   avisKaislo: FeuilleAvisKaislo,
