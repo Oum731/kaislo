@@ -190,7 +190,7 @@ function TableauAdmin({ admin, jeton, surDeconnexion }) {
   useEffect(() => { recharger(); const m = setInterval(recharger, 60000); return () => clearInterval(m); }, [recharger]);
 
   const estAdmin = admin.role === 'admin';
-  const liens = [['tableau', 'Accueil', 'accueil'], ['commerces', 'Commerces', 'produits'], ['messages', 'Messages', 'whatsapp', nonLus || null], ['paiements', 'Paiements', 'ventes', paiementsAttente || null], ['avis', 'Avis', 'etoile', avisAttente || null], ['avis-kaislo', 'Avis Kaislo', 'etoile'], ['activite', 'Activité', 'cloche'], ['marketing', 'Marketing', 'cible'], ['retours', 'Retours', 'whatsapp'], ['livreurs', 'Livreurs', 'clients'], ['commissions', 'Commissions', 'ventes'], ['utilisateurs', 'Utilisateurs', 'clients'], ['roles', 'Rôles', 'clients'], ['tarif-livraison', 'Livraison', 'cible'], ['catalogue', 'Catalogue', 'produits'],
+  const liens = [['tableau', 'Accueil', 'accueil'], ['commerces', 'Commerces', 'produits'], ['messages', 'Messages', 'whatsapp', nonLus || null], ['paiements', 'Paiements', 'ventes', paiementsAttente || null], ['avis', 'Avis', 'etoile', avisAttente || null], ['avis-kaislo', 'Avis Kaislo', 'etoile'], ['activite', 'Activité', 'cloche'], ['marketing', 'Marketing', 'cible'], ['retours', 'Retours', 'whatsapp'], ['livreurs', 'Livreurs', 'clients'], ['commissions', 'Commissions', 'ventes'], ['utilisateurs', 'Utilisateurs', 'clients'], ['tarif-livraison', 'Livraison', 'cible'], ['catalogue', 'Catalogue', 'produits'],
     ...(estAdmin ? [['commerciaux', 'Commerciaux', 'hausse', commerciauxAttente || null], ['tarifs', 'Tarifs', 'remise'], ['equipe', 'Équipe', 'clients']] : [])];
   const fiche = donnees?.commerces.find((c) => c.id === ouvert);
   useRetourTelephone(!!fiche, () => setOuvert(null), annoncer);
@@ -248,7 +248,6 @@ function TableauAdmin({ admin, jeton, surDeconnexion }) {
             {ecran === 'marketing' && <VueMarketing ctx={ctx} />}
             {ecran === 'activite' && <VueActivite ctx={ctx} />}
             {ecran === 'utilisateurs' && <VueUtilisateurs ctx={ctx} />}
-            {ecran === 'roles' && <VueDemandesRole ctx={ctx} />}
             {ecran === 'tarif-livraison' && <VueTarifsLivraison ctx={ctx} />}
             {ecran === 'retours' && <VueRetours ctx={ctx} commerces={donnees.commerces} EnTeteAdmin={EnTeteAdmin} />}
             {ecran === 'tarifs' && <VueTarifs ctx={ctx} />}
@@ -761,10 +760,6 @@ function VueTarifsLivraison({ ctx }) {
   );
 }
 
-// Demandes de rôle : un client a demandé à devenir vendeur, livreur ou commercial (à la création de son compte ou depuis son profil).
-// L'équipe le contacte (WhatsApp avec le bon lien) pour qu'il complète son profil selon son rôle, puis marque la demande « traitée ».
-const LIEN_ROLE = { vendeur: 'https://kaislo.com/app/?inscription=1', livreur: 'https://kaislo.com/livreurs/', commercial: 'https://kaislo.com/commercial/' };
-const NOM_ROLE = { vendeur: 'Vendeur', livreur: 'Livreur', commercial: 'Commercial' };
 // Journal d'activité : chaque inscription et jalon (restaurants, clients, vendeurs, livreurs, commerciaux, boutiques, premières commandes, avis…)
 const TYPES_ACTIVITE = { inscription: 'Commerces', client: 'Clients', vendeur: 'Vendeurs', livreur: 'Livreurs', commercial: 'Commerciaux', role: 'Rôles', boutique: 'Boutiques', commande: 'Commandes', avis: 'Avis', message: 'Messages', paiement: 'Paiements', visiteur: 'Visiteurs', activation: 'Activations', suppression: 'Suppressions' };
 function VueActivite({ ctx }) {
@@ -893,10 +888,6 @@ function VueUtilisateurs({ ctx }) {
     if (!confirm((u.actif ? 'Désactiver' : 'Réactiver') + ' le compte de ' + u.nom + ' ?')) return;
     try { await ctx.api('POST', '/admin/utilisateurs', { type: u.type, id: u.id, actif: !u.actif }); await charger(); } catch (e) { setMessage(e.message); }
   };
-  const annulerRole = async (u) => {
-    if (!confirm('Annuler la demande de rôle de ' + u.nom + ' ?')) return;
-    try { await ctx.api('POST', '/admin/demandes-role', { id: u.id, action: 'annuler' }); await charger(); } catch (e) { setMessage(e.message); }
-  };
   const supprimerClient = async (u) => {
     if (!confirm('Supprimer le compte de ' + u.nom + ' (' + u.telephone + ') ? Il en créera un nouveau avec un nouveau mot de passe (utile s’il l’a oublié). Ses commandes restent chez les boutiques.')) return;
     try { await ctx.api('POST', '/admin/clients', { id: u.id }); await charger(); } catch (e) { setMessage(e.message); }
@@ -923,7 +914,6 @@ function VueUtilisateurs({ ctx }) {
                 <span className="badge">{NOM_TYPE_UTIL[u.type]}</span>
                 {!u.actif && <span className="badge gris">Désactivé</span>}
                 {ctx.estAdmin && u.gerable && <button className="btn secondaire petit" onClick={() => basculer(u)}>{u.actif ? 'Désactiver' : 'Réactiver'}</button>}
-                {ctx.estAdmin && u.demandeRole && <button className="btn secondaire petit" onClick={() => annulerRole(u)}>Annuler la demande</button>}
                 {u.type === 'client' && <button className="btn danger petit" onClick={() => supprimerClient(u)}>Supprimer le compte</button>}
               </div>
             ))}
@@ -934,47 +924,6 @@ function VueUtilisateurs({ ctx }) {
   );
 }
 
-function VueDemandesRole({ ctx }) {
-  const [liste, setListe] = useState(null);
-  const [message, setMessage] = useState(null);
-  const recharger = useCallback(async () => { try { setListe((await ctx.api('GET', '/admin/demandes-role')).demandes); } catch (e) { setMessage(e.message); } }, [ctx]);
-  useEffect(() => { recharger(); const m = setInterval(recharger, 30000); return () => clearInterval(m); }, [recharger]);
-  const agir = async (d, action) => { try { await ctx.api('POST', '/admin/demandes-role', { id: d.id, action }); await recharger(); } catch (e) { setMessage(e.message); } };
-  const chiffres = (t) => String(t || '').replace(/\D/g, '');
-  const texteWa = (d) => 'Bonjour ' + d.nom.split(' ')[0] + ', merci pour votre demande pour devenir ' + NOM_ROLE[d.role].toLowerCase() + ' sur Kaislo. Voici le lien pour compléter votre profil : ' + LIEN_ROLE[d.role];
-  const enAttente = (liste || []).filter((d) => !d.traiteLe);
-  const traitees = (liste || []).filter((d) => d.traiteLe);
-  const carte = (d) => (
-    <div key={d.id} className="carte pile">
-      <div className="ligne espace" style={{ flexWrap: 'wrap', gap: 8 }}>
-        <b>{d.nom}</b>
-        <span className={'badge ' + (d.traiteLe ? 'gris' : 'safran')}>{NOM_ROLE[d.role]}{d.traiteLe ? ' · traitée' : ''}</span>
-      </div>
-      <p className="petit muet">{d.telephone} · {d.pays} · demandé le {String(d.demandeLe || '').slice(0, 10)}</p>
-      <div className="ligne" style={{ flexWrap: 'wrap', gap: 8 }}>
-        <a className="btn petit" href={'https://wa.me/' + chiffres(d.telephone) + '?text=' + encodeURIComponent(texteWa(d))} target="_blank" rel="noreferrer"><Icone nom="whatsapp" taille="sm" /> Envoyer le lien</a>
-        {ctx.estAdmin && <button className="btn danger petit" onClick={() => { if (confirm('Annuler la demande de ' + d.nom + ' ? Elle disparaît de la liste ; la personne pourra en refaire une.')) agir(d, 'annuler'); }}>Annuler la demande</button>}
-        {ctx.estAdmin && (d.traiteLe ? <button className="btn secondaire petit" onClick={() => agir(d, 'rouvrir')}>Rouvrir</button> : <button className="btn secondaire petit" onClick={() => agir(d, 'traite')}>Marquer traitée</button>)}
-      </div>
-    </div>
-  );
-  return (
-    <>
-      <EnTeteAdmin surTitre="Vendeur, livreur, commercial" titre="Demandes de rôle" />
-      <div className="contenu pile" style={{ maxWidth: 760 }}>
-        {message && <p className="alerte">{message}</p>}
-        {!liste ? <p className="muet petit">Chargement…</p> : !liste.length ? <p className="muet petit">Aucune demande pour le moment.</p> : (
-          <>
-            {enAttente.length > 0 && <h3>En attente ({enAttente.length})</h3>}
-            {enAttente.map(carte)}
-            {traitees.length > 0 && <h3>Traitées</h3>}
-            {traitees.map(carte)}
-          </>
-        )}
-      </div>
-    </>
-  );
-}
 
 // Catalogue qui s'enrichit : types de commerce, villes et pays saisis librement par les commerçants. Validés tout seuls au seuil (types, villes) ; l'équipe peut valider, corriger ou refuser.
 function VueCatalogue({ ctx }) {

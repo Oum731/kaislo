@@ -22,7 +22,7 @@ function routeAdminUtilisateurs(): never
         [$sql, $p] = $filtre('nom,telephone');
         foreach (requete('SELECT id, nom, telephone, pays, cree_le, derniere_le, role_souhaite, role_traite_le FROM clients WHERE 1 = 1' . $sql . ' ORDER BY cree_le DESC LIMIT ' . $max, $p)->fetchAll() as $r) {
             $liste[] = ['type' => 'client', 'id' => $r['id'], 'nom' => (string) $r['nom'], 'telephone' => (string) $r['telephone'], 'pays' => (string) $r['pays'], 'creeLe' => $r['cree_le'], 'vuLe' => $r['derniere_le'],
-                'actif' => true, 'detail' => !empty($r['role_souhaite']) ? 'Demande : ' . $r['role_souhaite'] . (!empty($r['role_traite_le']) ? ' (traitée)' : ' (en attente)') : '', 'gerable' => false, 'demandeRole' => !empty($r['role_souhaite'])];
+                'actif' => true, 'detail' => '', 'gerable' => false, 'demandeRole' => false];
         }
     }
     if ($type === '' || $type === 'gerant' || $type === 'vendeur') {
