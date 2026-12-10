@@ -3,6 +3,7 @@
 // Fenêtres de gestion : produit, catégorie, vendeur, dépense,
 // client et remboursement, stock, compte, menu "Plus".
 // ------------------------------------------------------------
+import { groupesExistants, optionsConnues, prixHabituel } from '@/lib/donnees/options-existantes';
 import { stockDe, groupeStock } from '@/lib/donnees/stock.js';
 import { peutEtreAuPoids } from '@/lib/donnees/poids.js';
 import { listeDeSeries } from '@/lib/donnees/series.js';
@@ -78,6 +79,10 @@ export function FeuilleProduit({ produit, categorieId }) {
   const ajouterGroupe = (type) =>
     maj({ groupes: [...b.groupes, { id: genId('g'), nom: type === 'unique' ? tr('Accompagnement') : tr('Suppléments'), type, obligatoire: type === 'unique', options: [{ id: genId('o'), nom: '', prix: 0 }] }] });
   const dev = symbole(s.devise());
+  // Suppléments et options déjà créés par CE commerce (jamais ceux d'un autre) : proposés pour ne pas tout retaper
+  const suggestions = groupesExistants(d.produits, { sauf: b.id, deja: b.groupes }).slice(0, 8);
+  const connues = optionsConnues(d.produits);
+  const reutiliser = (g) => maj({ groupes: [...b.groupes, { id: genId('g'), nom: g.nom, type: g.type, obligatoire: g.obligatoire, options: g.options.map((o) => ({ id: genId('o'), nom: o.nom, prix: o.prix })) }] });
 
   return (
     <Feuille titre={b.id ? tr('Modifier l’article') : tr('Nouvel article')} surFermer={s.fermer} pleine large
@@ -258,7 +263,7 @@ export function FeuilleProduit({ produit, categorieId }) {
             {g.options.map((o, oi) => (
               <Fragment key={o.id}>
               <div className="option-edition">
-                <input className="saisie" value={o.nom} onChange={(e) => majOption(gi, oi, { nom: e.target.value })} placeholder={tr('Ex : Poisson grillé')} />
+                <input className="saisie" list="options-du-commerce" value={o.nom} onChange={(e) => { const nom = e.target.value; const habituel = !o.prix ? prixHabituel(connues, nom) : null; majOption(gi, oi, habituel ? { nom, prix: habituel } : { nom }); }} placeholder={tr('Ex : Poisson grillé')} />
                 <input className="saisie chiffre" type="number" inputMode="decimal" step="any" value={o.prix} onChange={(e) => majOption(gi, oi, { prix: e.target.value === '' ? 0 : Number(e.target.value) })} />
                 <button className="icone-btn danger" onClick={() => majGroupe(gi, { options: g.options.filter((_, i) => i !== oi) })} aria-label={tr('Supprimer l’option')}><Icone nom="fermer" taille="sm" /></button>
               </div>
@@ -273,6 +278,23 @@ export function FeuilleProduit({ produit, categorieId }) {
           </div>
         </div>
       ))}
+      <datalist id="options-du-commerce">{connues.map((o) => <option key={o.nom} value={o.nom}>{o.prix ? '+' + o.prix : ''}</option>)}</datalist>
+      {suggestions.length > 0 && (
+        <div className="carte pile" style={{ marginTop: 12 }}>
+          <b className="petit">{tr('Déjà enregistrés pour {0}', [d.commerce.nom])}</b>
+          <p className="tres-petit muet" style={{ margin: 0 }}>{tr('Touchez un groupe pour l’ajouter à cet article : ses options et leurs prix sont repris, vous pouvez les modifier.')}</p>
+          {suggestions.map((g) => (
+            <button key={g.nom + g.options.map((o) => o.nom).join()} type="button" className="liste-item" style={{ border: '1px solid var(--bordure)', borderRadius: 12, textAlign: 'left', flexWrap: 'nowrap' }} onClick={() => reutiliser(g)}>
+              <span className="texte-commerce">
+                <b className="bloc-texte">{g.nom}</b>
+                <span className="tres-petit muet bloc-texte">{g.options.map((o) => o.nom + (o.prix ? ' +' + o.prix : '')).join(' · ')}</span>
+              </span>
+              <span className="badge">{g.type === 'unique' ? tr('Un seul choix') : tr('Plusieurs choix')}</span>
+              <Icone nom="plus" taille="sm" />
+            </button>
+          ))}
+        </div>
+      )}
       <div className="grille-2" style={{ marginTop: 12 }}>
         <button className="btn secondaire petit" onClick={() => ajouterGroupe('unique')}>{tr('+ Choix unique')}</button>
         <button className="btn secondaire petit" onClick={() => ajouterGroupe('multiple')}>{tr('+ Suppléments')}</button>

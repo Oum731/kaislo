@@ -2957,6 +2957,8 @@ export const EN = {
   "4. Chaque mois, le relevé ci-dessus liste la commission commande par commande. Vous la réglez à Kaislo le mois suivant : l’équipe vous écrit. Kaislo ne touche jamais l’argent de vos clients.": "4. Each month, the statement above lists the commission order by order. You pay it to Kaislo the following month: the team writes to you. Kaislo never touches your customers' money.",
   "Commission sur les commandes · pas d’abonnement": "Commission on orders · no subscription",
   "Exemple : une épicerie avec 2 postes paie {0} + {1} = {2} par mois.": "Example: a grocery store with 2 tills pays {0} + {1} = {2} per month.",
+  "Déjà enregistrés pour {0}": "Already saved for {0}",
+  "Touchez un groupe pour l’ajouter à cet article : ses options et leurs prix sont repris, vous pouvez les modifier.": "Tap a group to add it to this item: its options and prices are copied, and you can edit them.",
   "Explorer": "Explore",
   "Retour au compte": "Back to account",
   "Mettre la boutique en favori": "Add the shop to favourites",

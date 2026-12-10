@@ -217,7 +217,7 @@ input, select, textarea { font: inherit; color: inherit; }
 
 /* Listes */
 .liste { background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); overflow: hidden; }
-.liste-item { width: 100%; display: flex; align-items: center; gap: 12px; padding: 11px 14px; text-align: left; min-height: 58px; }
+.liste-item { width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 11px 14px; text-align: left; min-height: 58px; }
 .liste-item + .liste-item { border-top: 1px solid var(--bordure); }
 button.liste-item:hover, .liste-item.cliquable:hover { background: var(--surface-2); cursor: pointer; }
 .liste-item.inactif { opacity: 0.5; }
@@ -1117,7 +1117,7 @@ body:has(.menu-site-voile) .chat-bouton { display: none; }
 .prix-commerce .montant span { font-size: 13px; color: var(--encre-2); }
 .prix-commerce .puces { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .prix-commerce .puces span { background: var(--surface); border: 1px solid #cfe2d7; color: var(--vert); border-radius: 99px; padding: 3px 10px; font-size: 12px; font-weight: 600; }
-.liste-item .texte-commerce { min-width: 0; flex: 1; text-align: left; }
+.liste-item .texte-commerce { min-width: 0; flex: 1 1 150px; text-align: left; } /* trop étroit à côté des boutons : ils passent à la ligne au lieu d'écraser le texte lettre par lettre */
 .liste-item .texte-commerce > * { overflow-wrap: anywhere; }
 @media (max-width: 399px) { .segment button { padding: 0 6px; font-size: 13px; } }
 
