@@ -71,7 +71,7 @@ test('l’équipe peut annuler une demande de rôle, et voit la liste complète 
   const tous = await api('GET', '/admin/utilisateurs', null, admin);
   assert.equal(tous.ok, true);
   assert.equal(tous.utilisateurs.some((u) => u.type === 'client' && u.nom === 'Sans Rôle'), true);
-  assert.equal(tous.utilisateurs.find((u) => u.nom === 'Koffi Livreur').demandeRole, true);
+  assert.equal(tous.utilisateurs.find((u) => u.nom === 'Koffi Livreur').demandeRole, false, 'la liste des utilisateurs ne montre plus de « demande » : chaque rôle a son formulaire');
   const seulsClients = await api('GET', '/admin/utilisateurs?type=client&q=koffi', null, admin);
   assert.deepEqual(seulsClients.utilisateurs.map((u) => u.nom), ['Koffi Livreur']);
   assert.equal((await api('GET', '/admin/utilisateurs?type=inconnu', null, admin)).statut, 400);

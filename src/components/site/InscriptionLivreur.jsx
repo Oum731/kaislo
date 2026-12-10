@@ -3,6 +3,7 @@
 // INSCRIPTION D'UN LIVREUR KAISLO (lot L5) : affichée sur /livreurs/ seulement quand l'option « independants » est ouverte sur le serveur.
 // Sinon, la page garde le contact par WhatsApp. L'équipe appelle le candidat avant de le valider.
 // ------------------------------------------------------------
+import { coordonneesDansUrl } from '@/lib/role-url';
 import { useEffect, useState } from 'react';
 import { appelApi } from '@/lib/api';
 import { optionLivraison } from '@/lib/livraison';
@@ -12,13 +13,14 @@ import { tr, tt } from '@/lib/i18n';
 
 export default function InscriptionLivreur({ attente }) {
   const [ouvert, setOuvert] = useState(false);
-  const [f, setF] = useState({ nom: '', telephone: '', pays: 'MA', ville: '', vehicule: 'moto', conditionsAcceptees: false });
+  const pre = coordonneesDansUrl(); // venu de « Devenir livreur » : nom, numéro et pays déjà remplis
+  const [f, setF] = useState({ nom: pre.nom, telephone: pre.tel, pays: pre.pays && PAYS.some((x) => x.id === pre.pays) ? pre.pays : 'MA', ville: '', vehicule: 'moto', conditionsAcceptees: false });
   const [erreur, setErreur] = useState('');
   const [envoye, setEnvoye] = useState(false);
   const [occupe, setOccupe] = useState(false);
   useEffect(() => { optionLivraison('independants').then(setOuvert); }, []);
   if (!ouvert) return attente;
-  if (envoye) return <p className="info-verte">{tr('Merci ! Votre demande est reçue. L’équipe Kaislo vous appelle pour la valider.')}</p>;
+  if (envoye) return <p className="info-verte">{tr('Merci ! Votre demande est reçue. L’équipe Kaislo l’examine et vous appelle pour la confirmer.')}</p>;
   const maj = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
   const envoyer = async (e) => {
     e.preventDefault();
