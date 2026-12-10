@@ -140,6 +140,13 @@ export default function Accueil() {
 
           {/* Colonne secondaire */}
           <div className="pile">
+            {gerant && !s.estDemoActuel() && estServeur(d) && (
+              <div className="carte pile">
+                <div className="ligne"><Icone nom="photo" /><h3 className="grandit">{tr('Stories vidéo')}</h3></div>
+                <p className="petit muet">{tr('Filmez 15 secondes (plat du jour, promo, ambiance) : vos clients la voient en haut de l’accueil de Kaislo pendant 24 heures.')}</p>
+                <button type="button" className="btn" onClick={() => s.allerA('stories')}><Icone nom="photo" taille="sm" /> {tr('Publier une story')}</button>
+              </div>
+            )}
             <CommandesEnLigne />
             {stockBas.length > 0 && (
               <div className="carte">
