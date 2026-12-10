@@ -97,12 +97,13 @@ $chemin = '/' . trim((string) preg_replace('#^.*?/api(?=/|$)#', '', $chemin), '/
 $methode = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($methode === 'HEAD') $methode = 'GET'; // les aperçus de liens (WhatsApp, réseaux sociaux) testent souvent avec HEAD : même réponse que GET, sans le corps (le serveur le retire)
 // Pages réécrites par .htaccess (/boutique/nom/, /sitemap-boutiques.xml) : l'adresse demandée reste celle du visiteur, la page est choisie ici
-$chemin = ['boutique' => '/page-boutique', 'plan-boutiques' => '/plan-boutiques', 'decouvrir' => '/page-decouvrir', 'plan-decouvrir' => '/plan-decouvrir'][(string) ($_GET['kaislo-page'] ?? '')] ?? $chemin;
+$chemin = ['accueil' => '/page-accueil', 'boutique' => '/page-boutique', 'plan-boutiques' => '/plan-boutiques', 'decouvrir' => '/page-decouvrir', 'plan-decouvrir' => '/plan-decouvrir'][(string) ($_GET['kaislo-page'] ?? '')] ?? $chemin;
 
 try {
     $route = "$methode $chemin";
     if (in_array($route, DEFI_ROUTES, true)) verifierDefi(entree()); // défi anti-robot résolu par l'application (lib/defi.php)
     match ($route) {
+        'GET /page-accueil' => routePageAccueil(),
         'GET /sante', 'GET /' => routeSante(),
         'GET /defi' => routeDefi(),
         'POST /inscription' => routeInscription(),
