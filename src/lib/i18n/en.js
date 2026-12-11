@@ -3370,4 +3370,7 @@ export const EN = {
   "Code PIN actuel incorrect": "Current PIN code incorrect",
   "Pas de connexion internet : le changement demande internet.": "No internet connection: the change needs internet.",
   "Caisse, stock et boutique en ligne pour votre commerce": "Till, stock and online shop for your business",
+  "Réactiver": "Reactivate",
+  "Modifier {0}": "Edit {0}",
+  "Nouveau mot de passe (laisser vide pour le garder)": "New password (leave empty to keep it)",
 };
