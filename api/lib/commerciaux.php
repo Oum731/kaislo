@@ -521,6 +521,8 @@ function routeAdminCommercialValidation(): never
     $action = (string) ($e['action'] ?? '');
     if ($action === 'valider') {
         requete('UPDATE commerciaux SET actif = 1, valide_le = ? WHERE id = ?', [maintenant(), $c['id']]);
+        $tel = appareilsNatifs('commercial', (string) $c['id']);
+        if ($tel) apresReponse(fn () => envoyerPushNatif($tel, '', 'commercial', 'Compte validé', 'Votre compte commercial Kaislo est validé : votre code parrain est prêt.', '/commercial/', 'commandes'));
         if (!empty($c['email'])) {
             envoyerEmail($c['email'], 'Kaislo — votre compte commercial est validé',
                 "Bonjour {$c['nom']},\n\nVotre compte commercial Kaislo est validé.\nVotre code parrain : {$c['code']}\nVotre espace : https://" . (domaineSite() ?: 'kaislo.com') . "/commercial/ (numéro de téléphone et code PIN choisi à l'inscription).\n\nL'équipe Kaislo");

@@ -213,6 +213,8 @@ try {
         'POST /livreur/service' => routeCompteLivreurService(),
         'POST /livreur/accepter' => routeCompteLivreurAccepter(),
         'POST /livreur/push-natif' => routeCompteLivreurPushNatif(),
+        'POST /admin/push-natif' => routeAdminPushNatif(),
+        'POST /commercial/push-natif' => routeCommercialPushNatif(),
         'POST /livreur/deconnexion' => routeCompteLivreurDeconnexion(),
         'POST /push/natif/retirer' => routePushNatifRetirer(),
         'POST /public/client/push-natif' => routeClientPushNatif(),
@@ -425,6 +427,10 @@ function routeInscription(): never
     if ($typePrecis || $paysPrecis) requete('UPDATE commerces SET type_precis = ?, pays_precis = ? WHERE id = ?', [$typePrecis, $paysPrecis, $idCommerce]);
     enregistrerSaisiesLibres($idCommerce, $type, $typePrecis, $pays, $paysPrecis, $ville);
     $ligneCommerce = requete('SELECT * FROM commerces WHERE id = ?', [$idCommerce])->fetch();
+    if ($commercial) { // le commercial qui a apporté ce commerce est prévenu sur son téléphone
+        $tel = appareilsNatifs('commercial', (string) $commercial['id']);
+        if ($tel) apresReponse(fn () => envoyerPushNatif($tel, '', 'commercial', 'Nouveau client : ' . $nom, "$type · $ville", '/commercial/', 'commandes'));
+    }
     $libelleType = in_array($type, TYPES_BARS, true) ? 'Nouveau bar : ' : ($type === 'cafe' ? 'Nouveau café : ' : (in_array($type, TYPES_RESTAURATION, true) ? 'Nouveau restaurant : ' : 'Nouveau commerce : '));
     alerterEquipe('inscription', $libelleType . $nom, "$type · $ville ($pays)",
         'Kaislo — nouveau commerce : ' . $nom,

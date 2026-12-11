@@ -7,6 +7,7 @@
 // Inscription : le commercial crée lui-même sa demande (code parrain automatique) ; l'équipe Kaislo la valide.
 // Connexion : pays + numéro de téléphone + mot de passe (choisi à l'inscription ; les anciens comptes gardent leur code à 6 chiffres).
 // ------------------------------------------------------------
+import { activerPushNatif } from '@/lib/push-natif';
 import { quartiersExemples } from '@/lib/donnees/liste-pays';
 import { trouverPays } from '@/lib/pays-visiteur';
 import { useCallback, useEffect, useState } from 'react';
@@ -40,6 +41,8 @@ export default function EspaceCommercial() {
       setEtat({ pret: true, jeton: null, infos: null });
     }
   }, []);
+  // Application Android : notifications natives du commercial (nouveau client avec son code, compte validé)
+  useEffect(() => { if (etat.jeton && etat.infos) activerPushNatif(etat.jeton, '/commercial/push-natif'); }, [etat.jeton, etat.infos]);
   useEffect(() => {
     enregistrerServiceWorker(); // installation sur l'écran d'accueil
     const jeton = API_ACTIVE ? lireJeton() : null;
