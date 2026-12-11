@@ -33,6 +33,10 @@ function alerterEquipe(string $type, string $titre, string $texte, ?string $suje
             $appareils = appareilsEquipe();
             if ($appareils) diffuserPush($appareils, ABONNES_EQUIPE, $type, $titre, $texte, $url);
         } catch (Throwable) { /* l'alerte est un plus : jamais d'erreur visible */ }
+        try { // application Android : vraie notification native (le navigateur de l'application ne reçoit pas les notifications web)
+            $natifs = appareilsNatifsKaislo();
+            if ($natifs) envoyerPushNatif($natifs, '', $type, $titre, $texte, $url, 'commandes');
+        } catch (Throwable) { /* idem */ }
     });
 }
 
