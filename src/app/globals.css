@@ -324,7 +324,11 @@ body:has(.nav-espace) .chat-panneau { bottom: calc(var(--nav-h) + var(--bas-secu
     background: var(--encre); padding: 16px 8px;
   }
   .menu .menu-marque { display: grid; place-items: center; margin-bottom: 20px; }
-  .menu .menu-liens { flex-direction: column; gap: 2px; flex: 1; }
+  /* Beaucoup de liens (espace équipe : une vingtaine) : la liste défile seule, la marque et le compte restent en place */
+  .menu { overflow: hidden; }
+  .menu .menu-liens { flex-direction: column; gap: 2px; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  .menu .menu-liens::-webkit-scrollbar { display: none; }
+  .menu .menu-marque, .menu .menu-pied { flex: none; }
   .menu-lien { flex: none; height: 58px; border-radius: var(--rayon-petit); color: rgba(246, 245, 241, 0.62); font-weight: 500; }
   .menu-lien.actif .ic { transform: none; }
   .menu-lien:hover { color: var(--creme); background: rgba(255, 255, 255, 0.04); }

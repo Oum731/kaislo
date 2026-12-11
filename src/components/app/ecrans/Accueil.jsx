@@ -147,6 +147,13 @@ export default function Accueil() {
                 <button type="button" className="btn" onClick={() => s.allerA('stories')}><Icone nom="photo" taille="sm" /> {tr('Publier une story')}</button>
               </div>
             )}
+            {gerant && !s.estDemoActuel() && estServeur(d) && (
+              <div className="carte pile">
+                <div className="ligne"><Icone nom="clients" /><h3 className="grandit">{tr('Mes livreurs')}</h3></div>
+                <p className="petit muet">{tr('Ajoutez vos livreurs : donnez-leur un numéro et un mot de passe, ils se connectent à Kaislo et reçoivent vos commandes à livrer en direct.')}</p>
+                <button type="button" className="btn secondaire" onClick={() => s.allerA('livreurs')}><Icone nom="plus" taille="sm" /> {tr('Gérer mes livreurs')}</button>
+              </div>
+            )}
             <CommandesEnLigne />
             {stockBas.length > 0 && (
               <div className="carte">

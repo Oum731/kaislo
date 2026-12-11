@@ -6,6 +6,7 @@
 // ------------------------------------------------------------
 import { useEffect, useState } from 'react';
 import { appelApi } from '@/lib/api';
+import { useKaislo } from '@/store/kaislo';
 import { ChampTelephone } from '@/components/ui';
 import { cleNumero } from '@/lib/donnees/telephone';
 import { tr } from '@/lib/i18n';
@@ -97,7 +98,7 @@ export function BlocLivraison({ commande: c, jeton, pays, surChange, surErreur }
             </div>
           ))}
           {livreurs && !livreurs.some((l) => l.actif) && !ajout && <p className="petit muet">{tr('Vous n’avez pas encore de livreur : ajoutez-en un.')}</p>}
-          {!ajout && <button className="btn secondaire" onClick={() => setAjout({ nom: '', telephone: '' })}>{tr('Ajouter un livreur')}</button>}
+          {!ajout && <button className="btn secondaire" onClick={() => useKaislo.getState().allerA('livreurs')}>{tr('Ajouter ou gérer mes livreurs')}</button>}
           {ajout && (
             <div className="pile">
               <label className="champ"><span>{tr('Nom du livreur')}</span><input value={ajout.nom} onChange={(e) => setAjout({ ...ajout, nom: e.target.value })} /></label>
