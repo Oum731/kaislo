@@ -810,11 +810,6 @@ button.kpi:hover { border-color: var(--bordure-forte); }
 .pour-qui ul { margin: 0; padding-left: 18px; color: var(--encre-2); font-size: 14.5px; }
 .pour-qui .suite { margin-top: auto; font-weight: 600; color: var(--vert); font-size: 14px; }
 
-.etapes-site { display: grid; gap: 0; margin-top: 28px; counter-reset: etape; }
-@media (min-width: 860px) { .etapes-site { grid-template-columns: repeat(3, 1fr); gap: 32px; } }
-.etape-site { padding: 18px 0; border-top: 2px solid var(--encre); }
-.etape-site::before { counter-increment: etape; content: 'Étape ' counter(etape); display: block; font-size: 12.5px; font-weight: 600; color: var(--vert); margin-bottom: 6px; }
-
 .tableau-exemple { display: grid; gap: 28px; margin-top: 28px; align-items: start; }
 @media (min-width: 900px) { .tableau-exemple { grid-template-columns: 1fr 1fr; } }
 .tableau-bord { background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 20px; }
@@ -1191,51 +1186,19 @@ body:has(.menu-site-voile) .chat-bouton { display: none; }
 .vitrine-demo { background: var(--safran-clair); color: var(--safran-fonce); text-align: center; padding: 8px 16px; }
 
 /* Annuaire des boutiques (/boutiques/) */
-.annuaire-filtres { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
-.annuaire-filtres input { flex: 1 1 260px; min-width: 0; }
-.annuaire-rayon { margin-top: 26px; }
-.annuaire-rayon h2 { margin-bottom: 12px; font-size: 22px; }
-.annuaire-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
-.annuaire-carte { background: var(--surface); border: 1px solid var(--bordure); border-radius: 8px; padding: 14px; display: grid; gap: 12px; align-content: start; color: inherit; text-decoration: none; min-width: 0; }
-.annuaire-carte:hover { border-color: var(--vert); }
-.annuaire-entete { display: flex; gap: 12px; align-items: flex-start; }
-.annuaire-identite { display: grid; gap: 2px; min-width: 0; flex: 1 1 auto; }
-.annuaire-logo { width: 44px; height: 44px; flex: none; border-radius: 8px; object-fit: contain; background: #fff; border: 1px solid var(--bordure); padding: 3px; }
-.annuaire-logo.vide { display: grid; place-items: center; background: var(--vert-clair); border-color: transparent; color: var(--vert); font-weight: 700; font-size: 20px; padding: 0; }
-.annuaire-description { margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.annuaire-exemples { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.annuaire-exemple { display: grid; gap: 2px; min-width: 0; }
 .annuaire-vignette { aspect-ratio: 1; border-radius: 6px; background: var(--vert-tres-clair); display: grid; place-items: center; overflow: hidden; font-size: 28px; }
 .annuaire-vignette img { width: 100%; height: 100%; object-fit: cover; }
-.annuaire-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.annuaire-vide { text-align: center; max-width: 520px; margin: 0 auto; padding: 24px 0; display: grid; gap: 12px; }
 /* Accueil par proximité */
 .decouverte-section { padding-top: 24px; }
 .decouverte-titre { font-size: clamp(1.6rem, 5vw, 2.4rem); line-height: 1.15; margin: 0 0 16px; }
-.decouverte-barre { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 14px; }
-.decouverte-pays select { max-width: 200px; }
-.decouverte-carte { text-align: left; font: inherit; cursor: pointer; width: 100%; }
-.decouverte-produits { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
-.decouverte-produit { flex: 0 0 132px; display: grid; gap: 4px; text-align: left; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--bordure); border-radius: 8px; padding: 8px; cursor: pointer; scroll-snap-align: start; }
-.decouverte-produit .annuaire-vignette { width: 100%; height: 92px; }
 .decouverte-boutique { position: fixed; inset: 0; z-index: 60; overflow-y: auto; overscroll-behavior: contain; background: var(--fond); }
 .decouverte-boutique-barre { position: sticky; top: 0; z-index: 2; padding: 10px 14px; background: var(--fond); border-bottom: 1px solid var(--bordure); }
-.suivi-carte { width: 100%; height: 240px; border: 0; border-radius: 8px; }
-.suivi-etapes { list-style: none; padding: 0; display: grid; gap: 10px; margin: 8px 0; }
-.suivi-etapes li { font-size: 1.05rem; }
-.suivi-ok { color: var(--vert); font-weight: 600; }
-.suivi-en-cours { font-weight: 700; }
-.suivi-attente { color: var(--muet, #6b7872); }
-.annuaire-etapes { list-style: none; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 16px; }
-.annuaire-etapes li { background: var(--surface); border: 1px solid var(--bordure); border-radius: 8px; padding: 14px; display: grid; gap: 4px; }
 
 .vitrine-avertissement { max-width: 640px; margin: 0 auto 8px; text-align: center; }
 .annuaire-avertissement { margin-top: 28px; max-width: 760px; }
 
 /* Accueil simplifié : deux entrées (client / commerçant), boutiques en premier */
 .accueil-hero { padding-bottom: 44px; }
-.choix-cartes { display: grid; gap: 16px; margin-top: 28px; }
-@media (min-width: 860px) { .choix-cartes { grid-template-columns: 1fr 1fr; } .choix-cartes.une { grid-template-columns: 1fr; max-width: 640px; } }
 .choix-carte { display: flex; gap: 18px; align-items: center; padding: 20px; border: 1px solid var(--bordure); border-radius: 18px; background: #fff; color: inherit; text-decoration: none; }
 .choix-carte.client { background: var(--vert-clair); border-color: var(--vert); }
 .choix-carte > img, .choix-carte > .capture { width: 120px; flex: none; height: auto; border-radius: 8px; }
@@ -1243,16 +1206,6 @@ body:has(.menu-site-voile) .chat-bouton { display: none; }
 .choix-carte p { color: var(--encre-2); margin: 0 0 14px; }
 .choix-carte .boutons { margin-top: 0; }
 @media (max-width: 520px) { .choix-carte { gap: 12px; padding: 14px; } .choix-carte > img, .choix-carte > .capture { width: 84px; } .choix-carte .btn { width: 100%; text-align: center; } .choix-carte p { margin-bottom: 10px; font-size: 14.5px; } }
-.accueil-boutiques-tete { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-end; justify-content: space-between; margin-bottom: 20px; }
-.accueil-rayons { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
-.accueil-rayon { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 10px; border: 1px solid var(--bordure); border-radius: 8px; background: #fff; color: inherit; text-decoration: none; text-align: center; }
-.accueil-rayon span { font-size: 34px; }
-.etapes-images { display: grid; gap: 16px; margin-top: 22px; }
-@media (min-width: 760px) { .etapes-images { grid-template-columns: repeat(3, 1fr); } }
-.etape-image { text-align: center; padding: 18px; border-radius: 8px; background: #fff; border: 1px solid var(--bordure); }
-.etape-image .numero { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--vert); color: #fff; font-weight: 700; margin-bottom: 8px; }
-.etape-image h3 { margin: 0 0 4px; }
-.accueil-pont { margin-top: 18px; max-width: 760px; }
 .tuiles-commercant { display: grid; gap: 18px; margin-top: 22px; }
 @media (min-width: 700px) { .tuiles-commercant { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 1000px) { .tuiles-commercant { grid-template-columns: repeat(4, 1fr); } }
@@ -1260,13 +1213,9 @@ body:has(.menu-site-voile) .chat-bouton { display: none; }
 .tuile-commercant p { margin: 0; font-size: 14.5px; }
 
 /* Évite le débordement horizontal des cartes d'accueil (les éléments de grille/flex peuvent rétrécir) */
-.choix-cartes { grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 860px) { .choix-cartes { grid-template-columns: repeat(2, minmax(0, 1fr)); } .choix-cartes.une { grid-template-columns: minmax(0, 1fr); } }
 .choix-carte { min-width: 0; box-sizing: border-box; }
 .choix-carte > div { flex: 1 1 0; min-width: 0; }
 .choix-carte .btn { max-width: 100%; box-sizing: border-box; white-space: normal; text-align: center; }
-.accueil-boutiques-tete > * { min-width: 0; }
-.accueil-boutiques-tete .btn { max-width: 100%; white-space: normal; }
 @media (max-width: 520px) { .choix-carte .btn.grand { padding-left: 14px; padding-right: 14px; font-size: 16px; } }
 
 /* Accueil et caisse plus visuels : icône + chiffre + un mot, détail en touchant */
@@ -1521,17 +1470,6 @@ body:has(.menu-site-voile) .chat-bouton { display: none; }
 .tk-legende { margin-top: 12px; text-align: center; font-size: 12.5px; color: var(--encre-3); transform: rotate(-1.2deg); }
 
 /* Étapes et rayons : lignes séparées par un filet, sans cartes */
-.etapes-liste { list-style: none; margin: 26px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-.etapes-liste li { display: flex; flex-direction: column; gap: 14px; padding: 20px; background: var(--surface); border: 2px solid var(--encre); border-radius: var(--rayon); box-shadow: 4px 4px 0 var(--encre); }
-.etapes-liste .dessin { width: 84px; height: 84px; }
-.etapes-liste .numero { color: var(--vert); font-variant-numeric: tabular-nums; }
-.etapes-liste h3 { margin: 0 0 4px; font-size: 18px; }
-.etapes-liste p { margin: 0; }
-@media (max-width: 720px) { .etapes-liste { grid-template-columns: 1fr; } .etapes-liste li { flex-direction: row; align-items: center; } .etapes-liste .dessin { width: 64px; height: 64px; flex: none; } }
-.accueil-rayons { display: block; max-width: 640px; border-top: 1px solid var(--bordure); }
-.accueil-rayon { display: flex; flex-direction: row; justify-content: space-between; align-items: baseline; gap: 12px; padding: 14px 2px; border: 0; border-bottom: 1px solid var(--bordure); border-radius: 0; background: none; text-align: left; font-size: 16px; }
-.accueil-rayon span { font-size: 16px; color: var(--vert); }
-.accueil-rayon:hover b { text-decoration: underline; }
 
 /* ---- Tarifs et pages métiers « cahier du commerçant » : tableaux à filets, chiffres alignés, moins de cadres ---- */
 .tableau-tarifs { border: 0; border-top: 2px solid var(--encre); border-radius: 0; background: none; }
@@ -1614,9 +1552,6 @@ html[dir='rtl'] .vitrine-centre { text-align: right; }
 .etoiles-choix button { width: 44px; height: 44px; border: 1px solid var(--bordure); border-radius: 8px; background: var(--surface); color: var(--encre-3); font-size: 24px; line-height: 1; cursor: pointer; }
 .etoiles-choix button.plein { color: var(--safran); border-color: var(--safran); background: var(--safran-clair); }
 
-.decouverte-compte { display: flex; justify-content: flex-end; margin: 0 0 8px; }
-html[dir='rtl'] .decouverte-compte { justify-content: flex-start; }
-
 /* Écran Cuisine */
 .billet-cuisine { border-left: 6px solid var(--safran); }
 .billet-cuisine.retard { border-left-color: var(--rouge); background: var(--rouge-clair); }
@@ -1648,10 +1583,6 @@ html[dir='rtl'] .billet-cuisine { border-left: 0; border-right: 6px solid var(--
 /* ---------- Petits écrans : rien ne doit dépasser du cadre (téléphones de 320 à 480 px, police agrandie) ---------- */
 html, body { max-width: 100%; overflow-x: clip; }
 img, video, canvas, iframe { max-width: 100%; }
-.annuaire-vide { grid-template-columns: minmax(0, 1fr); }
-.annuaire-vide .btn { white-space: normal; height: auto; min-height: 50px; padding-block: 10px; max-width: 100%; text-align: center; }
-.annuaire-vide label { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 8px; }
-.annuaire-vide select { max-width: 100%; }
 .liens-langue { display: inline-flex; align-items: center; gap: 2px; flex: none; }
 @media (max-width: 520px) {
   .btn.bloc, .btn.grand { white-space: normal; text-align: center; line-height: 1.25; height: auto; min-height: 50px; padding-block: 10px; }
@@ -1670,15 +1601,12 @@ img, video, canvas, iframe { max-width: 100%; }
 }
 
 /* Pays du visiteur sur l'accueil : discret, une seule ligne */
-.decouverte-lieu { margin: 0 0 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.decouverte-lieu-liste { max-width: 100%; font-size: 14px; padding: 4px 8px; border: 1px solid var(--bordure); border-radius: 8px; background: var(--blanc, #fff); color: var(--encre); }
-.annuaire-vide h2 { font-size: 20px; line-height: 1.3; }
 
 /* ---------- Application Android native (coque Capacitor : classe « natif » ajoutée par InitNatif) ---------- */
 /* Comportement d'une application : pas de sélection de texte sur l'interface, pas de halo au toucher, pas de rebond de la page */
 html.natif { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
 html.natif body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
-html.natif input, html.natif textarea, html.natif select, html.natif [contenteditable], html.natif .selectionnable { -webkit-user-select: text; user-select: text; }
+html.natif input, html.natif textarea, html.natif select, html.natif [contenteditable] { -webkit-user-select: text; user-select: text; }
 /* Le bandeau « Mesurer nos publicités » est une affaire de site web : pas dans l'application */
 html.natif .bandeau-mesure { display: none; }
 /* Boutons plus francs au pouce : zone de toucher d'au moins 48 px, léger enfoncement */
@@ -1741,9 +1669,6 @@ html.natif .ecran-chargement > .carte .btn { min-height: 52px; font-size: 16px; 
 .acc-recherche:focus-within { border-color: var(--vert); }
 .acc-compte { flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--vert); color: #fff; border: 0; font-weight: 700; box-shadow: 0 2px 10px rgba(5, 86, 31, 0.3); }
 .acc-statut { margin: 0; font-size: 13px; color: var(--encre-3); }
-.acc-lieu { margin: 0; display: inline-flex; align-items: center; gap: 6px; justify-self: start; padding: 6px 12px; border-radius: 999px; background: var(--vert-clair); color: var(--vert); font-size: 13px; font-weight: 600; }
-.acc-lieu .lien { color: var(--vert); text-decoration: underline; font-weight: 700; background: none; border: 0; padding: 0; }
-.acc-lieu select { border: 0; background: transparent; font: inherit; color: var(--vert); max-width: 160px; }
 .acc-cible { margin: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-weight: 700; }
 .acc-banniere { position: relative; overflow: hidden; display: flex; align-items: stretch; justify-content: space-between; gap: 8px; height: 168px; border-radius: 22px; background: linear-gradient(135deg, #04431a 0%, #0a6a2b 55%, #3f9a4d 100%); color: #fff; text-align: left; border: 0; padding: 0; width: 100%; box-shadow: 0 10px 28px rgba(5, 86, 31, 0.28); }
 .acc-banniere-texte { display: grid; align-content: center; justify-items: start; gap: 8px; padding: 20px 8px 20px 20px; flex: 1 1 55%; min-width: 0; }
@@ -1767,7 +1692,6 @@ html.natif .ecran-chargement > .carte .btn { min-height: 52px; font-size: 16px; 
 .acc-section h2 { margin: 0; font-size: 20px; }
 .acc-defile { display: flex; gap: 12px; overflow-x: auto; padding: 2px 2px 10px; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .acc-defile::-webkit-scrollbar { display: none; }
-.acc-produit-promo { position: absolute; top: 14px; left: 14px; background: var(--rouge); color: #fff; font-weight: 800; font-size: 12px; border-radius: 999px; padding: 2px 8px; }
 .acc-produit-nom { font-size: 14px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.4em; }
 .acc-produit-boutique { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .acc-produit-bas { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 2px; font-size: 16px; }
@@ -1786,7 +1710,6 @@ html.natif .ecran-chargement > .carte .btn { min-height: 52px; font-size: 16px; 
 .acc-boutique-photos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .acc-mini { display: grid; gap: 3px; min-width: 0; }
 .acc-mini .annuaire-vignette { border-radius: 12px; }
-.acc-commande { flex: none; display: grid; justify-items: start; gap: 2px; background: var(--surface); border: 1px solid var(--bordure); border-radius: 16px; padding: 12px 16px; min-width: 130px; text-align: left; }
 .acc-commande-icone { color: var(--vert); }
 .acc-puces { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .acc-villes { justify-content: flex-start; margin-top: 4px; }
