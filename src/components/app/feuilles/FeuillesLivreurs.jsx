@@ -86,8 +86,8 @@ export function ContenuLivreurs() {
         {edition ? (
           <form className="carte pile" onSubmit={(e) => { e.preventDefault(); enregistrer(); }}>
             <b>{edition.id ? tr('Modifier {0}', [edition.nom]) : tr('Nouveau livreur')}</b>
-            <label className="champ"><span>{tr('Nom du livreur')}</span><input value={edition.nom} onChange={(e) => setEdition({ ...edition, nom: e.target.value })} autoFocus /></label>}
-            {!edition.id && <ChampTelephone libelle={tr('Numéro du livreur (pour se connecter)')} pays={pays} valeur={edition.telephone} surChanger={(v) => setEdition({ ...edition, telephone: v })} />
+            <label className="champ"><span>{tr('Nom du livreur')}</span><input value={edition.nom} onChange={(e) => setEdition({ ...edition, nom: e.target.value })} autoFocus /></label>
+            <ChampTelephone libelle={tr('Numéro du livreur (pour se connecter)')} pays={pays} valeur={edition.telephone} surChanger={(v) => setEdition({ ...edition, telephone: v })} />
             <ChampMotDePasse libelle={edition.id ? tr('Nouveau mot de passe (laisser vide pour le garder)') : tr('Mot de passe du livreur')} valeur={edition.motDePasse} autoComplete="new-password" surChanger={(v) => setEdition({ ...edition, motDePasse: v })} criteres />
             <p className="tres-petit muet">{tr('Donnez-lui ce numéro et ce mot de passe : il se connecte dans l’application Kaislo et arrive directement dans son espace livreur.')}</p>
             <button className="btn bloc" disabled={occupe}>{occupe ? tr('Enregistrement…') : tr('Enregistrer')}</button>
