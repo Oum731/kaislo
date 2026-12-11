@@ -11,7 +11,8 @@ import { Feuille, Icone, Segment, ChampTelephone, ChampMotDePasse } from '@/comp
 import { erreurMotDePasse } from '@/lib/mot-de-passe';
 import { tr } from '@/lib/i18n';
 
-export function FeuilleMesLivreurs() {
+/** Contenu de « Mes livreurs » (utilisé par l'écran du menu et par la fenêtre du compte). */
+export function ContenuLivreurs() {
   const s = useKaislo();
   const jeton = s.jetonServeur();
   const pays = s.d.commerce.pays;
@@ -42,8 +43,7 @@ export function FeuilleMesLivreurs() {
   const choisirRegle = (d) => { setDispatch(d); agir(appelApi('POST', '/livreurs/reglage', { dispatch: d }, jeton)); };
 
   return (
-    <Feuille titre={tr('Mes livreurs')} surFermer={s.fermer} avant={<span className="mini-emoji teinte-vert"><Icone nom="clients" /></span>}>
-      <div className="pile">
+    <div className="pile">
         <p className="petit muet">{tr('Donnez un accès à vos livreurs : ils installent Kaislo, se connectent avec leur numéro et leur mot de passe, et sont alertés à chaque commande à livrer, sans que vous ayez à les appeler.')}</p>
         {erreur && <p className="alerte">{erreur}</p>}
 
@@ -88,7 +88,15 @@ export function FeuilleMesLivreurs() {
             <button type="button" className="btn fantome bloc" onClick={() => { setEdition(null); setErreur(''); }}>{tr('Annuler')}</button>
           </form>
         ) : <button className="btn secondaire bloc" onClick={() => { setErreur(''); setEdition({ nom: '', telephone: '', motDePasse: '' }); }}><Icone nom="plus" /> {tr('Ajouter un livreur')}</button>}
-      </div>
+    </div>
+  );
+}
+
+export function FeuilleMesLivreurs() {
+  const s = useKaislo();
+  return (
+    <Feuille titre={tr('Mes livreurs')} surFermer={s.fermer} avant={<span className="mini-emoji teinte-vert"><Icone nom="clients" /></span>}>
+      <ContenuLivreurs />
     </Feuille>
   );
 }
