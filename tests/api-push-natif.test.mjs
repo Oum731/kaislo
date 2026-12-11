@@ -130,3 +130,39 @@ test('diagnostic Firebase : fichier introuvable, invalide, puis ok avec un compt
   fs.writeFileSync(valide, JSON.stringify({ project_id: 'kaislo', client_email: 'fbsvc@kaislo.iam.gserviceaccount.com', private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }) }));
   assert.equal(await demarrerAvec(`FirebaseCle=${valide}`), 'ok');
 });
+
+test('équipe Kaislo et commerciaux : téléphone enregistré, alertes natives à chaque inscription ou validation', async () => {
+  const admin = (await api('POST', '/admin/installer', { cle: 'cle-de-test-0123456789', nom: 'Équipe', email: 'equipe@kaislo.test', motDePasse: 'MotDePasse2026' })).jeton
+    || (await api('POST', '/admin/connexion', { email: 'equipe@kaislo.test', motDePasse: 'MotDePasse2026' })).jeton; // déjà installée par un test précédent
+  const jetonAdmin = 'aDm1n-test:APA91b' + 'y'.repeat(80);
+  assert.equal((await api('POST', '/admin/push-natif', { jeton: jetonAdmin })).statut, 401, 'réservé à l’équipe');
+  assert.equal((await api('POST', '/admin/push-natif', { jeton: 'trop-court' }, admin)).statut, 400);
+  assert.equal((await api('POST', '/admin/push-natif', { jeton: jetonAdmin }, admin)).ok, true);
+  const avant = sql("SELECT COUNT(*) AS n FROM notifications WHERE canal = 'push-natif'")[0].n;
+  // Une inscription de commerce prévient l'équipe, aussi sur le téléphone de l'application
+  const g2 = await api('POST', '/inscription', { commerce: { nom: 'Resto Alerte Équipe', type: 'restaurant', pays: 'MA', ville: 'Casablanca', quartier: 'Maarif', telephone: '0612340071' }, gerant: { nom: 'Hassan Test', telephone: '0612340072', motDePasse: 'Gerant482915' }, conditionsAcceptees: true });
+  assert.equal(g2.statut, 201, JSON.stringify(g2));
+  const notes = sql("SELECT detail FROM notifications WHERE canal = 'push-natif' ORDER BY cree_le DESC, rowid DESC LIMIT 5").map((x) => x.detail).join('\n');
+  assert.ok(sql("SELECT COUNT(*) AS n FROM notifications WHERE canal = 'push-natif'")[0].n > avant, 'une notification native part vers l’équipe');
+  assert.match(notes, /Nouveau restaurant : Resto Alerte Équipe/);
+  // Commercial : téléphone enregistré, prévenu quand son compte est validé
+  const ins = await api('POST', '/commercial/inscription', { nom: 'Koffi Commercial', telephone: '0712349977', pays: 'CI', ville: 'Abidjan', quartier: 'Marcory', motDePasse: 'Commercial654', conditionsAcceptees: true });
+  assert.equal(ins.statut, 201, JSON.stringify(ins));
+  const liste = (await api('GET', '/admin/commerciaux', null, admin)).commerciaux;
+  const k = liste.find((c) => c.nom === 'Koffi Commercial');
+  assert.equal((await api('POST', '/admin/commercial-validation', { id: k.id, action: 'valider' }, admin)).ok, true);
+  const co = await api('POST', '/commercial/connexion', { telephone: '0712349977', pays: 'CI', motDePasse: 'Commercial654' });
+  assert.ok(co.jeton, JSON.stringify(co));
+  assert.equal((await api('POST', '/commercial/push-natif', { jeton: 'aDm1n-test:APA91b' + 'z'.repeat(80) })).statut, 401);
+  assert.equal((await api('POST', '/commercial/push-natif', { jeton: 'cOm1-test:APA91b' + 'z'.repeat(80) }, co.jeton)).ok, true);
+  const n0 = sql("SELECT COUNT(*) AS n FROM notifications WHERE canal = 'push-natif'")[0].n;
+  const ins2 = await api('POST', '/commercial/inscription', { nom: 'Autre Commercial', telephone: '0712349978', pays: 'CI', ville: 'Abidjan', quartier: 'Marcory', motDePasse: 'Commercial654', conditionsAcceptees: true });
+  const k2 = (await api('GET', '/admin/commerciaux', null, admin)).commerciaux.find((c) => c.nom === 'Autre Commercial');
+  await api('POST', '/admin/commercial-validation', { id: k2.id, action: 'valider' }, admin);
+  // Un commerce qui s'inscrit avec le code du premier commercial : le commercial est prévenu
+  const g3 = await api('POST', '/inscription', { commerce: { nom: 'Resto Du Commercial', type: 'restaurant', pays: 'CI', ville: 'Abidjan', quartier: 'Cocody', telephone: '0712340081' }, gerant: { nom: 'Awa Test', telephone: '0712340082', motDePasse: 'Gerant482915' }, conditionsAcceptees: true, codeParrain: k.code });
+  assert.equal(g3.statut, 201, JSON.stringify(g3));
+  const notes2 = sql("SELECT detail FROM notifications WHERE canal = 'push-natif' ORDER BY cree_le DESC, rowid DESC LIMIT 6").map((x) => x.detail).join('\n');
+  assert.match(notes2, /Nouveau client : Resto Du Commercial/);
+  assert.ok(sql("SELECT COUNT(*) AS n FROM notifications WHERE canal = 'push-natif'")[0].n > n0);
+});

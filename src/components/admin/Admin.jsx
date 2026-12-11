@@ -8,6 +8,7 @@
 // Accès : comptes de l'équipe (e-mail + mot de passe), session de 8 heures.
 // Rôles : « admin » (tout) ou « support » (consultation, notes et messages).
 // ------------------------------------------------------------
+import { activerPushNatif } from '@/lib/push-natif';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Chargement from '@/components/Chargement';
@@ -45,6 +46,8 @@ const garderJeton = (j) => { try { sessionStorage.removeItem(CLE_SESSION); j ? l
 
 export default function Admin() {
   const [etat, setEtat] = useState({ pret: false, admin: null, installe: true, jeton: null });
+  // Application Android : notifications natives de l'équipe (inscriptions, paiements, messages…) ; sans effet dans un navigateur
+  useEffect(() => { if (etat.jeton && etat.admin) activerPushNatif(etat.jeton, '/admin/push-natif'); }, [etat.jeton, etat.admin]);
   useEffect(() => {
     enregistrerServiceWorker(); // installation sur l'écran d'accueil
     if (!API_ACTIVE) return setEtat({ pret: true, admin: null, installe: true, jeton: null });

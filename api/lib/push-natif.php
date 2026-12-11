@@ -158,6 +158,28 @@ function routePushNatifEnregistrer(): never
     repondre(['ok' => true, 'configure' => firebaseConfigure()]);
 }
 
+// POST /api/admin/push-natif : un membre de l'équipe Kaislo (alertes : inscriptions, paiements, messages…)
+function routeAdminPushNatif(): never
+{
+    $admin = adminConnecte();
+    enregistrerAppareilNatif('admin', $admin['id'], null, entree());
+    repondre(['ok' => true, 'configure' => firebaseConfigure()]);
+}
+
+// POST /api/commercial/push-natif : un commercial (nouveau client avec son code, compte validé)
+function routeCommercialPushNatif(): never
+{
+    $c = commercialConnecte();
+    enregistrerAppareilNatif('commercial', $c['id'], null, entree());
+    repondre(['ok' => true, 'configure' => firebaseConfigure()]);
+}
+
+/** Téléphones des comptes actifs de l'équipe Kaislo. */
+function appareilsNatifsKaislo(): array
+{
+    return requete("SELECT a.* FROM appareils_natifs a JOIN admins d ON d.id = a.proprietaire_id WHERE a.type = 'admin' AND d.actif = 1")->fetchAll();
+}
+
 // POST /api/public/client/push-natif
 function routeClientPushNatif(): never
 {
