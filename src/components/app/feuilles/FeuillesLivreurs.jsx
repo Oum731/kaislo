@@ -62,27 +62,33 @@ export function ContenuLivreurs() {
           </div>
         )}
 
-        {!livreurs ? <p className="muet petit">{tr('Chargement…')}</p> : !livreurs.length && !edition ? <p className="muet petit">{tr('Vous n’avez pas encore de livreur.')}</p> : livreurs.filter((l) => l.actif).map((l) => (
-          <div key={l.id} className="carte pile">
+        {!livreurs ? <p className="muet petit">{tr('Chargement…')}</p> : !livreurs.length && !edition ? <p className="muet petit">{tr('Vous n’avez pas encore de livreur.')}</p> : livreurs.map((l) => (
+          <div key={l.id} className="carte pile" style={l.actif ? undefined : { opacity: 0.75 }}>
             <div className="ligne espace" style={{ flexWrap: 'wrap', gap: 8 }}>
               <b>{l.nom}</b>
-              <span className={`badge ${l.enService ? '' : 'gris'}`}>{l.acces ? (l.enService ? tr('En service') : tr('Hors service')) : tr('Sans accès')}</span>
+              <span className={`badge ${l.actif && l.enService ? '' : 'gris'}`}>{!l.actif ? tr('Désactivé') : l.acces ? (l.enService ? tr('En service') : tr('Hors service')) : tr('Sans accès')}</span>
             </div>
             <p className="petit muet">{l.telephone}</p>
             <div className="grille-2">
-              <button className="btn secondaire petit" disabled={occupe} onClick={() => { setErreur(''); setEdition({ id: l.id, nom: l.nom, telephone: l.telephone, motDePasse: '' }); }}>{l.acces ? tr('Changer le mot de passe') : tr('Donner un accès')}</button>
-              {l.acces && <button className="btn secondaire petit" disabled={occupe} onClick={() => agir(appelApi('POST', '/livreurs', { id: l.id, nom: l.nom, telephone: l.telephone, retirerAcces: true, actif: true }, jeton))}>{tr('Retirer l’accès')}</button>}
-              <button className="btn secondaire petit" disabled={occupe} onClick={() => agir(appelApi('POST', '/livreurs', { id: l.id, nom: l.nom, telephone: l.telephone, actif: false }, jeton))}>{tr('Supprimer')}</button>
+              {l.actif ? (
+                <>
+                  <button className="btn secondaire petit" disabled={occupe} onClick={() => { setErreur(''); setEdition({ id: l.id, nom: l.nom, telephone: l.telephone, motDePasse: '' }); }}>{l.acces ? tr('Modifier') : tr('Donner un accès')}</button>
+                  {l.acces && <button className="btn secondaire petit" disabled={occupe} onClick={() => agir(appelApi('POST', '/livreurs', { id: l.id, nom: l.nom, telephone: l.telephone, retirerAcces: true, actif: true }, jeton))}>{tr('Retirer l’accès')}</button>}
+                  <button className="btn secondaire petit" disabled={occupe} onClick={() => agir(appelApi('POST', '/livreurs', { id: l.id, nom: l.nom, telephone: l.telephone, actif: false }, jeton))}>{tr('Désactiver')}</button>
+                </>
+              ) : (
+                <button className="btn secondaire petit" disabled={occupe} onClick={() => agir(appelApi('POST', '/livreurs', { id: l.id, nom: l.nom, telephone: l.telephone, actif: true }, jeton))}>{tr('Réactiver')}</button>
+              )}
             </div>
           </div>
         ))}
 
         {edition ? (
           <form className="carte pile" onSubmit={(e) => { e.preventDefault(); enregistrer(); }}>
-            <b>{edition.id ? tr('Accès de {0}', [edition.nom]) : tr('Nouveau livreur')}</b>
-            {!edition.id && <label className="champ"><span>{tr('Nom du livreur')}</span><input value={edition.nom} onChange={(e) => setEdition({ ...edition, nom: e.target.value })} autoFocus /></label>}
-            {!edition.id && <ChampTelephone libelle={tr('Numéro du livreur (pour se connecter)')} pays={pays} valeur={edition.telephone} surChanger={(v) => setEdition({ ...edition, telephone: v })} />}
-            <ChampMotDePasse libelle={edition.id ? tr('Nouveau mot de passe') : tr('Mot de passe du livreur')} valeur={edition.motDePasse} autoComplete="new-password" surChanger={(v) => setEdition({ ...edition, motDePasse: v })} criteres />
+            <b>{edition.id ? tr('Modifier {0}', [edition.nom]) : tr('Nouveau livreur')}</b>
+            <label className="champ"><span>{tr('Nom du livreur')}</span><input value={edition.nom} onChange={(e) => setEdition({ ...edition, nom: e.target.value })} autoFocus /></label>
+            <ChampTelephone libelle={tr('Numéro du livreur (pour se connecter)')} pays={pays} valeur={edition.telephone} surChanger={(v) => setEdition({ ...edition, telephone: v })} />
+            <ChampMotDePasse libelle={edition.id ? tr('Nouveau mot de passe (laisser vide pour le garder)') : tr('Mot de passe du livreur')} valeur={edition.motDePasse} autoComplete="new-password" surChanger={(v) => setEdition({ ...edition, motDePasse: v })} criteres />
             <p className="tres-petit muet">{tr('Donnez-lui ce numéro et ce mot de passe : il se connecte dans l’application Kaislo et arrive directement dans son espace livreur.')}</p>
             <button className="btn bloc" disabled={occupe}>{occupe ? tr('Enregistrement…') : tr('Enregistrer')}</button>
             <button type="button" className="btn fantome bloc" onClick={() => { setEdition(null); setErreur(''); }}>{tr('Annuler')}</button>
