@@ -124,9 +124,19 @@ export function PiedSite({ cote = 'vendeur' }) {
           </div>
             </>
           ) : (
+            <>
+            <div>
+              <h2>{tr('Découvrir Kaislo')}</h2>
+              <Link href={lien('/vendeurs/')}>{tr('Pour les vendeurs')}</Link>
+              <Link href={lien('/livreurs/')}>{tr('Devenir livreur Kaislo')}</Link>
+              <Link href={lien('/tarifs/')}>{tr('Tarifs')}</Link>
+              <Link href={lien('/guides/')}>{tr('Guides pratiques')}</Link>
+              <Link href={lien('/tutoriels/')}>{tr('Tutoriels')}</Link>
+            </div>
             <div className="acc-langue-pied">
               <SelecteurLangueSite lang={langueActive()} />
             </div>
+            </>
           )}
           <div>
             <h2>{tr('Informations légales')}</h2>

@@ -1785,6 +1785,7 @@ body:has(.acc-nav) .proposer-apk, body:has(.acc-nav) .proposer-install { bottom:
 @keyframes acc-brille { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .acc-squelette { animation: none; } }
 .acc-apropos { max-width: 720px; margin: 18px auto 0; }
+.acc-liens-seo { margin: 0 0 12px; padding-left: 20px; line-height: 1.8; }
 .acc-apropos > summary { cursor: pointer; font-size: 13px; color: var(--encre-3); list-style: none; text-align: center; }
 .acc-apropos > summary::-webkit-details-marker { display: none; }
 
