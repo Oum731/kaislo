@@ -20,6 +20,7 @@ export default function APropos({ toujours = false }) {
       <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
       {RESEAUX.youtube && <a href={RESEAUX.youtube} target="_blank" rel="noopener noreferrer me">YouTube</a>}
       {RESEAUX.facebook && <a href={RESEAUX.facebook} target="_blank" rel="noopener noreferrer me">Facebook</a>}
+      {RESEAUX.instagram && <a href={RESEAUX.instagram} target="_blank" rel="noopener noreferrer me">Instagram</a>}
       <b style={{ marginTop: 6 }}>{tr('Informations légales')}</b>
       {PAGES_LEGALES().map(([lien, nom]) => <Link key={lien} href={lien}>{nom}</Link>)}
       <GererCookies />
