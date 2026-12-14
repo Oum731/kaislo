@@ -24,3 +24,7 @@ jobs:
           reponse=$(curl --silent --show-error --max-time 30 --retry 2 --retry-delay 10 https://kaislo.com/api/sante || true)
           echo "$reponse"
           echo "$reponse" | grep -q '"ok":true'
+      - name: Intégrité des fichiers du site (aucun fichier PHP inconnu ou modifié)
+        run: |
+          reponse=$(curl --silent --show-error --max-time 30 --retry 2 --retry-delay 10 https://kaislo.com/api/sante || true)
+          if echo "$reponse" | grep -q '"integrite":"alerte"'; then echo "Fichier PHP inconnu ou modifié sur le serveur : voir l'alerte Kaislo ou /api/admin/integrite"; exit 1; fi

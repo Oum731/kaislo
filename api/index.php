@@ -49,6 +49,7 @@ require __DIR__ . '/lib/avis.php';
 require __DIR__ . '/lib/retours.php';
 require __DIR__ . '/lib/facturation.php';
 require __DIR__ . '/lib/alertes-equipe.php';
+require __DIR__ . '/lib/integrite.php';
 require __DIR__ . '/lib/sauvegardes.php';
 require __DIR__ . '/lib/activation.php';
 require __DIR__ . '/lib/rappels.php';
@@ -191,6 +192,7 @@ try {
         'GET /admin/avis-kaislo' => routeAdminAvisKaislo(),
         'GET /admin/marketing' => routeAdminMarketing(),
         'GET /admin/activite' => routeAdminActivite(),
+        'GET /admin/integrite' => routeAdminIntegrite(),
         'GET /stories' => routeStoriesLire(),
         'POST /stories' => routeStoriesEcrire(),
         'POST /public/commande' => routeCommandePublique(),
@@ -335,7 +337,7 @@ function routeSante(): never
     }
     $version = (int) requete('SELECT MAX(version) AS v FROM kaislo_version')->fetch()['v'];
     $repere = @json_decode((string) @file_get_contents(dirname(__DIR__) . '/version.json'), true); // écrit à chaque publication du site
-    repondre(['ok' => true, 'service' => 'Kaislo API', 'base' => $c['driver'], 'versionBase' => $version, 'versionSite' => $repere['version'] ?? null, 'firebase' => firebaseEtat(), 'heure' => maintenant()]);
+    repondre(['ok' => true, 'service' => 'Kaislo API', 'base' => $c['driver'], 'versionBase' => $version, 'versionSite' => $repere['version'] ?? null, 'firebase' => firebaseEtat(), 'integrite' => etatIntegrite()['etat'], 'heure' => maintenant()]);
 }
 
 // ---------- POST /api/inscription ----------
