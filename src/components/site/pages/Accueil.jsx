@@ -47,11 +47,11 @@ export default function Accueil({ lang }) {
               <h2>{tr('Pour les commerçants et les livreurs')}</h2>
               <ul className="acc-liens-seo">
                 <li><Link href={lien('/vendeurs/')}>{tr('Kaislo pour les vendeurs : caisse et stock sans internet')}</Link></li>
-                <li><Link href={lien('/livreurs/')}>{tr('Devenir livreur Kaislo')}</Link></li>
-                <li><Link href={lien('/tarifs/')}>{tr('Tarifs')}</Link></li>
-                <li><Link href={lien('/guides/')}>{tr('Guides pratiques')}</Link></li>
-                <li><Link href={lien('/tutoriels/')}>{tr('Tutoriels')}</Link></li>
-                <li><Link href="/a-propos/">{tr('À propos')}</Link></li>
+                <li><Link href={lien('/livreurs/')}>{tr('Livrer avec Kaislo et gagner de l\'argent')}</Link></li>
+                <li><Link href={lien('/tarifs/')}>{tr('Voir les tarifs Kaislo')}</Link></li>
+                <li><Link href={lien('/guides/')}>{tr('Guides pour bien gérer son commerce')}</Link></li>
+                <li><Link href={lien('/tutoriels/')}>{tr('Tutoriels pas à pas')}</Link></li>
+                <li><Link href="/a-propos/">{tr('Qui sommes-nous ?')}</Link></li>
               </ul>
               <h2>{tr('Kaislo pour votre activité')}</h2>
               <ul className="acc-liens-seo">
@@ -68,9 +68,9 @@ export default function Accueil({ lang }) {
             </section>
             <nav className="acc-partage" aria-label={tr('Partager Kaislo')}>
               <b>{tr('Partager Kaislo')}</b>
-              <a href={'https://wa.me/?text=' + encodeURIComponent('Kaislo : https://kaislo.com/')} target="_blank" rel="noopener noreferrer">WhatsApp</a>
-              <a href={'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent('https://kaislo.com/')} target="_blank" rel="noopener noreferrer">Facebook</a>
-              <a href={'https://twitter.com/intent/tweet?url=' + encodeURIComponent('https://kaislo.com/') + '&text=' + encodeURIComponent('Kaislo')} target="_blank" rel="noopener noreferrer">X</a>
+              <a href={'https://wa.me/?text=' + encodeURIComponent('Kaislo : https://kaislo.com/')} target="_blank" rel="noopener noreferrer">Partager sur WhatsApp</a>
+              <a href={'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent('https://kaislo.com/')} target="_blank" rel="noopener noreferrer">Partager sur Facebook</a>
+              <a href={'https://twitter.com/intent/tweet?url=' + encodeURIComponent('https://kaislo.com/') + '&text=' + encodeURIComponent('Kaislo')} target="_blank" rel="noopener noreferrer">Partager sur X</a>
             </nav>
             <p className="tres-petit muet annuaire-avertissement">{tr('Les boutiques sont tenues par des commerçants indépendants. Kaislo est un outil qui relie les boutiques et leurs clients : il n’est pas le vendeur et n’encaisse aucun paiement. Confirmez le prix et la disponibilité avec la boutique.')}</p>
           </div>
