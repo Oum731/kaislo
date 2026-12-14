@@ -8,7 +8,7 @@
 // ET écrire l'ALTER TABLE correspondant dans migrer() (bases déjà installées).
 // ------------------------------------------------------------
 
-const VERSION_BASE = 58;
+const VERSION_BASE = 59;
 
 // Types « neutres », traduits pour MySQL ou SQLite
 //   ID : identifiant texte · TEXTE : texte court · LONG : texte long (JSON) · ENTIER · MONTANT · DATE (texte ISO)
@@ -229,6 +229,7 @@ const STRUCTURE = [
             'id' => 'ID', 'nom' => 'TEXTE', 'telephone' => 'VARCHAR(40)', 'cle_telephone' => 'VARCHAR(20)', 'email' => 'TEXTE',
             'pays' => 'VARCHAR(4)', 'ville' => 'TEXTE', 'quartier' => 'TEXTE', 'code' => 'VARCHAR(20)', 'pin_hash' => 'TEXTE', 'taux' => 'MONTANT', 'actif' => 'ENTIER',
             'notes' => 'LONG', 'cree_le' => 'DATE', 'vu_le' => 'DATE',
+            'partenaire' => 'TEXTE', 'canal' => 'TEXTE', // organisation partenaire (ex : Nations Hub) et canal (site, WhatsApp, Telegram) : regroupe plusieurs comptes
             'contrat_numero' => 'VARCHAR(30)', 'contrat_envoye_le' => 'DATE', 'contrat_accepte_le' => 'DATE',
             'contrat_conditions' => 'LONG', // règles du programme au moment de l'envoi du contrat (JSON) : le PDF reste identique ensuite
             'valide_le' => 'DATE', // NULL + inactif = inscription en attente de validation par l'équipe Kaislo
@@ -560,6 +561,12 @@ function migrer(PDO $pdo, string $driver): void
     // sa période d'abonnement garde son abonnement jusqu'au bout : l'équipe peut le changer à la main ensuite.
     if ($version >= 1 && $version < 58) {
         $essayer("UPDATE commerces SET modele_tarif = 'commission' WHERE type IN ('restaurant', 'cafe', 'maquis', 'bar') AND (modele_tarif IS NULL OR modele_tarif <> 'commission') AND (statut <> 'actif' OR periode_fin IS NULL)");
+    }
+
+    // Bases en version 1 à 58 : partenaire et canal des commerciaux
+    if ($version >= 1 && $version < 59) {
+        $essayer('ALTER TABLE commerciaux ADD COLUMN partenaire TEXT NULL');
+        $essayer('ALTER TABLE commerciaux ADD COLUMN canal TEXT NULL');
     }
 
     // Bases en version 1 à 55 : produits favoris et historique du client

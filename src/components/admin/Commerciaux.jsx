@@ -37,6 +37,14 @@ export default function VueCommerciaux({ ctx, EnTeteAdmin }) {
     if (action === 'refuser' && !window.confirm('Refuser la demande de ' + c.nom + ' ? Elle sera supprimée.')) return;
     try { await ctx.api('POST', '/admin/commercial-validation', { id: c.id, action }); await charger(); ctx.recharger(); } catch (e) { window.alert(e.message); }
   };
+  const groupes = {};
+  for (const c of commerciaux) {
+    if (!c.partenaire) continue;
+    const g = groupes[c.partenaire] || (groupes[c.partenaire] = { nom: c.partenaire, comptes: 0, clients: 0, abonnes: 0, valides: 0, t: {} });
+    g.comptes += 1; g.clients += c.clients; g.abonnes += c.clientsAbonnes; g.valides += c.clientsValides;
+    for (const [dev, m] of Object.entries(c.totaux.a_payer || {})) g.t[dev] = (g.t[dev] || 0) + m;
+  }
+  const parPartenaire = Object.values(groupes).map((g) => ({ ...g, aPayer: totalDevises(g.t, deviseDe(commerciaux[0]?.pays)) + ' à payer' }));
   const total = (statut) => {
     const t = {};
     for (const c of commerciaux) for (const [dev, m] of Object.entries(c.totaux[statut] || {})) t[dev] = (t[dev] || 0) + m;
@@ -47,7 +55,7 @@ export default function VueCommerciaux({ ctx, EnTeteAdmin }) {
       <EnTeteAdmin surTitre={commerciaux.length + ' commercial' + (commerciaux.length > 1 ? 'aux' : '') + ' · ' + programme.taux + ' % pendant ' + programme.dureeMois + ' mois'} titre="Commerciaux">
         <div className="ligne">
           <button className="btn secondaire" onClick={() => setRegles(true)}>Règles</button>
-          <button className="btn" onClick={() => setEdition({ nom: '', telephone: '', pays: 'CI', ville: '', quartier: '', email: '', code: '', taux: programme.taux, actif: true, notes: '', pin: '' })}><Icone nom="plus" /><span className="cache-mobile"> Commercial</span></button>
+          <button className="btn" onClick={() => setEdition({ nom: '', telephone: '', pays: 'CI', ville: '', quartier: '', email: '', code: '', taux: programme.taux, actif: true, notes: '', partenaire: '', canal: '', pin: '' })}><Icone nom="plus" /><span className="cache-mobile"> Commercial</span></button>
         </div>
       </EnTeteAdmin>
       <div className="contenu" style={{ maxWidth: 1000 }}>
@@ -78,13 +86,21 @@ export default function VueCommerciaux({ ctx, EnTeteAdmin }) {
             ))}
           </div>
         )}
+        {parPartenaire.length > 0 && (
+          <div className="carte pile" style={{ marginBottom: 12 }}>
+            <h3>Par partenaire</h3>
+            {parPartenaire.map((g) => (
+              <p key={g.nom} className="petit"><b>{g.nom}</b> · {g.comptes} compte(s) · {g.clients} client(s) · {g.abonnes} abonné(s) · {g.valides} validé(s) · {g.aPayer}</p>
+            ))}
+          </div>
+        )}
         <div className="liste">
           {commerciaux.map((c) => (
             <button key={c.id} className={`liste-item ${c.actif ? '' : 'inactif'}`} onClick={() => setOuvert(c.id)}>
               <span className="avatar">{initiales(c.nom)}</span>
               <span className="grandit">
                 <b className="bloc-texte">{c.nom} <span className="badge">{c.code}</span>{c.actif ? '' : <span className="badge rouge" style={{ marginLeft: 6 }}>désactivé</span>}</b>
-                <span className="tres-petit muet bloc-texte">{c.telephone} · {c.clients} client(s) · {c.clientsAbonnes} abonné(s) · {c.clientsValides} validé(s)</span>
+                <span className="tres-petit muet bloc-texte">{c.partenaire ? c.partenaire + (c.canal ? ' / ' + c.canal : '') + ' · ' : ''}{c.telephone} · {c.clients} client(s) · {c.clientsAbonnes} abonné(s) · {c.clientsValides} validé(s)</span>
               </span>
               <span style={{ textAlign: 'right' }}>
                 <b className="bloc-texte petit">{totalDevises(c.totaux.a_payer, deviseDe(c.pays))}</b>
@@ -124,6 +140,10 @@ function EditionCommercial({ b, setB, ctx, surFin }) {
         </div>
         <label className="champ"><span>E-mail (facultatif)</span><input type="email" value={b.email || ''} onChange={maj('email')} /></label>
         <ChampMotDePasse libelle={b.id ? 'Nouveau mot de passe (laisser vide pour le garder)' : 'Mot de passe de son espace'} valeur={b.pin} autoComplete="new-password" surChanger={(v) => setB({ ...b, pin: v })} criteres={!b.id || !!b.pin} />
+        <div className="grille-2">
+          <label className="champ"><span>Partenaire (facultatif)</span><input value={b.partenaire || ''} onChange={maj('partenaire')} placeholder="Ex : Nations Hub" maxLength={80} /></label>
+          <label className="champ"><span>Canal (facultatif)</span><input value={b.canal || ''} onChange={maj('canal')} placeholder="Ex : WhatsApp Côte d'Ivoire" maxLength={80} /></label>
+        </div>
         <label className="champ"><span>Notes internes</span><textarea value={b.notes || ''} onChange={maj('notes')} placeholder="Ex : contrat signé le 12/10, zone Cocody" /></label>
         {b.id && <label className="case-accord"><input type="checkbox" checked={b.actif} onChange={(e) => setB({ ...b, actif: e.target.checked })} /><span>Compte actif (le code parrain est accepté)</span></label>}
         <p className="tres-petit muet">Son espace : {SITE_URL}/commercial/ · connexion avec son numéro et son mot de passe.</p>
@@ -170,6 +190,7 @@ function FicheCommercial({ id, ctx, fermer, modifier }) {
           <div className="carte pile">
             <h3>Commercial</h3>
             <p className="petit"><b>Téléphone :</b> {c.telephone}{c.email ? ' · ' + c.email : ''}</p>
+            {(c.partenaire || c.canal) && <p className="petit"><b>Partenaire · canal :</b> {c.partenaire || '—'} · {c.canal || '—'}</p>}
             <p className="petit"><b>Ville · quartier :</b> {c.ville || '—'} · {c.quartier || '—'}</p>
             <p className="petit"><b>Lien à partager :</b> <span className="tres-petit">{lien}</span></p>
             <p className="petit"><b>Dernière connexion :</b> {c.vuLe ? formatDate(c.vuLe) : '—'}</p>
