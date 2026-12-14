@@ -57,8 +57,14 @@ export const FORMULES = [
     prixPoste: { MAD: 49, FCFA: 3000, EUR: 5, CAD: 7, USD: 5, GNF: 45000 },
   },
   {
-    id: 'maquis', nom: 'Maquis et boulangerie', famille: 'Restauration et boissons',
-    types: ['maquis', 'boulangerie'],
+    id: 'maquis', nom: 'Maquis', famille: 'Restauration et boissons',
+    types: ['maquis'],
+    prix: { MAD: 169, FCFA: 10000, EUR: 15, CAD: 23, USD: 17, GNF: 150000 },
+    prixPoste: { MAD: 69, FCFA: 4000, EUR: 6, CAD: 9, USD: 7, GNF: 60000 },
+  },
+  {
+    id: 'boulangerie', nom: 'Boulangerie', famille: 'Restauration et boissons',
+    types: ['boulangerie'],
     prix: { MAD: 169, FCFA: 10000, EUR: 15, CAD: 23, USD: 17, GNF: 150000 },
     prixPoste: { MAD: 69, FCFA: 4000, EUR: 6, CAD: 9, USD: 7, GNF: 60000 },
   },

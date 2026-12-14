@@ -3003,6 +3003,7 @@ export const EN = {
   "Guides pour bien gérer son commerce": "Guides to run your business well",
   "Tutoriels pas à pas": "Step-by-step tutorials",
   "Qui sommes-nous ?": "Who we are",
+  "Maquis": "Casual eatery",
   "Explorer": "Explore",
   "Retour au compte": "Back to account",
   "Mettre la boutique en favori": "Add the shop to favourites",
