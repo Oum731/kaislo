@@ -28,7 +28,7 @@ function storiesActives(string $commerceId): array
 function routeStoriesLire(): never
 {
     $u = utilisateurConnecte();
-    if ($u['role'] !== 'gerant') throw new ErreurApi('Réservé au gérant', 403);
+    if (!in_array($u['role'], ['gerant', 'vendeur'], true)) throw new ErreurApi('Réservé au gérant et aux vendeurs', 403);
     purgerStoriesPerimees();
     $l = requete('SELECT id, legende, octets, vues, cree_le, expire_le FROM stories WHERE commerce_id = ? ORDER BY cree_le DESC', [$u['commerce_id']])->fetchAll();
     repondre(['ok' => true, 'stories' => array_map(fn ($r) => ['id' => $r['id'], 'legende' => (string) ($r['legende'] ?? ''), 'octets' => (int) $r['octets'], 'vues' => (int) $r['vues'], 'creeLe' => $r['cree_le'], 'expireLe' => $r['expire_le']], $l), 'max' => STORY_MAX_ACTIVES, 'heures' => STORY_HEURES]);
@@ -37,7 +37,7 @@ function routeStoriesLire(): never
 function routeStoriesEcrire(): never
 {
     $u = utilisateurConnecte();
-    if ($u['role'] !== 'gerant') throw new ErreurApi('Réservé au gérant', 403);
+    if (!in_array($u['role'], ['gerant', 'vendeur'], true)) throw new ErreurApi('Réservé au gérant et aux vendeurs', 403);
     $e = entree();
     if (!empty($e['supprimer'])) {
         requete('DELETE FROM stories WHERE id = ? AND commerce_id = ?', [(string) ($e['id'] ?? ''), $u['commerce_id']]);

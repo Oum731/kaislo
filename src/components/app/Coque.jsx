@@ -50,8 +50,8 @@ export function liensMenu(s) {
   if (s.gereStock() && s.peut('peutGererProduits')) liens.push(['stock', tr('Stock'), 'stock']);
   // Livreurs du commerce : accès (numéro + mot de passe) et règle d'envoi des commandes
   if (gerant && estServeur(s.d) && !s.estDemoActuel()) liens.push(['livreurs', tr('Livreurs'), 'clients']);
-  // Stories vidéo : le gérant publie de courtes vidéos montrées aux clients en haut de l'accueil du site
-  if (gerant && estServeur(s.d) && !s.estDemoActuel()) liens.push(['stories', tr('Stories'), 'photo']);
+  // Stories vidéo : le gérant et les vendeurs publient de courtes vidéos montrées aux clients en haut de l'accueil du site
+  if (estServeur(s.d) && !s.estDemoActuel()) liens.push(['stories', tr('Stories'), 'photo']);
   // Vendeur : pas d'onglet « Imprimante » (bouton imprimante en haut de l'écran de vente, et dans « Mon compte »),
   // pour que son menu tienne en 5 liens maximum, sans « Plus »
   if (gerant) liens.push(['reglages', tr('Réglages'), 'reglages']);
