@@ -15,12 +15,14 @@
 const DISTANCE_PAR_DEFAUT_KM = 3.0;
 const COEFFICIENT_ROUTE = 1.35;
 
-/** Barème de départ par devise : 10 MAD de base + 1 MAD par km, et les équivalents (1 MAD ≈ 61 FCFA ≈ 880 GNF ; 1 EUR ≈ 10,8 MAD ; 1 USD ≈ 9,3 MAD ; 1 CAD ≈ 6,7 MAD). À ajuster dans l'espace Kaislo. */
+/** Barème de départ par devise. MAD, GNF, USD, CAD : 10 MAD de base + 1 MAD par km et équivalents (1 MAD ≈ 880 GNF ; 1 USD ≈ 9,3 MAD ; 1 CAD ≈ 6,7 MAD).
+ *  FCFA et EUR : calés sur les prix relevés sur le terrain (décembre 2026) : Abidjan 1 000 à 1 500 FCFA sous 5 km, Dakar 1 000 à 2 000, Douala 1 000 à 2 500 ; France 1,5 à 6 € côté client, livreur ≈ 4,5 à 5,65 € par course.
+ *  À ajuster dans l'espace Kaislo. */
 const TARIFS_LIVRAISON_DEFAUT = [
     'MAD' => ['base' => 10, 'parKm' => 1, 'minimum' => 10, 'maximum' => 50],
-    'FCFA' => ['base' => 600, 'parKm' => 60, 'minimum' => 600, 'maximum' => 3000],
+    'FCFA' => ['base' => 500, 'parKm' => 150, 'minimum' => 800, 'maximum' => 3500],
     'GNF' => ['base' => 9000, 'parKm' => 900, 'minimum' => 9000, 'maximum' => 45000],
-    'EUR' => ['base' => 0.9, 'parKm' => 0.09, 'minimum' => 0.9, 'maximum' => 4.5],
+    'EUR' => ['base' => 2, 'parKm' => 0.5, 'minimum' => 2.5, 'maximum' => 8],
     'USD' => ['base' => 1.1, 'parKm' => 0.11, 'minimum' => 1.1, 'maximum' => 5.5],
     'CAD' => ['base' => 1.5, 'parKm' => 0.15, 'minimum' => 1.5, 'maximum' => 7.5],
 ];
