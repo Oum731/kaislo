@@ -16,6 +16,7 @@ import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { ecrireManifeste } from './integrite-manifeste.mjs';
 
 // Dépôt lu dans git (« origin ») : marche avant et après le renommage du dépôt sur GitHub.
 // Dans GitHub Actions (publication automatique), le jeton DEPLOY_TOKEN donne le droit d'écrire sur la branche.
@@ -47,6 +48,9 @@ fs.cpSync('api', path.join(dossier, 'api'), {
   recursive: true,
   filter: (source) => !/(\.sqlite|\.env|\.log)$/.test(source),
 });
+
+// 3 bis. Manifeste d'intégrité : empreinte de chaque fichier PHP et .htaccess (le serveur compare, voir api/lib/integrite.php)
+console.log(`Manifeste d'intégrité : ${ecrireManifeste(dossier)} fichiers surveillés.`);
 
 // 4. Envoi sur GitHub (historique conservé : Hostinger peut faire un simple « git pull »)
 lancer('git add -A', { cwd: dossier });
