@@ -272,7 +272,7 @@ function versCommercial(array $c): array
         'id' => $c['id'], 'nom' => $c['nom'], 'telephone' => $c['telephone'], 'email' => $c['email'], 'pays' => $c['pays'], 'ville' => $c['ville'] ?? '', 'quartier' => $c['quartier'] ?? '', 'code' => $c['code'],
         'contratEnvoyeLe' => $c['contrat_envoye_le'] ?: null, 'contratAccepteLe' => $c['contrat_accepte_le'] ?: null,
         'taux' => (float) $c['taux'], 'actif' => (bool) $c['actif'], 'enAttente' => empty($c['valide_le']) && !$c['actif'], 'valideLe' => $c['valide_le'] ?? null,
-        'notes' => $c['notes'], 'creeLe' => $c['cree_le'], 'vuLe' => $c['vu_le'],
+        'partenaire' => (string) ($c['partenaire'] ?? ''), 'canal' => (string) ($c['canal'] ?? ''), 'notes' => $c['notes'], 'creeLe' => $c['cree_le'], 'vuLe' => $c['vu_le'],
         'clients' => (int) $nb['n'], 'clientsAbonnes' => (int) $nb['a'], 'clientsValides' => (int) $nb['v'], 'totaux' => totauxCommissions($c['id']) + ['encours' => partEnCoursRestaurants($c['id'])],
     ];
 }
@@ -353,17 +353,19 @@ function routeAdminCommercialEnregistrer(): never
     if ((!$id || $pin !== '') && ($erreurMdp = erreurMotDePasseGerant($pin))) throw new ErreurApi('Mot de passe du commercial : ' . lcfirst(preg_replace('/^Le mot de passe /', '', $erreurMdp)));
     $actif = array_key_exists('actif', $e) ? ((bool) $e['actif'] ? 1 : 0) : 1;
     $notes = mb_substr((string) ($e['notes'] ?? ''), 0, 2000);
+    $partenaire = mb_substr(trim((string) ($e['partenaire'] ?? '')), 0, 80);
+    $canal = mb_substr(trim((string) ($e['canal'] ?? '')), 0, 80);
     $ville = texte($e, 'ville', 'la ville', false, 80, 'lieu');
     $quartier = texte($e, 'quartier', 'le quartier', false, 80, 'lieu');
     if ($id) {
-        requete('UPDATE commerciaux SET nom = ?, telephone = ?, cle_telephone = ?, email = ?, pays = ?, ville = ?, quartier = ?, code = ?, taux = ?, actif = ?, notes = ? WHERE id = ?',
-            [$nom, $num['affichage'], $num['cle'], $email, $pays, $ville, $quartier, $code, $taux, $actif, $notes, $id]);
+        requete('UPDATE commerciaux SET nom = ?, telephone = ?, cle_telephone = ?, email = ?, pays = ?, ville = ?, quartier = ?, code = ?, taux = ?, actif = ?, notes = ?, partenaire = ?, canal = ? WHERE id = ?',
+            [$nom, $num['affichage'], $num['cle'], $email, $pays, $ville, $quartier, $code, $taux, $actif, $notes, $partenaire, $canal, $id]);
         if ($pin !== '') requete('UPDATE commerciaux SET pin_hash = ? WHERE id = ?', [password_hash($pin, PASSWORD_DEFAULT), $id]);
         if ($pin !== '' || !$actif) requete('DELETE FROM jetons_commerciaux WHERE commercial_id = ?', [$id]);
     } else {
         $id = nouvelId('co');
-        requete('INSERT INTO commerciaux (id, nom, telephone, cle_telephone, email, pays, ville, quartier, code, pin_hash, taux, actif, notes, cree_le, valide_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-            [$id, $nom, $num['affichage'], $num['cle'], $email, $pays, $ville, $quartier, $code, password_hash($pin, PASSWORD_DEFAULT), $taux, $actif, $notes, maintenant(), maintenant()]);
+        requete('INSERT INTO commerciaux (id, nom, telephone, cle_telephone, email, pays, ville, quartier, code, pin_hash, taux, actif, notes, partenaire, canal, cree_le, valide_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [$id, $nom, $num['affichage'], $num['cle'], $email, $pays, $ville, $quartier, $code, password_hash($pin, PASSWORD_DEFAULT), $taux, $actif, $notes, $partenaire, $canal, maintenant(), maintenant()]);
     }
     journaliser(null, $admin['id'], 'amorac-commercial', ['commercial' => $nom, 'code' => $code, 'par' => $admin['email']]);
     repondre(['ok' => true, 'commercial' => versCommercial(requete('SELECT * FROM commerciaux WHERE id = ?', [$id])->fetch())]);
