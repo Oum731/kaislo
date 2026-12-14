@@ -153,6 +153,7 @@ export function PiedSite({ cote = 'vendeur' }) {
             <a href="https://amorac.com" target="_blank" rel="noreferrer">{tr('amorac.com')}</a>
             {RESEAUX.youtube && <a href={RESEAUX.youtube} target="_blank" rel="noopener noreferrer me">YouTube</a>}
             {RESEAUX.facebook && <a href={RESEAUX.facebook} target="_blank" rel="noopener noreferrer me">Facebook</a>}
+            {RESEAUX.instagram && <a href={RESEAUX.instagram} target="_blank" rel="noopener noreferrer me">Instagram</a>}
             {RESEAUX.linkedin && <a href={RESEAUX.linkedin} target="_blank" rel="noopener noreferrer me">LinkedIn</a>}
           </div>
         </div>

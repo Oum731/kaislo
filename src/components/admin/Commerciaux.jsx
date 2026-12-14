@@ -141,8 +141,8 @@ function EditionCommercial({ b, setB, ctx, surFin }) {
         <label className="champ"><span>E-mail (facultatif)</span><input type="email" value={b.email || ''} onChange={maj('email')} /></label>
         <ChampMotDePasse libelle={b.id ? 'Nouveau mot de passe (laisser vide pour le garder)' : 'Mot de passe de son espace'} valeur={b.pin} autoComplete="new-password" surChanger={(v) => setB({ ...b, pin: v })} criteres={!b.id || !!b.pin} />
         <div className="grille-2">
-          <label className="champ"><span>Partenaire (facultatif)</span><input value={b.partenaire || ''} onChange={maj('partenaire')} placeholder="Ex : Nations Hub" maxLength={80} /></label>
-          <label className="champ"><span>Canal (facultatif)</span><input value={b.canal || ''} onChange={maj('canal')} placeholder="Ex : WhatsApp Côte d'Ivoire" maxLength={80} /></label>
+          <label className="champ"><span>Partenaire (facultatif)</span><input value={b.partenaire || ''} onChange={maj('partenaire')} placeholder="Ex : Kaislo" maxLength={80} /></label>
+          <label className="champ"><span>Canal (facultatif)</span><input value={b.canal || ''} onChange={maj('canal')} placeholder="Ex : WhatsApp" maxLength={80} /></label>
         </div>
         <label className="champ"><span>Notes internes</span><textarea value={b.notes || ''} onChange={maj('notes')} placeholder="Ex : contrat signé le 12/10, zone Cocody" /></label>
         {b.id && <label className="case-accord"><input type="checkbox" checked={b.actif} onChange={(e) => setB({ ...b, actif: e.target.checked })} /><span>Compte actif (le code parrain est accepté)</span></label>}
