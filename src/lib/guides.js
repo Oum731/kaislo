@@ -17,6 +17,7 @@ const GUIDES_BASE = [
     metier: '/gestion-stock/',
     fr: {
       slug: 'faire-un-inventaire-de-stock',
+      seo: 'Faire un inventaire de stock, étape par étape',
       titre: 'Comment faire un inventaire de stock, étape par étape',
       court: 'Faire un inventaire de stock',
       description: 'Méthode simple pour faire l’inventaire de votre commerce : préparation, comptage, écarts, valeur du stock. Avec un modèle Excel gratuit à télécharger.',
@@ -357,7 +358,7 @@ const GUIDES_BASE = [
     metier: '/gestion-epicerie/',
     fr: {
       slug: 'ouvrir-une-epicerie-checklist',
-      seo: 'Ouvrir une épicerie : la checklist pour bien démarrer',
+      seo: 'Ouvrir une épicerie : la checklist de démarrage',
       titre: 'Ouvrir une épicerie : la checklist pour bien démarrer',
       court: 'Ouvrir une épicerie',
       description: 'Les étapes pour ouvrir une épicerie ou une boutique de quartier : emplacement, budget de départ, premier stock, fournisseurs, prix, organisation et suivi des ventes.',
@@ -376,7 +377,7 @@ const GUIDES_BASE = [
     },
     en: {
       slug: 'opening-a-grocery-store-checklist',
-      seo: 'Opening a grocery store: the checklist to start well',
+      seo: 'Opening a grocery store: the start-up checklist',
       titre: 'Opening a grocery store: the checklist to start well',
       court: 'Opening a grocery store',
       description: 'The steps to open a grocery or neighbourhood shop: location, starting budget, first stock, suppliers, prices, organisation and sales tracking.',
@@ -443,7 +444,7 @@ const GUIDES_BASE = [
     metier: '/gestion-boutique/',
     fr: {
       slug: 'gerer-ses-vendeurs-et-employes',
-      seo: 'Gérer ses vendeurs : accès, droits et suivi des ventes',
+      seo: 'Gérer ses vendeurs : accès, droits et suivi',
       titre: 'Gérer ses vendeurs : accès, droits et suivi des ventes par employé',
       court: 'Gérer ses vendeurs',
       description: 'Comment organiser le travail de vos vendeurs : accès personnel, droits limités, ventes par employé, caisse du soir et prévention des erreurs ou des vols.',
@@ -615,7 +616,7 @@ const GUIDES_BASE = [
     metier: '/gestion-bar/',
     fr: {
       slug: 'gerer-un-bar-stock-de-boissons-et-pertes',
-      seo: 'Bar : stock de boissons, pertes et ardoise des clients',
+      seo: 'Bar : stock de boissons, pertes et ardoises',
       titre: 'Bar et maquis : suivre le stock de boissons, les pertes et l’ardoise des clients',
       court: 'Gérer un bar',
       description: 'Comment gérer un bar, maquis ou buvette : inventaire des bouteilles, pertes, consignes, ardoise des clients, prix et marge par boisson et suivi du personnel.',
@@ -787,7 +788,7 @@ const GUIDES_BASE = [
     metier: '/gestion-boutique/',
     fr: {
       slug: 'gerer-une-boutique-de-telephonie-et-electronique',
-      seo: 'Téléphonie et électronique : stock, accessoires, SAV',
+      seo: 'Téléphonie et électronique : stock, accessoires',
       titre: 'Boutique de téléphonie et d’électronique : stock, accessoires et réparations',
       court: 'Gérer une boutique de téléphonie',
       description: 'Comment gérer une boutique de téléphones, accessoires et électronique : stock par modèle, numéros de série, accessoires, réparations, crédit et marges.',
@@ -806,7 +807,7 @@ const GUIDES_BASE = [
     },
     en: {
       slug: 'managing-a-phone-and-electronics-shop',
-      seo: 'Phone and electronics shop: stock, accessories, repairs',
+      seo: 'Phone and electronics shop: stock, accessories',
       titre: 'Phone and electronics shop: stock, accessories and repairs',
       court: 'Managing a phone shop',
       description: 'How to run a shop selling phones, accessories and electronics: stock per model, serial numbers, accessories, repairs, credit and margins.',
@@ -1608,7 +1609,7 @@ const GUIDES_BASE = [
     metier: '/gestion-epicerie/',
     fr: {
       slug: 'reduire-les-charges-de-son-commerce',
-      seo: 'Réduire les charges de son commerce : 7 pistes concrètes',
+      seo: 'Réduire les charges de son commerce : 7 pistes',
       titre: 'Réduire les charges de son commerce : 7 pistes concrètes sans baisser la qualité',
       court: 'Réduire ses charges',
       description: 'Comment réduire les charges d’un petit commerce : énergie, transport, achats, pertes, abonnements et salaires, en gardant la qualité du service.',
