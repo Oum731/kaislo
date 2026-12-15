@@ -49,6 +49,8 @@ export default function Livreurs({ lang }) {
             </ol>
             <h2>{tr('Ce qu’il vous faut')}</h2>
             <p>{tr('Un téléphone avec internet, un moyen de transport et la connaissance de votre ville. Vous livrez pour les commerçants et restaurants de votre quartier qui utilisent Kaislo.')}</p>
+            <h2>{tr('Votre rémunération')}</h2>
+            <p>{tr('Le prix de chaque course est calculé selon la distance et affiché avant que vous acceptiez. Le commerçant vous paie la course. Kaislo retient une commission annoncée avec l’offre, que vous réglez ensuite à l’équipe : Kaislo ne touche pas l’argent des courses.')}</p>
             <h2>{tr('Un commerçant peut aussi vous ajouter')}</h2>
             <p>{tr('Un commerçant ou un restaurant peut ajouter ses propres livreurs depuis son espace Kaislo : il vous donne un accès et vous recevez ses commandes en temps réel.')}</p>
             <p><Link href={lien('/')}>{tr('← Retour aux boutiques')}</Link></p>

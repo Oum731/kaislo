@@ -186,7 +186,6 @@ export const AR = {
   "Vélo": "دراجة هوائية",
   "Voiture": "سيارة",
   "Autre": "أخرى",
-  "Je travaille comme livreur indépendant : le prix de chaque course est fixé avec le commerçant, qui me paie, et Kaislo retient sa commission.": "أعمل كعامل توصيل مستقل: يتم تحديد ثمن كل مهمة مع التاجر الذي يدفع لي، وتحتفظ Kaislo بعمولتها.",
   "Envoyer ma demande": "إرسال طلبي",
   "Pas de connexion internet : réessayez quand le réseau revient.": "لا يوجد اتصال بالإنترنت: أعد المحاولة عند عودة الشبكة.",
   "Discuter avec {0}": "الدردشة مع {0}",
@@ -366,4 +365,7 @@ export const AR = {
   "Un commerçant ou un restaurant peut ajouter ses propres livreurs depuis son espace Kaislo : il vous donne un accès et vous recevez ses commandes en temps réel.": "يمكن للتاجر أو المطعم إضافة عمال التوصيل الخاصين به من فضائه في Kaislo: يمنحك حق الدخول وتستقبل طلباته في الوقت الفعلي.",
   "Les commerçants Kaislo proposent la livraison à leurs clients. Faites votre demande ci-dessous : l’équipe Kaislo l’examine et vous contacte pour la confirmer.": "يقدّم تجار Kaislo خدمة التوصيل لزبنائهم. أرسل طلبك أدناه: يراجعه فريق Kaislo ويتصل بك لتأكيده.",
   "Devenez livreur Kaislo : faites votre demande, l’équipe vous contacte pour la confirmer, puis vous recevez les commandes des commerçants de votre ville.": "كن عامل توصيل مع Kaislo: أرسل طلبك، ويتصل بك الفريق لتأكيده، ثم تتلقى طلبات التجار في مدينتك.",
+  "Je travaille comme livreur indépendant : le prix de chaque course est celui de la livraison, calculé selon la distance et annoncé avant que j’accepte ; le commerçant me paie la course, et Kaislo retient une commission sur ce prix, que je règle ensuite à l’équipe Kaislo.": "أعمل كعامل توصيل مستقل: سعر كل توصيلة هو رسم التوصيل، يُحسب حسب المسافة ويُعلن قبل أن أقبل؛ يدفع لي التاجر ثمن التوصيلة، وتحتفظ Kaislo بعمولة من هذا السعر أسددها بعد ذلك لفريق Kaislo.",
+  "Votre rémunération": "أرباحك",
+  "Le prix de chaque course est calculé selon la distance et affiché avant que vous acceptiez. Le commerçant vous paie la course. Kaislo retient une commission annoncée avec l’offre, que vous réglez ensuite à l’équipe : Kaislo ne touche pas l’argent des courses.": "يُحسب سعر كل توصيلة حسب المسافة ويظهر قبل أن تقبل. يدفع لك التاجر ثمن التوصيلة. تحتفظ Kaislo بعمولة تظهر مع العرض، تسددها بعد ذلك للفريق: لا تتعامل Kaislo مع أموال التوصيل.",
 };

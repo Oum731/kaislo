@@ -44,7 +44,7 @@ export default function InscriptionLivreur({ attente }) {
       </label>
       <label className="ligne" style={{ gap: 8, alignItems: 'flex-start' }}>
         <input type="checkbox" checked={f.conditionsAcceptees} onChange={maj('conditionsAcceptees')} />
-        <span className="petit">{tr('Je travaille comme livreur indépendant : le prix de chaque course est fixé avec le commerçant, qui me paie, et Kaislo retient sa commission.')}</span>
+        <span className="petit">{tr('Je travaille comme livreur indépendant : le prix de chaque course est celui de la livraison, calculé selon la distance et annoncé avant que j’accepte ; le commerçant me paie la course, et Kaislo retient une commission sur ce prix, que je règle ensuite à l’équipe Kaislo.')}</span>
       </label>
       {erreur && <p className="alerte">{erreur}</p>}
       <button className="btn grand" disabled={occupe || !f.conditionsAcceptees}>{tr('Envoyer ma demande')}</button>
