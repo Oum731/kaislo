@@ -50,6 +50,7 @@ require __DIR__ . '/lib/retours.php';
 require __DIR__ . '/lib/facturation.php';
 require __DIR__ . '/lib/alertes-equipe.php';
 require __DIR__ . '/lib/integrite.php';
+require __DIR__ . '/lib/visites.php';
 require __DIR__ . '/lib/sauvegardes.php';
 require __DIR__ . '/lib/activation.php';
 require __DIR__ . '/lib/rappels.php';
@@ -150,6 +151,7 @@ try {
         'GET /paiements-en-ligne' => routePaiementsEnLigne(),
         'POST /livreurs' => routeLivreursEcrire(),
         'GET /commissions' => routeCommissions(),
+        'POST /public/visite' => routeVisiteEnregistrer(),
         'POST /public/client/inscription' => routeClientInscription(),
         'POST /public/client/connexion' => routeClientConnexion(),
         'POST /public/client/verifier' => routeClientVerifier(),
@@ -193,6 +195,8 @@ try {
         'GET /admin/marketing' => routeAdminMarketing(),
         'GET /admin/activite' => routeAdminActivite(),
         'GET /admin/integrite' => routeAdminIntegrite(),
+        'GET /admin/visites' => routeAdminVisites(),
+        'POST /admin/visites/reglage' => routeAdminVisitesReglage(),
         'GET /stories' => routeStoriesLire(),
         'POST /stories' => routeStoriesEcrire(),
         'POST /public/commande' => routeCommandePublique(),
