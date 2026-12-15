@@ -14,7 +14,7 @@ export function meta(lang) {
   choisirLangue(lang);
   return metaPage({
     title: tr('Devenir livreur Kaislo'),
-    description: tr('La livraison Kaislo arrive bientôt. Dites-nous que vous êtes intéressé : nous vous contactons à l’ouverture dans votre ville.'),
+    description: tr('Devenez livreur Kaislo : faites votre demande, l’équipe vous contacte pour la confirmer, puis vous recevez les commandes des commerçants de votre ville.'),
     alternates: alternates('/livreurs/', lang),
     langue: lang,
   });
@@ -30,7 +30,7 @@ export default function Livreurs({ lang }) {
         <section className="section decouverte-section">
           <div className="site-largeur" style={{ maxWidth: 680 }}>
             <h1 className="decouverte-titre">{tr('Devenir livreur Kaislo')}</h1>
-            <p className="chapo">{tr('Les commerçants Kaislo vont proposer la livraison à leurs clients. L’ouverture des livreurs n’a pas encore commencé : dites-nous que vous êtes intéressé et nous vous contactons dès que ce sera possible dans votre ville.')}</p>
+            <p className="chapo">{tr('Les commerçants Kaislo proposent la livraison à leurs clients. Faites votre demande ci-dessous : l’équipe Kaislo l’examine et vous contacte pour la confirmer.')}</p>
             <InscriptionLivreur attente={(
               <>
                 <p className="boutons">
