@@ -210,9 +210,7 @@ export const AR = {
   "Vous êtes commerçant ? Kaislo est aussi une caisse et une gestion de stock qui marchent sans internet, sur un simple téléphone. Découvrez la présentation pour les vendeurs, ou devenez livreur pour gagner de l’argent près de chez vous.": "هل أنت تاجر؟ Kaislo هو أيضًا صندوق دفع وإدارة مخزون يعمل بدون إنترنت على هاتف عادي. اطّلع على عرض البائعين، أو كن عامل توصيل واربح المال بالقرب منك.",
   "Les boutiques sont tenues par des commerçants indépendants. Kaislo est un outil qui relie les boutiques et leurs clients : il n’est pas le vendeur et n’encaisse aucun paiement. Confirmez le prix et la disponibilité avec la boutique.": "المتاجر يديرها تجّار مستقلون. Kaislo أداة تربط المتاجر بزبائنها: ليس هو البائع ولا يحصّل أي مبلغ. تأكّد من السعر والتوفر مع المتجر.",
   "Devenir livreur Kaislo": "كن عامل توصيل مع Kaislo",
-  "La livraison Kaislo arrive bientôt. Dites-nous que vous êtes intéressé : nous vous contactons à l’ouverture dans votre ville.": "خدمة التوصيل من Kaislo قادمة قريبًا. أخبرنا باهتمامك: سنتصل بك عند الافتتاح في مدينتك.",
   "Bonjour, je veux devenir livreur Kaislo. Ma ville :": "مرحبًا، أريد أن أصبح عامل توصيل مع Kaislo. مدينتي:",
-  "Les commerçants Kaislo vont proposer la livraison à leurs clients. L’ouverture des livreurs n’a pas encore commencé : dites-nous que vous êtes intéressé et nous vous contactons dès que ce sera possible dans votre ville.": "سيقدّم تجّار Kaislo خدمة التوصيل لزبائنهم. لم يبدأ فتح باب التسجيل للعمّال بعد: أخبرنا باهتمامك وسنتصل بك بمجرد أن يصبح ذلك ممكنًا في مدينتك.",
   "Nous écrire sur WhatsApp": "راسلنا عبر واتساب",
   "Nous écrire par e-mail": "راسلنا عبر البريد الإلكتروني",
   "Indiquez votre nom, votre ville et votre moyen de transport (moto, vélo, voiture…).": "اذكر اسمك ومدينتك ووسيلة نقلك (دراجة نارية، دراجة هوائية، سيارة…).",
@@ -366,4 +364,6 @@ export const AR = {
   "Un téléphone avec internet, un moyen de transport et la connaissance de votre ville. Vous livrez pour les commerçants et restaurants de votre quartier qui utilisent Kaislo.": "هاتف متصل بالإنترنت، ووسيلة نقل، ومعرفة جيدة بمدينتك. تقوم بالتوصيل للتجار والمطاعم في حيّك التي تستعمل Kaislo.",
   "Un commerçant peut aussi vous ajouter": "يمكن للتاجر أيضاً إضافتك",
   "Un commerçant ou un restaurant peut ajouter ses propres livreurs depuis son espace Kaislo : il vous donne un accès et vous recevez ses commandes en temps réel.": "يمكن للتاجر أو المطعم إضافة عمال التوصيل الخاصين به من فضائه في Kaislo: يمنحك حق الدخول وتستقبل طلباته في الوقت الفعلي.",
+  "Les commerçants Kaislo proposent la livraison à leurs clients. Faites votre demande ci-dessous : l’équipe Kaislo l’examine et vous contacte pour la confirmer.": "يقدّم تجار Kaislo خدمة التوصيل لزبنائهم. أرسل طلبك أدناه: يراجعه فريق Kaislo ويتصل بك لتأكيده.",
+  "Devenez livreur Kaislo : faites votre demande, l’équipe vous contacte pour la confirmer, puis vous recevez les commandes des commerçants de votre ville.": "كن عامل توصيل مع Kaislo: أرسل طلبك، ويتصل بك الفريق لتأكيده، ثم تتلقى طلبات التجار في مدينتك.",
 };
