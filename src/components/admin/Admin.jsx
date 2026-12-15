@@ -23,6 +23,7 @@ import { ETAPES, etapeRelance, texteRelance, prenomDe } from '@/lib/donnees/rela
 import { chemin } from '@/config';
 import { memoriserEspace, oublierEspace, enregistrerServiceWorker, ADRESSE_SITE, voirLeSite, enAppNative } from '@/lib/espace';
 import VueCommerciaux from './Commerciaux';
+import { VueVisites } from './Visites';
 import { telechargerFacture } from '@/lib/export/telecharger-facture';
 import { etatPush, activerPush, desactiverPush, iosNonInstalle } from '@/lib/push-client';
 import { VueRetours, RetoursCommerce } from './Retours';
@@ -193,7 +194,7 @@ function TableauAdmin({ admin, jeton, surDeconnexion }) {
   useEffect(() => { recharger(); const m = setInterval(recharger, 60000); return () => clearInterval(m); }, [recharger]);
 
   const estAdmin = admin.role === 'admin';
-  const liens = [['tableau', 'Accueil', 'accueil'], ['commerces', 'Commerces', 'produits'], ['messages', 'Messages', 'whatsapp', nonLus || null], ['paiements', 'Paiements', 'ventes', paiementsAttente || null], ['avis', 'Avis', 'etoile', avisAttente || null], ['avis-kaislo', 'Avis Kaislo', 'etoile'], ['activite', 'Activité', 'cloche'], ['marketing', 'Marketing', 'cible'], ['retours', 'Retours', 'whatsapp'], ['livreurs', 'Livreurs', 'clients'], ['commissions', 'Commissions', 'ventes'], ['utilisateurs', 'Utilisateurs', 'clients'], ['tarif-livraison', 'Livraison', 'cible'], ['catalogue', 'Catalogue', 'produits'],
+  const liens = [['tableau', 'Accueil', 'accueil'], ['commerces', 'Commerces', 'produits'], ['messages', 'Messages', 'whatsapp', nonLus || null], ['paiements', 'Paiements', 'ventes', paiementsAttente || null], ['avis', 'Avis', 'etoile', avisAttente || null], ['avis-kaislo', 'Avis Kaislo', 'etoile'], ['activite', 'Activité', 'cloche'], ['marketing', 'Marketing', 'cible'], ['visites', 'Visites', 'hausse'], ['retours', 'Retours', 'whatsapp'], ['livreurs', 'Livreurs', 'clients'], ['commissions', 'Commissions', 'ventes'], ['utilisateurs', 'Utilisateurs', 'clients'], ['tarif-livraison', 'Livraison', 'cible'], ['catalogue', 'Catalogue', 'produits'],
     ...(estAdmin ? [['commerciaux', 'Commerciaux', 'hausse', commerciauxAttente || null], ['tarifs', 'Tarifs', 'remise'], ['equipe', 'Équipe', 'clients']] : [])];
   const fiche = donnees?.commerces.find((c) => c.id === ouvert);
   useRetourTelephone(!!fiche, () => setOuvert(null), annoncer);
@@ -249,6 +250,7 @@ function TableauAdmin({ admin, jeton, surDeconnexion }) {
             {ecran === 'catalogue' && <VueCatalogue ctx={ctx} />}
             {ecran === 'avis-kaislo' && <VueAvisKaislo ctx={ctx} />}
             {ecran === 'marketing' && <VueMarketing ctx={ctx} />}
+            {ecran === 'visites' && <VueVisites ctx={ctx} EnTeteAdmin={EnTeteAdmin} />}
             {ecran === 'activite' && <VueActivite ctx={ctx} />}
             {ecran === 'utilisateurs' && <VueUtilisateurs ctx={ctx} />}
             {ecran === 'tarif-livraison' && <VueTarifsLivraison ctx={ctx} />}

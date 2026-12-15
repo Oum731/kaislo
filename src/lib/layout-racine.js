@@ -6,6 +6,7 @@ import { sensLangue } from '@/lib/i18n';
 import { SITE_URL, SITE_NOM, SITE_SLOGAN, GOOGLE_VERIFICATION, BASE_PATH, RESEAUX, chemin, CONTACT_EMAIL, CONTACT_TELEPHONE } from '@/config';
 import '@/app/globals.css';
 import BandeauMesure from '@/components/site/BandeauMesure';
+import SuiviVisite from '@/components/site/SuiviVisite';
 import { SCRIPT_GARDE_BARRES } from '@/lib/garde-barres';
 import InitNatif from '@/components/site/InitNatif';
 import MiseAJourApk from '@/components/site/MiseAJourApk';
@@ -81,6 +82,7 @@ export function LayoutRacine({ lang, children }) {
         <ProposerApk />
         {children}
         <BandeauMesure />
+        <SuiviVisite lang={lang} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(donneesSite(lang)) }} />
       </body>
     </html>

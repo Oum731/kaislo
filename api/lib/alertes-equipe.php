@@ -28,16 +28,20 @@ function alerterEquipe(string $type, string $titre, string $texte, ?string $suje
     // Types mis en sourdine dans le .env (AlertesEquipeMuet=client,commande) : on les garde dans le journal, sans e-mail ni notification
     if (in_array($type, typesAlertesMuets(), true)) return;
     if ($sujetEmail !== null) envoyerEmail(lireFichierEnvCle('EmailEquipe') ?? 'contact@kaislo.com', $sujetEmail, (string) $corpsEmail);
-    apresReponse(function () use ($type, $titre, $texte, $url) {
-        try {
-            $appareils = appareilsEquipe();
-            if ($appareils) diffuserPush($appareils, ABONNES_EQUIPE, $type, $titre, $texte, $url);
-        } catch (Throwable) { /* l'alerte est un plus : jamais d'erreur visible */ }
-        try { // application Android : vraie notification native (le navigateur de l'application ne reçoit pas les notifications web)
-            $natifs = appareilsNatifsKaislo();
-            if ($natifs) envoyerPushNatif($natifs, '', $type, $titre, $texte, $url, 'commandes');
-        } catch (Throwable) { /* idem */ }
-    });
+    apresReponse(fn () => diffuserAlerteEquipe($type, $titre, $texte, $url));
+}
+
+/** Notification sur les appareils de l'équipe (web et application Android), tout de suite : sans e-mail ni journal. Jamais d'erreur visible. */
+function diffuserAlerteEquipe(string $type, string $titre, string $texte, string $url = '/admin/'): void
+{
+    try {
+        $appareils = appareilsEquipe();
+        if ($appareils) diffuserPush($appareils, ABONNES_EQUIPE, $type, $titre, $texte, $url);
+    } catch (Throwable) { /* l'alerte est un plus : jamais d'erreur visible */ }
+    try { // application Android : vraie notification native (le navigateur de l'application ne reçoit pas les notifications web)
+        $natifs = appareilsNatifsKaislo();
+        if ($natifs) envoyerPushNatif($natifs, '', $type, $titre, $texte, $url, 'commandes');
+    } catch (Throwable) { /* idem */ }
 }
 
 /** « 3 500 FCFA » pour les textes d'alerte. */

@@ -8,7 +8,7 @@
 // ET écrire l'ALTER TABLE correspondant dans migrer() (bases déjà installées).
 // ------------------------------------------------------------
 
-const VERSION_BASE = 59;
+const VERSION_BASE = 60;
 
 // Types « neutres », traduits pour MySQL ou SQLite
 //   ID : identifiant texte · TEXTE : texte court · LONG : texte long (JSON) · ENTIER · MONTANT · DATE (texte ISO)
@@ -381,6 +381,12 @@ const STRUCTURE = [
     'activite_equipe' => [
         'colonnes' => ['id' => 'ID', 'type' => 'VARCHAR(20)', 'titre' => 'TEXTE', 'texte' => 'TEXTE', 'cree_le' => 'DATE'],
         'cle' => ['id'], 'uniques' => [], 'index' => [['cree_le'], ['type']],
+    ],
+    // Visites du site (mesure d'audience anonyme, voir lib/visites.php) : une ligne par visite, sans adresse IP ni cookie
+    'visites' => [
+        'colonnes' => ['id' => 'ID', 'cree_le' => 'DATE', 'visiteur' => 'VARCHAR(24)', 'chemin' => 'TEXTE', 'source' => 'VARCHAR(60)', 'pub' => 'ENTIER',
+            'support' => 'VARCHAR(60)', 'campagne' => 'VARCHAR(120)', 'contenu' => 'VARCHAR(120)', 'referent' => 'VARCHAR(120)', 'pays' => 'VARCHAR(4)', 'appareil' => 'VARCHAR(12)', 'langue' => 'VARCHAR(8)'],
+        'cle' => ['id'], 'uniques' => [], 'index' => [['cree_le'], ['visiteur', 'cree_le'], ['source']],
     ],
     // Stories vidéo des commerçants (24 heures) : la vidéo est gardée en base64 dans « donnees »
     'stories' => [
