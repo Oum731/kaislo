@@ -40,6 +40,17 @@ export default function Livreurs({ lang }) {
                 <p className="petit muet">{tr('Indiquez votre nom, votre ville et votre moyen de transport (moto, vélo, voiture…).')}</p>
               </>
             )} />
+            <h2>{tr('Comment ça marche pour un livreur')}</h2>
+            <ol>
+              <li>{tr('Vous créez votre compte livreur avec votre numéro de téléphone, votre ville et votre moyen de transport (moto, vélo, voiture).')}</li>
+              <li>{tr('L’équipe Kaislo examine votre demande avant d’activer votre compte.')}</li>
+              <li>{tr('Vous passez « en service » quand vous êtes disponible : les commandes proches de vous arrivent avec une notification.')}</li>
+              <li>{tr('Vous acceptez une course, récupérez la commande chez le commerçant, puis la remettez au client avec son code de livraison.')}</li>
+            </ol>
+            <h2>{tr('Ce qu’il vous faut')}</h2>
+            <p>{tr('Un téléphone avec internet, un moyen de transport et la connaissance de votre ville. Vous livrez pour les commerçants et restaurants de votre quartier qui utilisent Kaislo.')}</p>
+            <h2>{tr('Un commerçant peut aussi vous ajouter')}</h2>
+            <p>{tr('Un commerçant ou un restaurant peut ajouter ses propres livreurs depuis son espace Kaislo : il vous donne un accès et vous recevez ses commandes en temps réel.')}</p>
             <p><Link href={lien('/')}>{tr('← Retour aux boutiques')}</Link></p>
           </div>
         </section>

@@ -357,4 +357,13 @@ export const AR = {
   "Gérant · Commercial": "المسير · المندوب",
   "Votre type de commerce": "نوع نشاطك التجاري",
   "Nom de votre pays": "اسم بلدك",
+  "Comment ça marche pour un livreur": "كيف تعمل الخدمة لعامل التوصيل",
+  "Vous créez votre compte livreur avec votre numéro de téléphone, votre ville et votre moyen de transport (moto, vélo, voiture).": "تنشئ حساب عامل التوصيل برقم هاتفك ومدينتك ووسيلة نقلك (دراجة نارية، دراجة هوائية، سيارة).",
+  "L’équipe Kaislo examine votre demande avant d’activer votre compte.": "يراجع فريق Kaislo طلبك قبل تفعيل حسابك.",
+  "Vous passez « en service » quand vous êtes disponible : les commandes proches de vous arrivent avec une notification.": "تنتقل إلى وضع «في الخدمة» عندما تكون متاحاً: تصلك الطلبات القريبة منك مع إشعار.",
+  "Vous acceptez une course, récupérez la commande chez le commerçant, puis la remettez au client avec son code de livraison.": "تقبل الطلب، وتستلم الطلبية من التاجر، ثم تسلّمها للزبون برمز التسليم الخاص به.",
+  "Ce qu’il vous faut": "ما تحتاجه",
+  "Un téléphone avec internet, un moyen de transport et la connaissance de votre ville. Vous livrez pour les commerçants et restaurants de votre quartier qui utilisent Kaislo.": "هاتف متصل بالإنترنت، ووسيلة نقل، ومعرفة جيدة بمدينتك. تقوم بالتوصيل للتجار والمطاعم في حيّك التي تستعمل Kaislo.",
+  "Un commerçant peut aussi vous ajouter": "يمكن للتاجر أيضاً إضافتك",
+  "Un commerçant ou un restaurant peut ajouter ses propres livreurs depuis son espace Kaislo : il vous donne un accès et vous recevez ses commandes en temps réel.": "يمكن للتاجر أو المطعم إضافة عمال التوصيل الخاصين به من فضائه في Kaislo: يمنحك حق الدخول وتستقبل طلباته في الوقت الفعلي.",
 };
