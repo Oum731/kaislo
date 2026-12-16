@@ -92,6 +92,7 @@ export function VueVisites({ ctx, EnTeteAdmin }) {
             </div>
             <div className="grille-ecran deux">
               <div className="carte pile"><h3>Comment ils sont arrivés</h3><Barres lignes={d.sources} vide="Aucune visite sur cette période." /></div>
+              {d.assistants?.length > 0 && <div className="carte pile"><h3>Assistants IA</h3><p className="tres-petit muet">Visiteurs venus d’un lien dans une réponse de ChatGPT, Perplexity, Gemini, Claude…</p><Barres lignes={d.assistants} vide="—" /></div>}
               <div className="carte pile"><h3>Campagnes</h3><Barres lignes={d.campagnes} vide="Aucune campagne : ajoutez un lien de campagne à vos publicités (ci-dessous)." /></div>
               <div className="carte pile"><h3>Pages d’arrivée</h3><Barres lignes={d.pages} vide="—" /></div>
               <div className="carte pile"><h3>Pays</h3><Barres lignes={d.pays} vide="—" nomDe={nomPays} /></div>
@@ -111,7 +112,7 @@ export function VueVisites({ ctx, EnTeteAdmin }) {
                 {d.dernieres.map((v, i) => (
                   <div key={i} className="liste-item">
                     <span className="texte-commerce">
-                      <b className="bloc-texte">{v.source}{v.pub ? <span className="badge" style={{ marginLeft: 6 }}>pub</span> : null}{v.campagne ? <span className="muet"> · {v.campagne}</span> : null}</b>
+                      <b className="bloc-texte">{v.source}{v.source === 'Assistants IA' && v.support ? ' · ' + v.support : ''}{v.pub ? <span className="badge" style={{ marginLeft: 6 }}>pub</span> : null}{v.campagne ? <span className="muet"> · {v.campagne}</span> : null}</b>
                       <span className="tres-petit muet bloc-texte">{heure(v.le)} · {nomPays(v.pays)} · {v.appareil} · {v.chemin}</span>
                     </span>
                   </div>
