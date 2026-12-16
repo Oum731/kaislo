@@ -52,6 +52,26 @@ function sourceDepuisReferent(string $hote): ?string
     };
 }
 
+/** Assistants IA (ChatGPT, Perplexity, Gemini…) : nom de l'assistant d'après le site d'où vient le visiteur ou la source du lien (utm_source) ; null si ce n'en est pas un. */
+function assistantIa(string $valeur): ?string
+{
+    $v = strtolower(trim($valeur));
+    $v = preg_replace('/^(www|chat)\./', '', $v);
+    return match (true) {
+        in_array($v, ['chatgpt.com', 'chatgpt', 'openai.com', 'openai', 'chat.openai.com'], true) => 'ChatGPT',
+        in_array($v, ['perplexity.ai', 'perplexity'], true) => 'Perplexity',
+        in_array($v, ['gemini.google.com', 'gemini', 'bard.google.com', 'bard'], true) => 'Gemini',
+        in_array($v, ['copilot.microsoft.com', 'copilot'], true) => 'Copilot',
+        in_array($v, ['claude.ai', 'claude'], true) => 'Claude',
+        in_array($v, ['deepseek.com', 'deepseek'], true) => 'DeepSeek',
+        in_array($v, ['grok.com', 'x.ai', 'grok'], true) => 'Grok',
+        in_array($v, ['meta.ai'], true) => 'Meta AI',
+        in_array($v, ['mistral.ai', 'lechat'], true) => 'Mistral',
+        in_array($v, ['you.com', 'phind.com'], true) => ucfirst(explode('.', $v)[0]),
+        default => null,
+    };
+}
+
 /** Nom lisible d'une source déclarée dans le lien (utm_source). */
 function sourceDepuisUtm(string $u): string
 {
@@ -78,6 +98,8 @@ function classerVisite(string $utmSource, string $utmMedium, string $clic, strin
     $medium = strtolower(trim($utmMedium));
     $pub = $clic !== '' || (bool) preg_match('/cpc|ppc|paid|pub|ads?$|boost|sponsor|display|social_paid/', $medium);
     $source = null;
+    $assistant = assistantIa($utmSource) ?? assistantIa($referent); // un assistant IA, même si le lien n'a pas de paramètre
+    if ($assistant !== null) return ['Assistants IA', $clic !== '' || $pub, $assistant];
     if (trim($utmSource) !== '') $source = sourceDepuisUtm($utmSource);
     if ($source === null && $clic !== '') $source = match ($clic) { 'fbclid' => 'Facebook / Instagram', 'gclid', 'gbraid', 'wbraid' => 'Google', 'ttclid' => 'TikTok', 'msclkid' => 'Bing', default => null };
     if ($source === null && $referent !== '') {
@@ -144,7 +166,7 @@ function routeVisiteEnregistrer(): never
         $id, maintenant(), $visiteur, $chemin, $source, $pub ? 1 : 0, $support, texteCourt($utm['campagne'] ?? '', 120), texteCourt($utm['contenu'] ?? '', 120), $referent, $appareil, $langue,
     ]);
     // Après la réponse : pays (déduit de l'adresse, jamais conservée), nettoyage des vieilles lignes, notification de l'équipe
-    apresReponse(function () use ($id, $ip, $source, $pub, $appareil, $chemin) {
+    apresReponse(function () use ($id, $ip, $source, $pub, $support, $appareil, $chemin) {
         try {
             $pays = paysDeLAdresse($ip);
             if ($pays) requete('UPDATE visites SET pays = ? WHERE id = ?', [$pays, $id]);
@@ -156,7 +178,8 @@ function routeVisiteEnregistrer(): never
             if (is_file($fichier) && time() - (int) @filemtime($fichier) < $pause) return;
             @touch($fichier);
             $lieu = $pays ? (array_column(LISTE_PAYS, 'nom', 'id')[$pays] ?? $pays) : 'pays inconnu';
-            diffuserAlerteEquipe('visite', 'Nouveau visiteur : ' . $source . ($pub ? ' (pub)' : ''), $lieu . ' · ' . $appareil . ' · ' . $chemin, '/admin/');
+            $nom = $source === 'Assistants IA' ? 'Assistant IA : ' . $support : $source . ($pub ? ' (pub)' : '');
+            diffuserAlerteEquipe('visite', 'Nouveau visiteur : ' . $nom, $lieu . ' · ' . $appareil . ' · ' . $chemin, '/admin/');
         } catch (Throwable) { /* la mesure ne doit jamais gêner le visiteur */ }
     });
     repondre(['ok' => true]);
@@ -191,12 +214,13 @@ function routeAdminVisites(): never
     $parCampagne = $inscrits('origine_campagne');
     $totalInscrits = (int) requete('SELECT COUNT(*) AS n FROM commerces WHERE cree_le >= ? AND origine_source IS NOT NULL', [$depuis])->fetch()['n'];
     $avecInscrits = fn (array $l, array $ins) => array_map(fn ($x) => $x + ['inscrits' => (int) ($ins[$x['nom']] ?? 0)], $l);
+    $assistants = array_map(fn ($x) => ['nom' => (string) $x['nom'], 'visites' => (int) $x['n']], requete("SELECT support AS nom, COUNT(*) AS n FROM visites WHERE cree_le >= ? AND source = 'Assistants IA' GROUP BY support ORDER BY n DESC", [$depuis])->fetchAll());
     $dernieres = requete('SELECT cree_le, chemin, source, pub, support, campagne, contenu, referent, pays, appareil FROM visites ORDER BY cree_le DESC LIMIT 40')->fetchAll();
     repondre([
         'ok' => true, 'jours' => $jours,
         'aujourdhui' => chiffresVisites(gmdate('Y-m-d') . 'T00:00:00Z'),
         'periode' => chiffresVisites($depuis),
-        'sources' => $avecInscrits($groupes('source'), $parSource), 'campagnes' => $avecInscrits($groupes('campagne'), $parCampagne), 'inscritsPeriode' => $totalInscrits, 'pages' => $groupes('chemin'), 'pays' => $groupes('pays'), 'appareils' => $groupes('appareil'),
+        'sources' => $avecInscrits($groupes('source'), $parSource), 'campagnes' => $avecInscrits($groupes('campagne'), $parCampagne), 'inscritsPeriode' => $totalInscrits, 'assistants' => $assistants, 'pages' => $groupes('chemin'), 'pays' => $groupes('pays'), 'appareils' => $groupes('appareil'),
         'parJour' => array_map(fn ($j, $v) => ['jour' => $j, 'visites' => $v['visites'], 'pubs' => $v['pubs']], array_keys($parJour), array_values($parJour)),
         'dernieres' => array_map(fn ($v) => ['le' => $v['cree_le'], 'chemin' => $v['chemin'], 'source' => $v['source'], 'pub' => (int) $v['pub'] === 1, 'support' => $v['support'], 'campagne' => $v['campagne'], 'contenu' => $v['contenu'], 'pays' => $v['pays'], 'appareil' => $v['appareil']], $dernieres),
         'alertes' => modeAlerteVisites(),

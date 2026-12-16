@@ -125,3 +125,31 @@ test('l’inscription d’un commerce garde l’origine du visiteur, visible dan
   assert.equal(s.sources.find((x) => x.nom === 'Instagram').inscrits, 1);
   assert.equal(s.campagnes.find((x) => x.nom === 'boost-decembre').inscrits, 1);
 });
+
+test('les assistants IA (ChatGPT, Perplexity, Gemini…) sont regroupés sous « Assistants IA », avec le nom de l’assistant', async () => {
+  await visite({ utm: { source: 'chatgpt.com' } }, 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/121 Mobile Safari/537.36');
+  await visite({ referent: 'www.perplexity.ai' }, 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) Safari/604.1');
+  await visite({ referent: 'gemini.google.com' }, 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_2) Safari/605.1.15 Version/17.2');
+  await visite({ referent: 'www.google.com' }, 'Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:121.0) Gecko/20100101 Firefox/121.0'); // Google reste Google
+  const s = await stats();
+  const ia = s.sources.find((x) => x.nom === 'Assistants IA');
+  assert.equal(ia.visites, 3);
+  assert.equal(ia.pubs, 0);
+  assert.deepEqual(s.assistants.map((a) => a.nom).sort(), ['ChatGPT', 'Gemini', 'Perplexity']);
+  assert.ok(s.sources.find((x) => x.nom === 'Google'));
+  assert.ok(!s.sources.find((x) => /chatgpt|perplexity|gemini/i.test(x.nom)));
+  assert.equal(s.dernieres.find((v) => v.support === 'ChatGPT').source, 'Assistants IA');
+});
+
+test('l’alerte d’une visite venue d’un assistant IA nomme l’assistant', async () => {
+  await api('POST', '/admin/visites/reglage', { alertes: 'chaque' }, admin);
+  await new Promise((r) => setTimeout(r, 2200)); // pause entre deux alertes (2 s dans ce test)
+  await visite({ utm: { source: 'claude.ai' } }, 'Mozilla/5.0 (Linux; Android 13; SM-S918B) Chrome/121 Mobile Safari/537.36');
+  assert.ok(await attendre(() => sql("SELECT COUNT(*) AS n FROM notifications WHERE type = 'visite' AND detail LIKE '%Assistant IA : Claude%'")[0].n >= 1), 'alerte « Assistant IA : Claude »');
+});
+
+test('l’inscription d’un commerce venu d’un assistant IA garde « Assistants IA » comme origine', async () => {
+  const r = await api('POST', '/inscription', { commerce: { nom: 'Épicerie IA', type: 'epicerie', pays: 'MA', ville: 'Casablanca', quartier: 'Maarif', telephone: '0615040001' }, gerant: { nom: 'Gérant', telephone: '0615040002', motDePasse: 'Gerant482915' }, conditionsAcceptees: true, origine: { referent: 'chatgpt.com', utm: { source: 'chatgpt.com' }, clic: '' } });
+  assert.equal(r.statut, 201, JSON.stringify(r));
+  assert.equal(sql("SELECT origine_source FROM commerces WHERE nom = 'Épicerie IA'")[0].origine_source, 'Assistants IA');
+});
