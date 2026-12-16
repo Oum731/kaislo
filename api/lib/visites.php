@@ -107,6 +107,17 @@ function modeAlerteVisites(): string
     return in_array($m, MODES_ALERTE_VISITES, true) ? $m : 'chaque';
 }
 
+/** Origine d'une inscription, envoyée par le site (même format que la visite) : ['source', pub, 'campagne'] ou null si inconnue (application, accès direct à /app/). */
+function origineInscription(mixed $o): ?array
+{
+    if (!is_array($o)) return null;
+    $utm = is_array($o['utm'] ?? null) ? $o['utm'] : [];
+    $clic = in_array($o['clic'] ?? '', ['fbclid', 'gclid', 'gbraid', 'wbraid', 'ttclid', 'msclkid'], true) ? (string) $o['clic'] : '';
+    $referent = strtolower(preg_replace('/[^a-z0-9.\-]/i', '', texteCourt($o['referent'] ?? '', 120)));
+    [$source, $pub] = classerVisite(texteCourt($utm['source'] ?? '', 60), texteCourt($utm['medium'] ?? '', 60), $clic, $referent, domaineSite() ?: 'kaislo.com');
+    return [$source, $pub, texteCourt($utm['campagne'] ?? '', 120)];
+}
+
 // POST /api/public/visite
 function routeVisiteEnregistrer(): never
 {
@@ -175,12 +186,17 @@ function routeAdminVisites(): never
         $parJour[$j]['pubs'] = ($parJour[$j]['pubs'] ?? 0) + ((int) $v['pub'] === 1 ? 1 : 0);
     }
     ksort($parJour);
+    $inscrits = fn (string $colonne): array => array_column(requete("SELECT $colonne AS nom, COUNT(*) AS n FROM commerces WHERE cree_le >= ? AND $colonne IS NOT NULL AND $colonne <> '' GROUP BY $colonne", [$depuis])->fetchAll(), 'n', 'nom');
+    $parSource = $inscrits('origine_source');
+    $parCampagne = $inscrits('origine_campagne');
+    $totalInscrits = (int) requete('SELECT COUNT(*) AS n FROM commerces WHERE cree_le >= ? AND origine_source IS NOT NULL', [$depuis])->fetch()['n'];
+    $avecInscrits = fn (array $l, array $ins) => array_map(fn ($x) => $x + ['inscrits' => (int) ($ins[$x['nom']] ?? 0)], $l);
     $dernieres = requete('SELECT cree_le, chemin, source, pub, support, campagne, contenu, referent, pays, appareil FROM visites ORDER BY cree_le DESC LIMIT 40')->fetchAll();
     repondre([
         'ok' => true, 'jours' => $jours,
         'aujourdhui' => chiffresVisites(gmdate('Y-m-d') . 'T00:00:00Z'),
         'periode' => chiffresVisites($depuis),
-        'sources' => $groupes('source'), 'campagnes' => $groupes('campagne'), 'pages' => $groupes('chemin'), 'pays' => $groupes('pays'), 'appareils' => $groupes('appareil'),
+        'sources' => $avecInscrits($groupes('source'), $parSource), 'campagnes' => $avecInscrits($groupes('campagne'), $parCampagne), 'inscritsPeriode' => $totalInscrits, 'pages' => $groupes('chemin'), 'pays' => $groupes('pays'), 'appareils' => $groupes('appareil'),
         'parJour' => array_map(fn ($j, $v) => ['jour' => $j, 'visites' => $v['visites'], 'pubs' => $v['pubs']], array_keys($parJour), array_values($parJour)),
         'dernieres' => array_map(fn ($v) => ['le' => $v['cree_le'], 'chemin' => $v['chemin'], 'source' => $v['source'], 'pub' => (int) $v['pub'] === 1, 'support' => $v['support'], 'campagne' => $v['campagne'], 'contenu' => $v['contenu'], 'pays' => $v['pays'], 'appareil' => $v['appareil']], $dernieres),
         'alertes' => modeAlerteVisites(),
