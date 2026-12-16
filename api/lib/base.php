@@ -8,7 +8,7 @@
 // ET écrire l'ALTER TABLE correspondant dans migrer() (bases déjà installées).
 // ------------------------------------------------------------
 
-const VERSION_BASE = 61;
+const VERSION_BASE = 62;
 
 // Types « neutres », traduits pour MySQL ou SQLite
 //   ID : identifiant texte · TEXTE : texte court · LONG : texte long (JSON) · ENTIER · MONTANT · DATE (texte ISO)
@@ -575,6 +575,13 @@ function migrer(PDO $pdo, string $driver): void
         $essayer('ALTER TABLE commerces ADD COLUMN origine_source VARCHAR(60) NULL');
         $essayer('ALTER TABLE commerces ADD COLUMN origine_campagne VARCHAR(120) NULL');
         $essayer('ALTER TABLE commerces ADD COLUMN origine_pub INTEGER NULL');
+    }
+
+    // Bases en version 1 à 61 : les visites venues d'un assistant IA (ChatGPT…) sont regroupées sous « Assistants IA »
+    if ($version >= 1 && $version < 62) {
+        $essayer("UPDATE visites SET support = 'ChatGPT', source = 'Assistants IA' WHERE lower(source) IN ('chatgpt.com', 'chatgpt', 'site : chatgpt.com', 'site : chat.openai.com', 'chat.openai.com')");
+        $essayer("UPDATE visites SET support = 'Perplexity', source = 'Assistants IA' WHERE lower(source) IN ('perplexity.ai', 'perplexity', 'site : perplexity.ai', 'site : www.perplexity.ai')");
+        $essayer("UPDATE commerces SET origine_source = 'Assistants IA' WHERE lower(origine_source) IN ('chatgpt.com', 'chatgpt', 'site : chatgpt.com', 'site : chat.openai.com', 'perplexity.ai', 'perplexity', 'site : perplexity.ai')");
     }
 
     // Bases en version 1 à 58 : partenaire et canal des commerciaux
