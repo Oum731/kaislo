@@ -116,8 +116,8 @@ ErrorDocument 404 /404.html
   </FilesMatch>
 </IfModule>
 
-# Fichiers cachés (.env…) jamais accessibles depuis le web
-<FilesMatch "^\.">
+# Fichiers cachés (.env…) et liste des empreintes de fichiers (integrite.json, lue par le serveur seulement) jamais accessibles depuis le web
+<FilesMatch "^(\.|integrite\.json$)">
   Require all denied
 </FilesMatch>
 Options -Indexes
