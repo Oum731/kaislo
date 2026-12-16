@@ -8,7 +8,7 @@
 // ET écrire l'ALTER TABLE correspondant dans migrer() (bases déjà installées).
 // ------------------------------------------------------------
 
-const VERSION_BASE = 60;
+const VERSION_BASE = 61;
 
 // Types « neutres », traduits pour MySQL ou SQLite
 //   ID : identifiant texte · TEXTE : texte court · LONG : texte long (JSON) · ENTIER · MONTANT · DATE (texte ISO)
@@ -29,6 +29,7 @@ const STRUCTURE = [
             'fondateur' => 'ENTIER', // 1 = tarif fondateur (remise à vie, 20 premiers clients)
             'commission_validee_le' => 'DATE', // 6 mois payés et utilisés : commissions du commercial débloquées
             'parrain_commerce_id' => 'ID', // commerce (d'un autre gérant) dont le code de parrainage a été saisi à l'inscription
+            'origine_source' => 'VARCHAR(60)', 'origine_campagne' => 'VARCHAR(120)', 'origine_pub' => 'ENTIER', // d'où venait le visiteur à l'inscription (voir lib/visites.php)
             'jours_offerts' => 'ENTIER', // jours offerts (parrainage) comptés dans le 1er mois payé : le client ne paie que les jours restants
             'parrain_recompense_le' => 'DATE', // date où le mois offert au parrain a été accordé (au 1er paiement de ce commerce)
             'avis_restauration_le' => 'DATE', // date où le commerçant a confirmé que Kaislo est un outil de gestion (pays aux règles particulières pour la restauration)
@@ -567,6 +568,13 @@ function migrer(PDO $pdo, string $driver): void
     // sa période d'abonnement garde son abonnement jusqu'au bout : l'équipe peut le changer à la main ensuite.
     if ($version >= 1 && $version < 58) {
         $essayer("UPDATE commerces SET modele_tarif = 'commission' WHERE type IN ('restaurant', 'cafe', 'maquis', 'bar') AND (modele_tarif IS NULL OR modele_tarif <> 'commission') AND (statut <> 'actif' OR periode_fin IS NULL)");
+    }
+
+    // Bases en version 1 à 60 : origine (publicité, réseau, recherche…) de l'inscription d'un commerce
+    if ($version >= 1 && $version < 61) {
+        $essayer('ALTER TABLE commerces ADD COLUMN origine_source VARCHAR(60) NULL');
+        $essayer('ALTER TABLE commerces ADD COLUMN origine_campagne VARCHAR(120) NULL');
+        $essayer('ALTER TABLE commerces ADD COLUMN origine_pub INTEGER NULL');
     }
 
     // Bases en version 1 à 58 : partenaire et canal des commerciaux

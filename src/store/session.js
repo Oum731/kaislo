@@ -8,6 +8,7 @@
 //     et garde les données ; l'appareil en a une copie pour marcher sans internet.
 // Le numéro de téléphone identifie la personne et son commerce.
 // ------------------------------------------------------------
+import { lireOrigine } from '@/lib/origine';
 import { DUREE_ESSAI_JOURS } from '@/lib/donnees/abonnement.js';
 import { formuleDuType, prixAbonnement, catalogueEnVigueur, REGLES_TARIFS } from '@/lib/donnees/tarifs.js';
 import { chargerCommerce, creerCommerce, commerceDepuisServeur, enregistrerCommerce, estDemo, trouverParTelephone, supprimerCommerce } from '@/lib/donnees/stockage.js';
@@ -505,6 +506,7 @@ export const trancheSession = (set, get) => ({
         avisRestauration: infos.avisRestauration === true, // pays aux règles particulières pour les restaurants (voir restauration.js)
         codeParrain: infos.codeParrain || '', // commercial Kaislo qui a présenté l'application
         appareil: nomAppareil(),
+        origine: lireOrigine(), // d'où venait le visiteur (publicité, réseau…) : mesure anonyme, voir lib/origine.js
       });
       const d = creerCommerce(infos, rep);
       noterTout(d); // catégories de départ et réglages envoyés au serveur
