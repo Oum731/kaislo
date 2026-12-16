@@ -13,8 +13,8 @@ import { EnTeteDecouverte, PiedSite } from '@/components/site/Site';
 export function meta(lang) {
   choisirLangue(lang);
   return metaPage({
-    title: lang === 'en' || lang === 'ar' ? { absolute: tr('Kaislo — Boutiques et produits près de chez vous') } : tr('Kaislo — Boutiques et produits près de chez vous'),
-    description: tr('Trouvez les produits et les boutiques de votre quartier, de la plus proche à la plus lointaine, et commandez directement.'),
+    title: lang === 'en' || lang === 'ar' ? { absolute: tr('Kaislo : boutiques près de vous, caisse et stock') } : tr('Kaislo : boutiques près de vous, caisse et stock'),
+    description: tr('Trouvez boutiques et plats près de chez vous. Commerçants : caisse, stock et boutique en ligne, même sans internet.'),
     alternates: { ...alternates('/', lang), ...(lang === 'fr' ? { types: { 'text/markdown': '/accueil.md' } } : {}) }, // version Markdown pour les agents
     langue: lang,
   });
