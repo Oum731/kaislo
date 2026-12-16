@@ -8,6 +8,7 @@ import { useEffect } from 'react';
 import { appelApi } from '@/lib/api';
 import { pageSansMesure } from '@/lib/mesure';
 import { BASE_PATH } from '@/config';
+import { noterOrigine } from '@/lib/origine';
 
 const CLICS = ['fbclid', 'gclid', 'gbraid', 'wbraid', 'ttclid', 'msclkid'];
 
@@ -24,12 +25,15 @@ export default function SuiviVisite({ lang = 'fr' }) {
       const p = new URLSearchParams(window.location.search);
       let referent = '';
       try { referent = document.referrer ? new URL(document.referrer).hostname : ''; } catch { /* référent illisible */ }
+      const utm = { source: p.get('utm_source') || '', medium: p.get('utm_medium') || '', campagne: p.get('utm_campaign') || '', contenu: p.get('utm_content') || '' };
+      const clic = CLICS.find((c) => p.has(c)) || '';
+      noterOrigine({ referent, utm, clic }); // reprise à l'inscription d'un commerce dans cet onglet
       const boutique = p.get('b');
       appelApi('POST', '/public/visite', {
         chemin: chemin + (boutique ? '?b=' + boutique.slice(0, 60) : ''),
         referent,
-        utm: { source: p.get('utm_source') || '', medium: p.get('utm_medium') || '', campagne: p.get('utm_campaign') || '', contenu: p.get('utm_content') || '' },
-        clic: CLICS.find((c) => p.has(c)) || '',
+        utm,
+        clic,
         langue: lang,
       }).catch(() => { /* la mesure ne doit jamais gêner */ });
     } catch { /* stockage bloqué ou navigateur ancien : rien à faire */ }

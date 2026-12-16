@@ -111,3 +111,17 @@ test('une notification part vers l’équipe à chaque nouvelle visite (au plus 
   assert.equal(nb(), apres, 'au plus une alerte par pause');
   await api('POST', '/admin/visites/reglage', { alertes: 'aucune' }, admin);
 });
+
+test('l’inscription d’un commerce garde l’origine du visiteur, visible dans les statistiques et l’alerte', async () => {
+  const ins = (n, origine) => api('POST', '/inscription', { commerce: { nom: 'Épicerie ' + n, type: 'epicerie', pays: 'MA', ville: 'Casablanca', quartier: 'Maarif', telephone: `06150${n}1` }, gerant: { nom: 'Gérant', telephone: `06150${n}2`, motDePasse: 'Gerant482915' }, conditionsAcceptees: true, ...(origine ? { origine } : {}) });
+  const r1 = await ins(1000, { referent: 'l.instagram.com', utm: { source: 'instagram', medium: 'pub', campagne: 'boost-decembre' }, clic: 'fbclid' });
+  assert.equal(r1.statut, 201, JSON.stringify(r1));
+  assert.equal((await ins(2000, { referent: '', utm: {}, clic: '' })).statut, 201); // arrivé sans rien : « Direct ou inconnu »
+  assert.equal((await ins(3000, null)).statut, 201); // application : pas d'origine
+  const lignes = sql("SELECT nom, origine_source, origine_pub, origine_campagne FROM commerces WHERE nom LIKE 'Épicerie %' ORDER BY nom");
+  assert.deepEqual(lignes.map((l) => [l.origine_source, Number(l.origine_pub || 0), l.origine_campagne]), [['Instagram', 1, 'boost-decembre'], ['Direct ou inconnu', 0, ''], [null, 0, null]].map((x) => x));
+  const s = await stats();
+  assert.equal(s.inscritsPeriode, 2);
+  assert.equal(s.sources.find((x) => x.nom === 'Instagram').inscrits, 1);
+  assert.equal(s.campagnes.find((x) => x.nom === 'boost-decembre').inscrits, 1);
+});

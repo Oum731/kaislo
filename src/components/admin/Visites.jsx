@@ -18,7 +18,7 @@ function Barres({ lignes, vide, nomDe }) {
       {lignes.map((l) => (
         <div key={l.nom}>
           <div className="ligne" style={{ justifyContent: 'space-between', gap: 8 }}>
-            <span className="petit">{nomDe ? nomDe(l.nom) : l.nom}{l.pubs ? <span className="badge" style={{ marginLeft: 6 }}>{l.pubs} pub</span> : null}</span>
+            <span className="petit">{nomDe ? nomDe(l.nom) : l.nom}{l.pubs ? <span className="badge" style={{ marginLeft: 6 }}>{l.pubs} pub</span> : null}{l.inscrits ? <span className="badge sombre" style={{ marginLeft: 6 }}>{l.inscrits} inscrit{l.inscrits > 1 ? 's' : ''}</span> : null}</span>
             <b className="petit">{l.visites}</b>
           </div>
           <div style={{ height: 6, background: 'var(--bordure, #e3e0d6)', borderRadius: 3 }}>
@@ -74,6 +74,7 @@ export function VueVisites({ ctx, EnTeteAdmin }) {
             <div className="ad-kpis">
               <div className="ad-kpi"><span className="ad-kpi-t">Aujourd’hui</span><b>{d.aujourdhui.visiteurs}</b><span className="ad-kpi-s">visiteurs · {d.aujourdhui.pubs} venus d’une pub</span></div>
               <div className="ad-kpi"><span className="ad-kpi-t">{jours === 1 ? 'Dernières 24 h' : jours + ' derniers jours'}</span><b>{d.periode.visites}</b><span className="ad-kpi-s">visites · {d.periode.visiteurs} visiteurs distincts par jour</span></div>
+              <div className="ad-kpi"><span className="ad-kpi-t">Commerces inscrits</span><b>{d.inscritsPeriode}</b><span className="ad-kpi-s">sur la période, avec leur origine</span></div>
               <div className="ad-kpi"><span className="ad-kpi-t">Venus d’une publicité</span><b>{d.periode.pubs}</b><span className="ad-kpi-s">{part} % des visites</span></div>
             </div>
             <div className="carte pile">
@@ -118,7 +119,7 @@ export function VueVisites({ ctx, EnTeteAdmin }) {
                 {!d.dernieres.length && <p className="muet petit" style={{ padding: 16 }}>Aucune visite enregistrée pour le moment.</p>}
               </div>
             </div>
-            <p className="tres-petit muet">Mesure anonyme : aucun cookie, aucune adresse IP gardée. Les robots, vos propres visites (connecté à l’espace Équipe) et l’application ne sont pas comptés. Les jours suivent l’heure UTC. « Visiteurs distincts par jour » : une même personne revenue un autre jour compte à nouveau.</p>
+            <p className="tres-petit muet">Mesure anonyme : aucun cookie, aucune adresse IP gardée. Les robots, vos propres visites (connecté à l’espace Équipe) et l’application ne sont pas comptés. Les jours suivent l’heure UTC. Les « inscrits » sont les commerces créés dans le même onglet que la visite (origine gardée pendant l’onglet seulement) ; une inscription faite plus tard ou depuis l’application n’a pas d’origine. « Visiteurs distincts par jour » : une même personne revenue un autre jour compte à nouveau.</p>
           </>
         )}
       </div>

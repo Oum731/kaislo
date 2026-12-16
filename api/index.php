@@ -412,7 +412,9 @@ function routeInscription(): never
             $idCommerce, $code, $nom, $type, $pays, PAYS[$pays], $ville, $quartier, $numCommerce['affichage'], $numCommerce['cle'],
             'essai', 'essai', maintenant($joursEssai * 86400), null, maintenant(), maintenant(), maintenant(), $commercial['id'] ?? null, $parrainCommerce['id'] ?? null, $parrainCommerce ? JOURS_BONUS_FILLEUL : 0,
         ]);
-        requete('UPDATE commerces SET modele_tarif = ? WHERE id = ?', [modeleNouveauCommerce($type), $idCommerce]); // abonnement ou commission (lib/commissions.php)
+        requete('UPDATE commerces SET modele_tarif = ? WHERE id = ?', [modeleNouveauCommerce($type), $idCommerce]);
+        $origine = origineInscription($e['origine'] ?? null); // d'où venait le visiteur (publicité, réseau…), mesure anonyme
+        if ($origine) requete('UPDATE commerces SET origine_source = ?, origine_pub = ?, origine_campagne = ? WHERE id = ?', [$origine[0], $origine[1] ? 1 : 0, $origine[2], $idCommerce]);
         if ($avisRestaurationLe) requete('UPDATE commerces SET avis_restauration_le = ? WHERE id = ?', [$avisRestaurationLe, $idCommerce]);
         $utilisateur = [
             'id' => nouvelId('u'), 'commerce_id' => $idCommerce, 'nom' => $nomGerant, 'telephone' => $telGerant,
@@ -441,6 +443,7 @@ function routeInscription(): never
     alerterEquipe('inscription', $libelleType . $nom, "$type · $ville ($pays)",
         'Kaislo — nouveau commerce : ' . $nom,
         "Un commerce vient de s'inscrire.\n\nCommerce : $nom (code $code)\nActivité : $type\nLieu : $quartier, $ville ($pays)\nGérant : $nomGerant ($telGerant)\nTéléphone du commerce : {$numCommerce['affichage']}\n"
+            . (!empty($origine) ? 'Origine : ' . $origine[0] . ($origine[1] ? ' (pub)' : '') . ($origine[2] !== '' ? ' · campagne ' . $origine[2] : '') . "\n" : '')
             . ($commercial ? "Apporté par le commercial : {$commercial['code']}\n" : '') . ($parrainCommerce ? "Parrainé par le commerce : {$parrainCommerce['code']}\n" : '')
             . "\nFiche : " . lienAdmin());
     repondre(['ok' => true, 'jeton' => $jeton, 'utilisateur' => versUtilisateur($utilisateur), 'commerce' => versCommerce($ligneCommerce)], 201);
