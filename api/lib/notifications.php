@@ -485,3 +485,24 @@ function routeNotificationsTester(): never
     }
     repondre(['ok' => true, 'resultats' => array_map(fn ($x) => ['canal' => $x[0], 'statut' => $x[1]], $resultats)]);
 }
+
+// GET /purge-cache.txt?cle=… (réécrit vers /api/purge-cache) : vide le cache LiteSpeed du serveur après une publication.
+// Protégé par une clé (« ClePurge=… » dans le .env, ou à défaut « CleCron=… ») : sans elle, n'importe qui pourrait vider le cache en boucle et ralentir le site.
+function routePurgeCache(): never
+{
+    $cle = (string) (lireFichierEnvCle('ClePurge') ?? lireFichierEnvCle('CleCron') ?? '');
+    if (strlen($cle) < 12) throw new ErreurApi('Ajoutez une ligne « ClePurge=… » (12 caractères ou plus) dans le fichier .env du serveur', 503);
+    $cleIp = 'purge:' . adresseIp();
+    verifierBlocage($cleIp);
+    $recue = (string) ($_GET['cle'] ?? $_SERVER['HTTP_X_CLE_PURGE'] ?? '');
+    if (!hash_equals($cle, $recue)) {
+        noterEchec($cleIp, 10);
+        throw new ErreurApi('Clé manquante ou incorrecte', 403);
+    }
+    effacerEchecs($cleIp);
+    header('Content-Type: text/plain; charset=utf-8');
+    header('Cache-Control: no-store');
+    header('X-LiteSpeed-Purge: *');
+    echo 'Cache du serveur vidé.';
+    exit;
+}

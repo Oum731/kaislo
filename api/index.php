@@ -99,7 +99,7 @@ $chemin = '/' . trim((string) preg_replace('#^.*?/api(?=/|$)#', '', $chemin), '/
 $methode = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($methode === 'HEAD') $methode = 'GET'; // les aperçus de liens (WhatsApp, réseaux sociaux) testent souvent avec HEAD : même réponse que GET, sans le corps (le serveur le retire)
 // Pages réécrites par .htaccess (/boutique/nom/, /sitemap-boutiques.xml) : l'adresse demandée reste celle du visiteur, la page est choisie ici
-$chemin = ['accueil' => '/page-accueil', 'boutique' => '/page-boutique', 'plan-boutiques' => '/plan-boutiques', 'decouvrir' => '/page-decouvrir', 'plan-decouvrir' => '/plan-decouvrir'][(string) ($_GET['kaislo-page'] ?? '')] ?? $chemin;
+$chemin = ['accueil' => '/page-accueil', 'boutique' => '/page-boutique', 'plan-boutiques' => '/plan-boutiques', 'decouvrir' => '/page-decouvrir', 'plan-decouvrir' => '/plan-decouvrir', 'purge-cache' => '/purge-cache'][(string) ($_GET['kaislo-page'] ?? '')] ?? $chemin;
 
 try {
     $route = "$methode $chemin";
@@ -228,6 +228,7 @@ try {
         'POST /push/message' => routePushMessage(),
         'POST /notifications/tester' => routeNotificationsTester(),
         'GET /cron/notifications', 'POST /cron/notifications' => routeCronNotifications(),
+        'GET /purge-cache' => routePurgeCache(),
         'GET /avis' => routeAvisPublics(),
         'GET /mon-avis' => routeMonAvis(),
         'POST /avis' => routeAvisEnvoyer(),

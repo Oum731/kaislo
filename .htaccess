@@ -39,6 +39,8 @@ RewriteRule ^decouvrir/([a-z]{2})/([a-z0-9-]+)/?$ /api/index.php?kaislo-page=dec
 RewriteRule ^decouvrir/([a-z]{2})/([a-z0-9-]+)/categorie/([a-z0-9-]+)/?$ /api/index.php?kaislo-page=decouvrir&p=$1&v=$2&c=$3 [L,QSA]
 RewriteRule ^decouvrir/([a-z]{2})/([a-z0-9-]+)/([a-z0-9-]+)/?$ /api/index.php?kaislo-page=decouvrir&p=$1&v=$2&a=$3 [L,QSA]
 RewriteRule ^sitemap-decouvrir\.xml$ /api/index.php?kaislo-page=plan-decouvrir [L]
+# Vider le cache du serveur après une publication : /purge-cache.txt?cle=… (écrit par l'API, protégé par une clé : api/lib/notifications.php)
+RewriteRule ^purge-cache\.txt$ /api/index.php?kaislo-page=purge-cache [L,QSA]
 # Lien privé des grossistes : page écrite par l'API (api/lib/boutique-page.php)
 RewriteRule ^boutique/([a-z0-9]+(-[a-z0-9]+)*)$ /boutique/$1/ [R=301,L]
 RewriteRule ^boutique/([a-z0-9]+(-[a-z0-9]+)*)/$ /api/index.php?kaislo-page=boutique&b=$1 [L,QSA]
@@ -108,11 +110,6 @@ ErrorDocument 404 /404.html
     Header set Cache-Control "no-cache"
     # Cache du serveur LiteSpeed (Hostinger) : jamais de copie périmée des pages
     Header set X-LiteSpeed-Cache-Control "no-cache"
-  </FilesMatch>
-  # Ouvrir https://kaislo.com/purge-cache.txt vide tout le cache du serveur (à faire après une publication si une ancienne page s'affiche)
-  <FilesMatch "^purge-cache\.txt$">
-    Header set X-LiteSpeed-Purge "*"
-    Header set Cache-Control "no-store"
   </FilesMatch>
 </IfModule>
 
