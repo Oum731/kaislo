@@ -4,7 +4,7 @@ Tout est codé et caché derrière des interrupteurs. Ce guide dit comment les o
 
 ## 1. Avant de commencer
 1. Sauvegarder la base (hPanel → Bases de données → sauvegarde).
-2. Fusionner et déployer `hostinger`, vider le cache (`https://kaislo.com/purge-cache.txt`).
+2. Fusionner et déployer `hostinger`, vider le cache (`https://kaislo.com/purge-cache.txt?cle=VOTRE_CLE`).
 3. Vérifier `https://kaislo.com/api/` : `versionBase` doit valoir **40** (les migrations v34 à v40 se font toutes seules).
 
 ## 2. Les interrupteurs (fichier `.env` du serveur)
