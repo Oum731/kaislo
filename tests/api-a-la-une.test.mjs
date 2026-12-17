@@ -135,3 +135,17 @@ test('boutique fermée : pas de journée à la une, le crédit est gardé', asyn
   assert.ok([400, 409].includes(r.statut));
   assert.equal((await api('GET', '/a-la-une', null, dernier.jeton)).credits, 1);
 });
+
+test('l’équipe voit les journées en attente et choisit le mode automatique ou manuel', async () => {
+  const vue = await api('GET', '/admin/a-la-une', null, admin);
+  assert.equal(vue.auto, false);
+  const attente = vue.avecCredits.find((x) => x.nom === 'Parrain');
+  assert.ok(attente, 'journée gagnée par parrainage, en attente de lancement');
+  // La ville est pleine (3 à la une) : le lancement est refusé, la journée reste en attente
+  const l = await api('POST', '/admin/a-la-une', { commerceId: attente.commerceId, action: 'lancer' }, admin);
+  assert.equal(l.statut, 409);
+  assert.equal((await api('POST', '/admin/a-la-une', { action: 'mode', mode: 'auto' }, admin)).auto, true);
+  assert.equal((await api('GET', '/admin/a-la-une', null, admin)).auto, true);
+  assert.equal((await api('POST', '/admin/a-la-une', { action: 'mode', mode: 'manuel' }, admin)).auto, false);
+  assert.equal((await api('POST', '/admin/a-la-une', { action: 'mode', mode: 'auto' })).statut, 401);
+});
