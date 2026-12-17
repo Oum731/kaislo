@@ -16,12 +16,21 @@ export function VueALaUne({ ctx, commerces, EnTeteAdmin }) {
     setMsg('');
     try { await ctx.api('POST', '/admin/a-la-une', { commerceId, action }); setMsg(action === 'credit' ? 'Journée offerte (le commerçant est prévenu).' : 'Le commerce est à la une pour 24 h.'); await charger(); } catch (e) { setMsg(e.message); }
   };
+  const mode = async (auto) => { try { await ctx.api('POST', '/admin/a-la-une', { action: 'mode', mode: auto ? 'auto' : 'manuel' }); await charger(); } catch (e) { setMsg(e.message); } };
+  const lancer = async (id) => { setMsg(''); try { await ctx.api('POST', '/admin/a-la-une', { commerceId: id, action: 'lancer' }); setMsg('Lancé pour 24 h.'); await charger(); } catch (e) { setMsg(e.message); } };
   const liste = (commerces || []).map((c) => c.commerce).filter(Boolean);
   return (
     <div className="pile">
       <EnTeteAdmin surTitre={d ? d.enCours.length + ' en cours' : ''} titre="À la une" />
       <div className="contenu pile" style={{ maxWidth: 720 }}>
         {erreur && <p className="alerte petit">{erreur}</p>}
+        {d && (
+          <div className="carte pile">
+            <b>Mise en ligne des journées gagnées</b>
+            <label className="ligne" style={{ gap: 8 }}><input type="checkbox" checked={d.auto} onChange={(e) => mode(e.target.checked)} /> <span className="petit">Automatique : la journée est lancée dès qu’un commerce la gagne</span></label>
+            <p className="petit muet">{d.auto ? 'Si une règle bloque (boutique fermée, ville pleine), la journée reste en attente ci-dessous.' : 'Manuel : vous recevez une notification et lancez la journée ci-dessous.'}</p>
+          </div>
+        )}
         <div className="carte pile">
           <b>Offrir ou lancer une journée</b>
           <label className="champ"><span>Commerce</span>
@@ -45,7 +54,7 @@ export function VueALaUne({ ctx, commerces, EnTeteAdmin }) {
         <div className="carte pile">
           <b>Journées gagnées, pas encore utilisées</b>
           {d && !d.avecCredits.length && <p className="muet petit">Aucune.</p>}
-          {d && d.avecCredits.map((x) => <p key={x.commerceId} className="petit"><b>{x.nom}</b> · {x.ville} · {x.credits}</p>)}
+          {d && d.avecCredits.map((x) => <p key={x.commerceId} className="petit"><b>{x.nom}</b> · {x.ville} · {x.credits} journée(s) <button type="button" className="btn secondaire" style={{ marginLeft: 8 }} onClick={() => lancer(x.commerceId)}>Lancer</button></p>)}
         </div>
       </div>
     </div>

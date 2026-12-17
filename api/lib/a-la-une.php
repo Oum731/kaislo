@@ -36,12 +36,24 @@ function uneVilleComplete(array $commerce): bool
     return $n >= UNE_MAX_PAR_VILLE;
 }
 
+/** Mode « automatique » : une journée gagnée est lancée tout de suite (si les règles le permettent). Par défaut : manuel, l'équipe est prévenue et lance. */
+function uneModeAuto(): bool { return (reglageAmorac('une_mode', ['mode' => 'manuel'])['mode'] ?? 'manuel') === 'auto'; }
+
 /** Ajoute des journées au compte d'un commerce et le prévient (la notification ne bloque jamais). */
 function crediterUne(string $commerceId, int $nombre, string $raison): void
 {
     if ($nombre < 1) return;
     requete('UPDATE commerces SET credits_une = COALESCE(credits_une, 0) + ?, modifie_le = ? WHERE id = ?', [$nombre, maintenant(), $commerceId]);
     journaliser($commerceId, null, 'une-credit-' . $raison, ['nombre' => $nombre]);
+    $c = requete('SELECT * FROM commerces WHERE id = ?', [$commerceId])->fetch();
+    $auto = uneModeAuto();
+    $lancee = false;
+    if ($auto && $c) { try { activerUne($c, $raison, true); $lancee = true; } catch (Throwable) { /* règles non remplies ou ville pleine : la journée reste en attente */ } }
+    if ($c && $raison !== 'equipe') { // l'équipe est prévenue : lancement automatique, ou journée à lancer à la main
+        diffuserAlerteEquipe('une', $lancee ? 'À la une lancé : ' . $c['nom'] : 'À lancer à la une : ' . $c['nom'],
+            $c['nom'] . ' (' . $c['ville'] . ') a gagné une journée à la une (' . ($raison === 'parrainage' ? '3 filleuls' : '5 commandes livrées') . ').' . ($lancee ? ' Elle est lancée automatiquement.' : ' Elle attend votre lancement dans Admin > À la une.'), '/admin/');
+    }
+    if ($lancee) return;
     try {
         envoyerPush($commerceId, 'une', 'Une journée à la une vous est offerte', 'Activez-la dans le menu « À la une » : votre commerce passera en tête de votre ville pendant 24 heures.', '/app/');
     } catch (Throwable) { /* la récompense est déjà enregistrée */ }
@@ -131,7 +143,7 @@ function routeAdminUneLire(): never
     $maintenant = maintenant();
     $l = requete('SELECT a.commerce_id, a.debut, a.fin, a.source, c.nom, c.ville, c.pays FROM a_la_une a JOIN commerces c ON c.id = a.commerce_id WHERE a.fin > ? ORDER BY a.fin', [$maintenant])->fetchAll();
     $credits = requete('SELECT id, nom, ville, pays, credits_une FROM commerces WHERE credits_une > 0 ORDER BY credits_une DESC LIMIT 100')->fetchAll();
-    repondre(['ok' => true, 'maxParVille' => UNE_MAX_PAR_VILLE, 'heures' => UNE_HEURES,
+    repondre(['ok' => true, 'auto' => uneModeAuto(), 'maxParVille' => UNE_MAX_PAR_VILLE, 'heures' => UNE_HEURES,
         'enCours' => array_map(fn ($x) => ['commerceId' => $x['commerce_id'], 'nom' => $x['nom'], 'ville' => $x['ville'], 'pays' => $x['pays'], 'debut' => $x['debut'], 'fin' => $x['fin'], 'source' => $x['source'], 'actuelle' => $x['debut'] <= $maintenant], $l),
         'avecCredits' => array_map(fn ($x) => ['commerceId' => $x['id'], 'nom' => $x['nom'], 'ville' => $x['ville'], 'pays' => $x['pays'], 'credits' => (int) $x['credits_une']], $credits)]);
 }
@@ -141,6 +153,10 @@ function routeAdminUneAgir(): never
 {
     adminConnecte();
     $e = entree();
+    if (($e['action'] ?? '') === 'mode') {
+        enregistrerReglageAmorac('une_mode', ['mode' => ($e['mode'] ?? '') === 'auto' ? 'auto' : 'manuel']);
+        repondre(['ok' => true, 'auto' => uneModeAuto()]);
+    }
     $c = requete('SELECT * FROM commerces WHERE id = ?', [(string) ($e['commerceId'] ?? '')])->fetch();
     if (!$c) throw new ErreurApi('Commerce introuvable', 404);
     $action = (string) ($e['action'] ?? '');
@@ -149,8 +165,8 @@ function routeAdminUneAgir(): never
         crediterUne($c['id'], $n, 'equipe');
         repondre(['ok' => true, 'credits' => (int) requete('SELECT credits_une FROM commerces WHERE id = ?', [$c['id']])->fetch()['credits_une']]);
     }
-    if ($action === 'activer') {
-        $r = activerUne($c, 'equipe', false);
+    if ($action === 'activer' || $action === 'lancer') {
+        $r = activerUne($c, $action === 'lancer' ? 'credit' : 'equipe', $action === 'lancer'); // « lancer » : utilise la journée gagnée par le commerce
         repondre(['ok' => true, 'enCours' => $r]);
     }
     throw new ErreurApi('Action inconnue');
