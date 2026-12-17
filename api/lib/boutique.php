@@ -400,6 +400,7 @@ function routeCommandesEnLigneStatut(): never
     // Abonnement non payé : on peut encore refuser (annuler) une commande, mais plus la valider
     if ($statut !== 'annulee' && $statut !== 'nouvelle') exigerAbonnementPaye($u['commerce_id'], 'Abonnement non payé : activez-le pour valider vos commandes.');
     requete('UPDATE commandes_en_ligne SET statut = ?, modifie_le = ? WHERE id = ?', [$statut, maintenant(), $c['id']]);
+    if ($statut === 'livree') verifierCreditUneCommandes($u['commerce_id']); // 5 commandes livrées : une journée à la une (lib/a-la-une.php)
     if ($statut === 'livree') fixerCommissionCommande($c); // modèle « commission » : la commission de Kaislo est fixée à la livraison ou au retrait
     if ($statut === 'annulee' && $c['paiement_statut'] === 'paye') requete("UPDATE commandes_en_ligne SET paiement_statut = 'a_rembourser' WHERE id = ?", [$c['id']]); // payée en ligne puis annulée : à rembourser
     if (in_array($statut, ['livree', 'annulee', 'confirmee', 'prete'], true)) effacerPositionCourse($c['id']);
@@ -498,6 +499,7 @@ function routeBoutiquesAnnuaire(): never
         WHERE b.actif = 1 AND (b.publique IS NULL OR b.publique = 1) AND c.statut <> 'suspendu'
         AND EXISTS (SELECT 1 FROM elements e WHERE e.commerce_id = c.id AND e.type = 'produits' AND e.supprime = 0 AND (e.contenu LIKE '%\"enLigne\":true%' OR e.contenu LIKE '%\"enLigne\":1%'))
         ORDER BY b.modifie_le DESC LIMIT 5000")->fetchAll();
+    $unes = uneActives(); // commerces à la une en ce moment (lib/a-la-une.php)
     foreach ($lignes as $c) {
         if (abonnementTermine($c)) continue;
         if ($pays !== $c['pays']) { $disponibles[$c['pays']] = ($disponibles[$c['pays']] ?? 0) + 1; continue; } // un client ne voit que les boutiques de son pays
@@ -515,7 +517,7 @@ function routeBoutiquesAnnuaire(): never
         $liste[] = [
             'slug' => $c['slug'], 'nom' => $c['nom'], 'type' => $c['type'], 'pays' => $c['pays'], 'ville' => $c['ville'], 'quartier' => $c['quartier'] ?? '',
             'devise' => $c['devise'], 'description' => (string) $c['description'], 'nbArticles' => count($articles), 'exemples' => $exemples, 'logo' => logoBoutique($c['id']),
-            'note' => noteBoutique($c['id']),
+            'note' => noteBoutique($c['id']), 'aLaUne' => isset($unes[$c['id']]),
             'menuJour' => menuDuJour(['menu_jour' => $c['menu_jour'] ?? null], $c), 'offres' => offresPubliques($c['id']), 'stories' => storiesActives($c['id']),
             'slugsArticles' => array_values(array_unique(array_filter(array_map(fn ($p) => slugSeo((string) $p['nom']), $articles)))),
             'distanceKm' => $km === null ? null : round($km, 1), // distance arrondie : la position exacte de la boutique n'est jamais envoyée

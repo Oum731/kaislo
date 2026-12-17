@@ -7,6 +7,7 @@
 // Le menu dépend du rôle et des droits de la personne connectée.
 // ------------------------------------------------------------
 import Livreurs from './ecrans/Livreurs';
+import ALaUne from './ecrans/ALaUne';
 import Stories from './ecrans/Stories';
 import { useEffect, useRef } from 'react';
 import { useKaislo } from '@/store/kaislo';
@@ -52,6 +53,8 @@ export function liensMenu(s) {
   if (gerant && estServeur(s.d) && !s.estDemoActuel()) liens.push(['livreurs', tr('Livreurs'), 'clients']);
   // Stories vidéo : le gérant et les vendeurs publient de courtes vidéos montrées aux clients en haut de l'accueil du site
   if (estServeur(s.d) && !s.estDemoActuel()) liens.push(['stories', tr('Stories'), 'photo']);
+  // Journée « à la une » (récompense : parrainage, commandes livrées)
+  if (gerant && estServeur(s.d) && !s.estDemoActuel()) liens.push(['une', tr('À la une'), 'etoile']);
   // Vendeur : pas d'onglet « Imprimante » (bouton imprimante en haut de l'écran de vente, et dans « Mon compte »),
   // pour que son menu tienne en 5 liens maximum, sans « Plus »
   if (gerant) liens.push(['reglages', tr('Réglages'), 'reglages']);
@@ -62,7 +65,7 @@ export function liensMenu(s) {
   return liens;
 }
 
-const ECRANS = { livreurs: Livreurs, stories: Stories, accueil: Accueil, caisse: Caisse, tables: Tables, cuisine: Cuisine, ventes: Ventes, clients: Clients, produits: Produits, stock: Stock, reglages: Reglages, imprimante: EcranImprimante, aide: Aide, discussions: Discussions, commandes: CommandesLigne };
+const ECRANS = { une: ALaUne, livreurs: Livreurs, stories: Stories, accueil: Accueil, caisse: Caisse, tables: Tables, cuisine: Cuisine, ventes: Ventes, clients: Clients, produits: Produits, stock: Stock, reglages: Reglages, imprimante: EcranImprimante, aide: Aide, discussions: Discussions, commandes: CommandesLigne };
 
 export default function Coque() {
   const s = useKaislo();

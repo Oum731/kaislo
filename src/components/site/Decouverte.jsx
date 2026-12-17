@@ -66,6 +66,7 @@ function CarteBoutique({ b, ouvrir, favori = false, surCoeur }) {
         <div className="acc-boutique-nom">
           <b>{b.nom}</b>
           <span className="tres-petit muet">{[distance(b.distanceKm), lieu].filter(Boolean).join(' · ')}</span>
+          {b.aLaUne && <span className="badge safran">{tr('À la une')}</span>}
         </div>
         {b.note && <span className="acc-note"><Icone nom="etoile" taille="sm" /> {Number(b.note.moyenne ?? b.note).toLocaleString(localeIntl(), { maximumFractionDigits: 1 })}</span>}
       </div>
@@ -192,7 +193,7 @@ export default function Decouverte() {
       if (filtres.promo && !b.exemples.some((e) => e.promo != null && e.promo < e.prix)) return false;
       if (filtres.note && !(b.note && b.note.moyenne >= 4)) return false;
       return !q || [b.nom, b.ville, b.quartier, b.description, ...b.exemples.map((e) => e.nom)].some((t) => normalise(t).includes(q));
-    }).sort((x, y) => (filtres.tri === 'note' ? (y.note?.moyenne || 0) - (x.note?.moyenne || 0) : (x.distanceKm ?? Infinity) - (y.distanceKm ?? Infinity) || 0)); // par défaut : les plus proches d'abord (la distance n'existe que si le visiteur a donné sa position)
+    }).sort((x, y) => (y.aLaUne ? 1 : 0) - (x.aLaUne ? 1 : 0) || (filtres.tri === 'note' ? (y.note?.moyenne || 0) - (x.note?.moyenne || 0) : (x.distanceKm ?? Infinity) - (y.distanceKm ?? Infinity) || 0)); // par défaut : les plus proches d'abord (la distance n'existe que si le visiteur a donné sa position)
   }, [boutiques, texte, rayon, cible, filtres]);
   const rayonsPresents = CATEGORIES_ANNUAIRE.filter((c) => boutiques.some((b) => categorieAnnuaire(b.type).id === c.id));
   // Produits : les articles en exemple des boutiques, dans l'ordre de proximité
@@ -282,6 +283,11 @@ export default function Decouverte() {
   const promos = filtrees.flatMap((b) => b.exemples.filter((e) => e.promo != null && e.promo < e.prix).map((e) => ({ b, e }))).sort((x, y) => pct(y.e) - pct(x.e));
   const plusFortePromo = promos[0] ? pct(promos[0].e) : 0;
   const diapos = promos.slice(0, 4).map(({ b, e }) => ({ cle: 'p-' + b.slug + e.nom, slug: b.slug, titre: e.nom, etiquette: '−' + pct(e) + ' %', photo: photo(b, e), emoji: e.emoji || initiale(e.nom) }));
+  // Les commerces « à la une » passent en premier dans le carrousel (au plus 2)
+  for (const b of filtrees.filter((x) => x.aLaUne).slice(0, 2).reverse()) {
+    const e = b.exemples.find((x) => photo(b, x)) || b.exemples[0];
+    diapos.unshift({ cle: 'u-' + b.slug, slug: b.slug, titre: b.nom, etiquette: tr('À la une'), sous: distance(b.distanceKm), photo: e ? photo(b, e) : null, emoji: e?.emoji || initiale(b.nom) });
+  }
   for (const b of filtrees) {
     if (diapos.length >= 3) break;
     if (diapos.some((d) => d.slug === b.slug)) continue;
