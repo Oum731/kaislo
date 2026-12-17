@@ -51,6 +51,7 @@ require __DIR__ . '/lib/facturation.php';
 require __DIR__ . '/lib/alertes-equipe.php';
 require __DIR__ . '/lib/integrite.php';
 require __DIR__ . '/lib/visites.php';
+require __DIR__ . '/lib/a-la-une.php';
 require __DIR__ . '/lib/sauvegardes.php';
 require __DIR__ . '/lib/activation.php';
 require __DIR__ . '/lib/rappels.php';
@@ -196,6 +197,8 @@ try {
         'GET /admin/activite' => routeAdminActivite(),
         'GET /admin/integrite' => routeAdminIntegrite(),
         'GET /admin/visites' => routeAdminVisites(),
+        'GET /admin/a-la-une' => routeAdminUneLire(),
+        'POST /admin/a-la-une' => routeAdminUneAgir(),
         'POST /admin/visites/reglage' => routeAdminVisitesReglage(),
         'GET /stories' => routeStoriesLire(),
         'POST /stories' => routeStoriesEcrire(),
@@ -229,6 +232,8 @@ try {
         'POST /notifications/tester' => routeNotificationsTester(),
         'GET /cron/notifications', 'POST /cron/notifications' => routeCronNotifications(),
         'GET /purge-cache' => routePurgeCache(),
+        'GET /a-la-une' => routeUneLire(),
+        'POST /a-la-une/activer' => routeUneActiver(),
         'GET /avis' => routeAvisPublics(),
         'GET /mon-avis' => routeMonAvis(),
         'POST /avis' => routeAvisEnvoyer(),

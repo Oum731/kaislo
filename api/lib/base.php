@@ -8,7 +8,7 @@
 // ET écrire l'ALTER TABLE correspondant dans migrer() (bases déjà installées).
 // ------------------------------------------------------------
 
-const VERSION_BASE = 62;
+const VERSION_BASE = 63;
 
 // Types « neutres », traduits pour MySQL ou SQLite
 //   ID : identifiant texte · TEXTE : texte court · LONG : texte long (JSON) · ENTIER · MONTANT · DATE (texte ISO)
@@ -29,6 +29,7 @@ const STRUCTURE = [
             'fondateur' => 'ENTIER', // 1 = tarif fondateur (remise à vie, 20 premiers clients)
             'commission_validee_le' => 'DATE', // 6 mois payés et utilisés : commissions du commercial débloquées
             'parrain_commerce_id' => 'ID', // commerce (d'un autre gérant) dont le code de parrainage a été saisi à l'inscription
+            'credits_une' => 'ENTIER', // journées « à la une » gagnées et pas encore utilisées (voir lib/a-la-une.php)
             'origine_source' => 'VARCHAR(60)', 'origine_campagne' => 'VARCHAR(120)', 'origine_pub' => 'ENTIER', // d'où venait le visiteur à l'inscription (voir lib/visites.php)
             'jours_offerts' => 'ENTIER', // jours offerts (parrainage) comptés dans le 1er mois payé : le client ne paie que les jours restants
             'parrain_recompense_le' => 'DATE', // date où le mois offert au parrain a été accordé (au 1er paiement de ce commerce)
@@ -383,6 +384,11 @@ const STRUCTURE = [
         'colonnes' => ['id' => 'ID', 'type' => 'VARCHAR(20)', 'titre' => 'TEXTE', 'texte' => 'TEXTE', 'cree_le' => 'DATE'],
         'cle' => ['id'], 'uniques' => [], 'index' => [['cree_le'], ['type']],
     ],
+    // Journées « à la une » : un commerce en tête de sa ville pendant 24 heures (voir lib/a-la-une.php)
+    'a_la_une' => [
+        'colonnes' => ['id' => 'ID', 'commerce_id' => 'ID', 'debut' => 'DATE', 'fin' => 'DATE', 'source' => 'VARCHAR(20)', 'cree_le' => 'DATE'],
+        'cle' => ['id'], 'uniques' => [], 'index' => [['fin'], ['commerce_id', 'debut']],
+    ],
     // Visites du site (mesure d'audience anonyme, voir lib/visites.php) : une ligne par visite, sans adresse IP ni cookie
     'visites' => [
         'colonnes' => ['id' => 'ID', 'cree_le' => 'DATE', 'visiteur' => 'VARCHAR(24)', 'chemin' => 'TEXTE', 'source' => 'VARCHAR(60)', 'pub' => 'ENTIER',
@@ -575,6 +581,11 @@ function migrer(PDO $pdo, string $driver): void
         $essayer('ALTER TABLE commerces ADD COLUMN origine_source VARCHAR(60) NULL');
         $essayer('ALTER TABLE commerces ADD COLUMN origine_campagne VARCHAR(120) NULL');
         $essayer('ALTER TABLE commerces ADD COLUMN origine_pub INTEGER NULL');
+    }
+
+    // Bases en version 1 à 62 : journées « à la une » (crédits des commerces ; la table a_la_une est créée avec les autres)
+    if ($version >= 1 && $version < 63) {
+        $essayer('ALTER TABLE commerces ADD COLUMN credits_une INTEGER NULL');
     }
 
     // Bases en version 1 à 61 : les visites venues d'un assistant IA (ChatGPT…) sont regroupées sous « Assistants IA »

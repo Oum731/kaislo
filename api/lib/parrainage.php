@@ -61,6 +61,7 @@ function recompenserParrain(array $filleul): ?array
     requete('UPDATE commerces SET parrain_recompense_le = ?, modifie_le = ? WHERE id = ?', [maintenant(), maintenant(), $filleul['id']]);
     journaliser($parrain['id'], null, 'parrainage-recompense', ['filleul' => $filleul['nom'], 'jours' => JOURS_BONUS_PARRAIN]);
     journaliser($filleul['id'], null, 'parrainage-premier-paiement', ['parrain' => $parrain['nom']]);
+    verifierCreditUneParrainage($parrain['id'], $dejaGagnes + 1); // 3 filleuls récompensés : une journée à la une (lib/a-la-une.php)
     return $parrain;
 }
 
