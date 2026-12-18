@@ -21,6 +21,7 @@ import { Icone, ChampTelephone, ChampVille, ChampMotDePasse } from '@/components
 import { erreurMotDePasse } from '@/lib/mot-de-passe';
 import { BonusHebdo, CarteClient, CarteContrat, totalDevises, deviseDe, vide } from './Commerciaux';
 import BulleChat from '@/components/BulleChat';
+import CarteProfil from '@/components/CarteProfil';
 import { coordonneesDansUrl } from '@/lib/role-url';
 import { EnTeteEspace, NavEspace } from '@/components/site/BarreEspace';
 import { memoriserEspace, oublierEspace, enregistrerServiceWorker, ADRESSE_SITE, voirLeSite } from '@/lib/espace';
@@ -278,6 +279,15 @@ function Tableau({ infos, sortir, actualiser }) {
                 </div>
               ))}
             </div>
+            <CarteProfil titre="Mon profil" valeurs={{ nom: c.nom, telephone: c.telephone, email: c.email || '', ville: c.ville || '', quartier: c.quartier || '' }}
+              champs={[
+                { cle: 'nom', libelle: 'Nom', obligatoire: true, autoComplete: 'name' },
+                { cle: 'telephone', libelle: 'Téléphone', lecture: true, aide: 'Le numéro sert à vous connecter. Pour le changer, écrivez à l’équipe Kaislo.' },
+                { cle: 'email', libelle: 'E-mail (facultatif)', type: 'email', autoComplete: 'email', placeholder: 'Ajouter une adresse' },
+                { cle: 'ville', libelle: 'Ville' },
+                { cle: 'quartier', libelle: 'Quartier' },
+              ]}
+              enregistrer={async (ch) => { try { await appelApi('POST', '/commercial/profil', ch, lireJeton()); actualiser(); return null; } catch (err) { return err.message; } }} />
             <ChangerPin />
         <details className="carte">
           <summary><b>Noter Kaislo</b></summary>

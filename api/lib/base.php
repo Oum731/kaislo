@@ -8,7 +8,7 @@
 // ET écrire l'ALTER TABLE correspondant dans migrer() (bases déjà installées).
 // ------------------------------------------------------------
 
-const VERSION_BASE = 64;
+const VERSION_BASE = 65;
 
 // Types « neutres », traduits pour MySQL ou SQLite
 //   ID : identifiant texte · TEXTE : texte court · LONG : texte long (JSON) · ENTIER · MONTANT · DATE (texte ISO)
@@ -335,7 +335,7 @@ const STRUCTURE = [
     'livreurs' => [
         'colonnes' => ['id' => 'ID', 'commerce_id' => 'ID', 'nom' => 'TEXTE', 'telephone' => 'VARCHAR(40)', 'actif' => 'ENTIER', 'cree_le' => 'DATE',
             'cle_telephone' => 'VARCHAR(24)', 'mdp_hash' => 'TEXTE', // accès à l'application (voir lib/livreurs-compte.php) : numéro + mot de passe, donnés par le restaurant
-            'en_service' => 'ENTIER', 'vu_le' => 'DATE'],
+            'en_service' => 'ENTIER', 'vu_le' => 'DATE', 'email' => 'VARCHAR(120)'], // email : facultatif, modifiable par le livreur dans son profil
         'cle' => ['id'], 'uniques' => [], 'index' => [['commerce_id'], ['cle_telephone']],
     ],
     // Sessions des livreurs du restaurant (comptes livreurs)
@@ -582,6 +582,11 @@ function migrer(PDO $pdo, string $driver): void
         $essayer('ALTER TABLE commerces ADD COLUMN origine_source VARCHAR(60) NULL');
         $essayer('ALTER TABLE commerces ADD COLUMN origine_campagne VARCHAR(120) NULL');
         $essayer('ALTER TABLE commerces ADD COLUMN origine_pub INTEGER NULL');
+    }
+
+    // Bases en version 1 à 64 : e-mail facultatif du livreur
+    if ($version >= 1 && $version < 65) {
+        $essayer('ALTER TABLE livreurs ADD COLUMN email VARCHAR(120) NULL');
     }
 
     // Bases en version 1 à 63 : e-mail facultatif du profil
