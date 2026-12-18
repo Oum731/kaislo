@@ -377,19 +377,19 @@ export default function Boutique({ slugFixe = '', origine = 'accueil', panierOuv
       )}
       <main className="vitrine-largeur">
         {resto && boutique.categories.length > 1 && (
-          <div className="vitrine-rayons" role="tablist">
-            <button type="button" className={'vitrine-rayon' + (!categorie ? ' actif' : '')} onClick={() => setCategorie('')}><span className="vitrine-rond">✦</span><b>{tr('Tout')}</b></button>
+          <div className="vitrine-rayons" role="group" aria-label={tr('Catégories')}>
+            <button type="button" aria-pressed={!categorie} className={'vitrine-rayon' + (!categorie ? ' actif' : '')} onClick={() => setCategorie('')}><span className="vitrine-rond">✦</span><b>{tr('Tout')}</b></button>
             {boutique.categories.map((c) => (
-              <button type="button" key={c.id} className={'vitrine-rayon' + (categorie === c.id ? ' actif' : '')} onClick={() => setCategorie(categorie === c.id ? '' : c.id)}>
+              <button type="button" key={c.id} aria-pressed={categorie === c.id} className={'vitrine-rayon' + (categorie === c.id ? ' actif' : '')} onClick={() => setCategorie(categorie === c.id ? '' : c.id)}>
                 <span className="vitrine-rond">{photoRayon(c) ? <img src={photoRayon(c)} alt="" loading="lazy" /> : (c.nom || '?').trim().charAt(0).toUpperCase()}</span><b>{c.nom}</b>
               </button>
             ))}
           </div>
         )}
         {!resto && boutique.categories.length > 1 && (
-          <div className="vitrine-categories" role="tablist">
-            <button className={'puce' + (!categorie ? ' actif' : '')} onClick={() => setCategorie('')}>{tr('Tout')}</button>
-            {boutique.categories.map((c) => <button key={c.id} className={'puce' + (categorie === c.id ? ' actif' : '')} onClick={() => setCategorie(c.id)}>{c.nom}</button>)}
+          <div className="vitrine-categories" role="group" aria-label={tr('Catégories')}>
+            <button type="button" aria-pressed={!categorie} className={'puce' + (!categorie ? ' actif' : '')} onClick={() => setCategorie('')}>{tr('Tout')}</button>
+            {boutique.categories.map((c) => <button type="button" key={c.id} aria-pressed={categorie === c.id} className={'puce' + (categorie === c.id ? ' actif' : '')} onClick={() => setCategorie(c.id)}>{c.nom}</button>)}
           </div>
         )}
         {!produits.length && <p className="muet">{tr('Aucun article pour le moment.')}</p>}
