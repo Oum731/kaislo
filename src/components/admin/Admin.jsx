@@ -294,17 +294,18 @@ function TableauAdmin({ admin, jeton, surDeconnexion }) {
 
 // Écran affiché et navigation : l'en-tête montre la rangée d'onglets sur les écrans principaux, pour passer de l'un à l'autre sans repasser par l'accueil
 const NavAdmin = createContext({ ecran: '', allerA: () => {} });
-const ONGLETS_ADMIN = [['tableau', 'Accueil'], ['commerces', 'Commerces'], ['paiements', 'Paiements'], ['une', 'À la une'], ['visites', 'Visites']];
+// Seulement les écrans qui ne sont pas déjà dans le menu principal (Accueil, Commerces, Messages, Paiements) : pas de doublon
+const ONGLETS_ADMIN = [['une', 'À la une'], ['visites', 'Visites']];
 
 function EnTeteAdmin({ surTitre, titre, children }) {
   const nav = useContext(NavAdmin);
-  const avecOnglets = ONGLETS_ADMIN.some(([cle]) => cle === nav.ecran);
+  const avecOnglets = !!nav.ecran; // sur tous les écrans de l'équipe
   return (
     <header className={'barre-haut' + (avecOnglets ? ' avec-onglets' : '')}>
       <div className="titres"><p className="sur-titre">{surTitre}</p><h1>{titre}</h1></div>
       {children}
       {avecOnglets && (
-        <div className="ad-onglets" role="group" aria-label="Écrans principaux">
+        <div className="ad-onglets" role="group" aria-label="Raccourcis">
           {ONGLETS_ADMIN.map(([cle, nom]) => (
             <button key={cle} type="button" aria-pressed={nav.ecran === cle} className={nav.ecran === cle ? 'actif' : ''} onClick={() => nav.allerA(cle)}>{nom}</button>
           ))}
