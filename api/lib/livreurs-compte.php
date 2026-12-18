@@ -82,7 +82,7 @@ function routeCompteLivreurMoi(): never
     $courses = array_map(fn ($c) => versOffreLivreur($c) + ['cle' => $c['course_cle'], 'client' => ['nom' => $c['client_nom'], 'telephone' => $c['client_telephone']], 'note' => (string) $c['note']],
         requete("SELECT * FROM commandes_en_ligne WHERE livreur_id = ? AND statut IN ('confirmee', 'prete', 'en_route') ORDER BY cree_le", [$l['id']])->fetchAll());
     header('Cache-Control: private, no-store');
-    repondre(['ok' => true, 'livreur' => ['id' => $l['id'], 'nom' => $l['nom'], 'telephone' => $l['telephone'], 'enService' => (bool) $l['en_service']],
+    repondre(['ok' => true, 'livreur' => ['id' => $l['id'], 'nom' => $l['nom'], 'telephone' => $l['telephone'], 'email' => (string) ($l['email'] ?? ''), 'enService' => (bool) $l['en_service']],
         'commerce' => ['nom' => $commerce['nom'] ?? '', 'lieu' => trim(($commerce['quartier'] ?? '') . ', ' . ($commerce['ville'] ?? ''), ', ')], 'offres' => $offres, 'courses' => $courses, 'carte' => optionLivraison('carte')]);
 }
 
