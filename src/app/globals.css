@@ -40,7 +40,6 @@
   --ombre: 0 1px 2px rgba(20, 33, 28, 0.05);
   --ombre-forte: 0 12px 32px rgba(20, 33, 28, 0.14);
   --texte: var(--font-texte), 'DM Sans', system-ui, sans-serif;
-  --titre: var(--texte);
   --marque: var(--font-titre), 'Bricolage Grotesque', var(--texte);
   --nav-h: 82px; /* barre du bas flottante : hauteur + marges */
   --bas-securise: env(safe-area-inset-bottom, 0px);
@@ -369,10 +368,6 @@ body:has(.nav-espace) .chat-panneau { bottom: calc(var(--nav-h) + var(--bas-secu
   min-height: 100dvh; display: grid; background: var(--surface);
 }
 .connexion-panneau { padding: 0 20px 32px; display: flex; flex-direction: column; max-width: 520px; width: 100%; margin: 0 auto; }
-.connexion-marque { text-align: center; margin: 4px 0 22px; }
-.connexion-marque .logo { font-size: 30px; gap: 12px; }
-.connexion-marque .logo-marque { width: 44px; height: 44px; }
-.connexion-marque p { margin: 8px 0 0; color: var(--encre-2); font-size: 14.5px; }
 .connexion-carte { width: 100%; position: relative; }
 .connexion-barre { min-height: 40px; margin-bottom: 4px; }
 .connexion-pied { margin-top: 24px; }
@@ -384,7 +379,6 @@ body:has(.nav-espace) .chat-panneau { bottom: calc(var(--nav-h) + var(--bas-secu
       var(--fond);
   }
   .connexion-panneau { max-width: none; justify-content: center; align-items: center; padding: 40px 24px; }
-  .connexion-marque { margin-bottom: 26px; }
   .connexion-carte {
     max-width: 500px; background: var(--surface); border: 1px solid var(--bordure); border-radius: 24px; padding: 34px 38px 30px;
     box-shadow: 0 24px 70px rgba(20, 40, 30, .10), 0 2px 6px rgba(20, 40, 30, .04); overflow: hidden;
@@ -1661,10 +1655,6 @@ html.natif .btn:active, html.natif .choix-carte:active, html.natif .puce:active 
 html.natif .btn.petit { min-height: 40px; }
 /* Écran de connexion : plus compact, l'essentiel sans défilement, bouton principal toujours accessible */
 html.natif .connexion-panneau { padding: 8px 18px 20px; }
-html.natif .connexion-marque { margin: 0 0 6px; }
-html.natif .connexion-marque p { display: none; }
-html.natif .connexion-marque .logo { font-size: 26px; }
-html.natif .connexion-marque .logo-marque { width: 38px; height: 38px; }
 html.natif .connexion .intro h1 { font-size: 26px; margin: 4px 0 2px; }
 html.natif .connexion .intro p { font-size: 14px; margin: 0 0 6px; }
 html.natif .connexion-pied { display: none; }
@@ -2012,8 +2002,6 @@ button.tb-tr { cursor: pointer; }
 .ad-legende i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
 .ad-legende .a { background: var(--vert); } .ad-legende .e { background: var(--safran); } .ad-legende .x { background: #b9c0ba; }
 .ad-carte.sombre { background: linear-gradient(150deg, #0a6a28, #04431a); color: #fff; border-color: transparent; align-content: space-between; }
-.ad-grand { margin: 0; font-size: 26px; font-weight: 700; font-family: var(--marque); line-height: 1.2; overflow-wrap: anywhere; }
-.ad-bouton { justify-self: start; padding: 9px 16px; border-radius: 999px; border: 0; background: var(--safran); color: #3a2a00; font-weight: 700; cursor: pointer; }
 .admin-espace .menu .menu-lien.actif { background: var(--vert-clair); color: var(--vert); }
 
 /* =============== Espace équipe Kaislo : même style de cartes sur tous les écrans =============== */
