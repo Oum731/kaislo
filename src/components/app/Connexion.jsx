@@ -41,11 +41,20 @@ export default function Connexion() {
   return (
     <div className="connexion">
       <div className="connexion-panneau">
-       <div className="connexion-marque">
+       <div className="connexion-haut">
+        <i className="connexion-halo h1" aria-hidden="true" /><i className="connexion-halo h2" aria-hidden="true" /><i className="connexion-halo h3" aria-hidden="true" />
         <Link href="/" className="logo logo-haut"><Marque /> {tr('Kaislo')}</Link>
-        <p>{tr('Caisse, stock et boutique en ligne pour votre commerce')}</p>
+        <p className="connexion-accroche">{tr('Gérez vos ventes et votre stock, partout.')}</p>
+        <p className="connexion-sous">{tr('Caisse, stock et boutique en ligne pour votre commerce')}</p>
        </div>
        <div className="connexion-carte">
+        {(e === 'connexion' || e === 'inscription') && (
+          <div className="connexion-onglets" data-actif={e} role="group" aria-label={tr('Connexion')}>
+            <i className="connexion-curseur" aria-hidden="true" />
+            <button type="button" aria-pressed={e === 'connexion'} className={e === 'connexion' ? 'actif' : ''} onClick={() => useKaislo.setState({ etapeConnexion: 'connexion' })}>{tr('Connexion')}</button>
+            <button type="button" aria-pressed={e === 'inscription'} className={e === 'inscription' ? 'actif' : ''} onClick={() => useKaislo.setState({ etapeConnexion: 'inscription' })}>{tr('Inscription')}</button>
+          </div>
+        )}
         <div className="ligne espace connexion-barre">
           {e !== 'accueil' && (e === 'inscription' || !s.d || s.estDemoActuel()) ? (
             <button className="bouton-rond" onClick={s.retourConnexion} aria-label={tr('Retour')}>

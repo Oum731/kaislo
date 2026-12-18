@@ -368,7 +368,7 @@ body:has(.nav-espace) .chat-panneau { bottom: calc(var(--nav-h) + var(--bas-secu
 .connexion {
   min-height: 100dvh; display: grid; background: var(--surface);
 }
-.connexion-panneau { padding: 28px 20px 32px; display: flex; flex-direction: column; max-width: 520px; width: 100%; margin: 0 auto; }
+.connexion-panneau { padding: 0 20px 32px; display: flex; flex-direction: column; max-width: 520px; width: 100%; margin: 0 auto; }
 .connexion-marque { text-align: center; margin: 4px 0 22px; }
 .connexion-marque .logo { font-size: 30px; gap: 12px; }
 .connexion-marque .logo-marque { width: 44px; height: 44px; }
@@ -1564,6 +1564,47 @@ html[dir='rtl'] .vitrine-centre { text-align: right; }
 .alerte-texte { color: var(--rouge); font-weight: 700; }
 html[dir='rtl'] .billet-cuisine { border-left: 0; border-right: 6px solid var(--safran); }
 
+/* ---------- Connexion et inscription, version moderne : en-tête vert animé, carte qui monte, onglets, champs qui apparaissent ---------- */
+.connexion-haut { position: relative; overflow: hidden; margin: 0 -20px; padding: 40px 28px 58px; background: linear-gradient(160deg, #0a4a1f, #0e6b2f 70%, #15843a); color: #fff; text-align: left; border-radius: 0 0 8px 8px; }
+.connexion-haut .logo { color: #fff; font-size: 26px; gap: 10px; animation: connexion-entre .7s both; }
+.connexion-haut .logo-marque { width: 42px; height: 42px; background: #fff; border-radius: 12px; padding: 3px; border: 3px solid #f5b014; animation: connexion-pop .8s .1s both cubic-bezier(.2, 1.4, .4, 1); }
+.connexion-accroche { margin: 20px 0 0; font-size: 25px; line-height: 1.2; font-weight: 800; max-width: 320px; animation: connexion-entre .7s .15s both; }
+.connexion-sous { margin: 8px 0 0; font-size: 14px; opacity: .9; max-width: 300px; animation: connexion-entre .7s .25s both; }
+.connexion-halo { position: absolute; border-radius: 50%; pointer-events: none; opacity: .5; animation: connexion-flotte 9s ease-in-out infinite; }
+.connexion-halo.h1 { width: 210px; height: 210px; right: -60px; top: -50px; background: radial-gradient(circle, rgba(245, 176, 20, .35), rgba(245, 176, 20, 0) 70%); }
+.connexion-halo.h2 { width: 160px; height: 160px; left: -50px; bottom: -30px; background: radial-gradient(circle, rgba(255, 255, 255, .2), rgba(255, 255, 255, 0) 70%); animation-delay: -3s; }
+.connexion-halo.h3 { width: 90px; height: 90px; right: 60px; bottom: 40px; background: radial-gradient(circle, rgba(245, 176, 20, .25), rgba(245, 176, 20, 0) 70%); animation-delay: -6s; }
+.connexion-carte { margin: -34px -20px 0; width: auto; background: var(--surface); border-radius: 28px 28px 0 0; padding: 22px 20px 8px; box-shadow: 0 -10px 30px rgba(10, 42, 26, .14); animation: connexion-monte .7s .2s both cubic-bezier(.2, .9, .3, 1); }
+.connexion-onglets { position: relative; display: grid; grid-template-columns: 1fr 1fr; background: #eef3ef; border-radius: 14px; padding: 4px; margin: 0 0 14px; }
+.connexion-onglets button { position: relative; z-index: 1; border: 0; background: none; padding: 11px 8px; font: inherit; font-weight: 700; font-size: 15px; color: var(--encre-2); cursor: pointer; transition: color .3s; }
+.connexion-onglets button.actif { color: var(--vert); }
+.connexion-curseur { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); background: #fff; border-radius: 11px; box-shadow: 0 2px 8px rgba(10, 42, 26, .14); transition: transform .35s cubic-bezier(.3, 1.2, .4, 1); }
+.connexion-onglets[data-actif='inscription'] .connexion-curseur { transform: translateX(100%); }
+.connexion-carte .champ, .connexion-carte form > .btn, .connexion-carte .choix-carte, .connexion-carte .intro { animation: connexion-entre .5s both; }
+.connexion-carte form > :nth-child(1), .connexion-carte .intro { animation-delay: .05s; }
+.connexion-carte form > :nth-child(2) { animation-delay: .12s; }
+.connexion-carte form > :nth-child(3) { animation-delay: .19s; }
+.connexion-carte form > :nth-child(4) { animation-delay: .26s; }
+.connexion-carte form > :nth-child(5) { animation-delay: .32s; }
+.connexion .btn:not(.secondaire):not(.fantome):not(.danger) { position: relative; overflow: hidden; }
+.connexion .btn:not(.secondaire):not(.fantome):not(.danger):not(:disabled)::after { content: ''; position: absolute; top: 0; left: -60%; width: 40%; height: 100%; background: linear-gradient(100deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .33), rgba(255, 255, 255, 0)); transform: skewX(-20deg); animation: connexion-brille 3.6s 1.2s infinite; pointer-events: none; }
+.connexion .champ input:focus, .connexion .champ select:focus { border-color: #0e6b2f; box-shadow: 0 0 0 4px rgba(14, 107, 47, .16); }
+.connexion .btn:active:not(:disabled) { transform: scale(.98); }
+.connexion .etapes span.faite { transform-origin: left; animation: connexion-remplit .8s both; }
+@keyframes connexion-entre { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes connexion-monte { from { opacity: 0; transform: translateY(60px); } to { opacity: 1; transform: none; } }
+@keyframes connexion-pop { 0% { opacity: 0; transform: scale(.4); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes connexion-flotte { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(14px, -18px) scale(1.08); } }
+@keyframes connexion-brille { 0% { left: -60%; } 35%, 100% { left: 130%; } }
+@keyframes connexion-remplit { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (min-width: 640px) {
+  .connexion-haut { margin: 0; width: 100%; max-width: 500px; border-radius: 24px 24px 0 0; padding: 40px 38px 60px; }
+  .connexion-carte { width: 100%; max-width: 500px; margin: -30px 0 0; border-radius: 28px 28px 24px 24px; padding: 28px 38px 30px; border: 0; }
+  .connexion-carte::before { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .connexion *, .connexion *::before, .connexion *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
 /* Écran de connexion : commerce ouvert sur l'appareil (logo et nom) */
 .carte-commerce-connexion { gap: 12px; margin: 0 0 14px; padding: 10px 14px 10px 10px; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); }
 .carte-commerce-connexion .logo-commerce { width: 44px; height: 44px; padding: 3px; border-radius: var(--rayon-petit); }

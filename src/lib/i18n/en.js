@@ -3032,6 +3032,8 @@ export const EN = {
   "Commandes : journée déjà gagnée ✓": "Orders: day already earned ✓",
   "Commandes livrées": "Delivered orders",
   "Voir mon code de parrainage": "See my referral code",
+  "Gérez vos ventes et votre stock, partout.": "Manage your sales and stock, anywhere.",
+  "Inscription": "Sign up",
   "Explorer": "Explore",
   "Retour au compte": "Back to account",
   "Mettre la boutique en favori": "Add the shop to favourites",
