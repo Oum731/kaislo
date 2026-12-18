@@ -52,6 +52,7 @@ require __DIR__ . '/lib/alertes-equipe.php';
 require __DIR__ . '/lib/integrite.php';
 require __DIR__ . '/lib/visites.php';
 require __DIR__ . '/lib/a-la-une.php';
+require __DIR__ . '/lib/profil.php';
 require __DIR__ . '/lib/sauvegardes.php';
 require __DIR__ . '/lib/activation.php';
 require __DIR__ . '/lib/rappels.php';
@@ -112,6 +113,7 @@ try {
         'POST /inscription' => routeInscription(),
         'POST /connexion' => routeConnexion(),
         'GET /moi' => routeMoi(),
+        'POST /moi/profil' => routeMoiProfil(),
         'POST /deconnexion' => routeDeconnexion(),
         'GET /mes-commerces' => routeMesCommerces(),
         'GET /factures' => routeFacturesCommerce(),

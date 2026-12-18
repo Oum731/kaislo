@@ -205,6 +205,29 @@ export const trancheSession = (set, get) => ({
     }
   },
 
+  /**
+   * Modifier ses propres informations depuis son profil (nom, e-mail facultatif). Renvoie (promesse) un message d'erreur, ou null.
+   * En ligne : enregistré sur le serveur ; hors serveur : seulement sur cet appareil ; démonstration : refusé.
+   */
+  async changerMonProfil(champs) {
+    const { d, utilisateur } = get();
+    if (!estServeur(d)) {
+      if (get().estDemoActuel()) return tr('Démonstration : le profil ne se change pas ici.');
+      get().majDonnees((x) => ({ utilisateurs: x.utilisateurs.map((u) => (u.id === utilisateur.id ? { ...u, ...champs } : u)) }));
+      set({ utilisateur: { ...utilisateur, ...champs } });
+      return null;
+    }
+    try {
+      const r = await appelApi('POST', '/moi/profil', champs, get().jetonServeur());
+      const aJour = { ...get().d, utilisateurs: get().d.utilisateurs.map((u) => (u.id === r.utilisateur.id ? { ...u, ...r.utilisateur } : u)) };
+      enregistrerCommerce(aJour);
+      set({ d: aJour, utilisateur: { ...get().utilisateur, ...r.utilisateur } });
+      return null;
+    } catch (e) {
+      return e.horsLigne ? tr('Pas de connexion internet : le changement demande internet.') : e.message;
+    }
+  },
+
   /** Connexion réussie auprès du serveur (code PIN ou empreinte) : ouvre le commerce sur cet appareil. */
   async ouvrirCompteServeur(rep) {
     const nouveau = !chargerCommerce(rep.commerce.id);

@@ -704,6 +704,36 @@ export function FeuilleAjustement({ produit }) {
 }
 
 // ---------- Mon compte ----------
+// « Mes informations » : chaque personne modifie son nom et son e-mail (facultatif) si elle le souhaite. Le numéro sert à se connecter : il ne change pas ici.
+function ProfilInfos() {
+  const s = useKaislo();
+  const u = s.utilisateur;
+  const [f, setF] = useState({ nom: u.nom || '', email: u.email || '' });
+  const [erreur, setErreur] = useState('');
+  const [enCours, setEnCours] = useState(false);
+  const [fait, setFait] = useState(false);
+  const modifie = f.nom.trim() !== (u.nom || '') || f.email.trim() !== (u.email || '');
+  const enregistrer = async () => {
+    setEnCours(true); setErreur(''); setFait(false);
+    const err = await s.changerMonProfil({ nom: f.nom.trim(), email: f.email.trim() });
+    setEnCours(false);
+    if (err) return setErreur(err);
+    setFait(true);
+    setTimeout(() => setFait(false), 2200);
+  };
+  return (
+    <form className="carte pile profil-infos" style={{ marginTop: 18 }} onSubmit={(e) => { e.preventDefault(); if (modifie && f.nom.trim()) enregistrer(); }}>
+      <p className="section-titre" style={{ margin: 0 }}>{tr('Mes informations')}</p>
+      <label className="champ"><span>{tr('Nom')}</span><input value={f.nom} maxLength={120} autoComplete="name" onChange={(e) => { setF({ ...f, nom: e.target.value }); setErreur(''); }} /></label>
+      <label className="champ"><span>{tr('Téléphone')}</span><input value={u.telephone || ''} disabled readOnly /><span className="tres-petit muet">{tr('Le numéro sert à vous connecter. Pour le changer, écrivez à l’équipe Kaislo.')}</span></label>
+      <label className="champ"><span>{tr('E-mail (facultatif)')}</span><input type="email" inputMode="email" autoComplete="email" value={f.email} maxLength={120} placeholder={tr('Ajouter une adresse')} onChange={(e) => { setF({ ...f, email: e.target.value }); setErreur(''); }} /></label>
+      {erreur && <p className="alerte petit">{erreur}</p>}
+      {fait && <p className="profil-enregistre"><Icone nom="ok" taille="sm" /> {tr('Modifications enregistrées')}</p>}
+      <button type="submit" className="btn bloc" disabled={enCours || !modifie || !f.nom.trim()}>{enCours ? tr('Enregistrement…') : tr('Enregistrer les modifications')}</button>
+    </form>
+  );
+}
+
 export function FeuilleCompte() {
   const [livraisonOuverte, setLivraisonOuverte] = useState(false); // commande et livraison dans Kaislo : « Mes livreurs » n'apparaît que quand c'est ouvert
   useEffect(() => { livraisonActive().then(setLivraisonOuverte); }, []);
@@ -738,11 +768,12 @@ export function FeuilleCompte() {
         )}
       </div>
     }>
-      <div className="centre" style={{ paddingTop: 8 }}>
+      <div className="profil-haut">
         <span style={{ display: 'inline-block' }}><Avatar nom={s.utilisateur.nom} gerant={s.estGerant()} grand /></span>
         <h2 style={{ marginTop: 12 }}>{s.utilisateur.nom}</h2>
-        <p className="muet">{s.estGerant() ? tr('Gérant') : tr('Vendeur')} · {s.d.commerce.nom}</p>
+        <span className="profil-role">{s.estGerant() ? tr('Gérant') : tr('Vendeur')} · {s.d.commerce.nom}</span>
       </div>
+      <ProfilInfos />
       <div className="carte pile" style={{ marginTop: 18 }}>
         <Reglage titre={tr('Mode illustré')} aide={tr('Grandes photos, gros chiffres et voix : pour utiliser Kaislo sans lire. Réglage de ce téléphone.')} actif={!!s.prefs.modeIllustre} surChanger={(v) => s.sauverPrefs({ modeIllustre: v })} />
         {s.prefs.modeIllustre && voixDisponible() && (
