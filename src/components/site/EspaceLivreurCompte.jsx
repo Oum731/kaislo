@@ -16,6 +16,7 @@ import { activerPushNatif } from '@/lib/push-natif';
 import Marque from '@/components/Marque';
 import Chargement from '@/components/Chargement';
 import { NoterKaislo } from '@/components/AvisKaislo';
+import CarteProfil from '@/components/CarteProfil';
 
 const CLE = 'kaislo-jeton-livreur';
 const lireJeton = () => { try { return localStorage.getItem(CLE); } catch { return null; } };
@@ -126,6 +127,13 @@ export default function EspaceLivreurCompte() {
           </div>
         ))}
       </section>
+      <CarteProfil titre={tr('Mon profil')} valeurs={{ nom: livreur.nom, telephone: livreur.telephone, email: livreur.email || '' }}
+        champs={[
+          { cle: 'nom', libelle: tr('Nom'), obligatoire: true, autoComplete: 'name' },
+          { cle: 'telephone', libelle: tr('Téléphone'), lecture: true, aide: tr('Le numéro sert à vous connecter. Pour le changer, écrivez à l’équipe Kaislo.') },
+          { cle: 'email', libelle: tr('E-mail (facultatif)'), type: 'email', autoComplete: 'email', placeholder: tr('Ajouter une adresse') },
+        ]}
+        enregistrer={async (ch) => { try { await appelApi('POST', '/livreur/profil', ch, etat.jeton); charger(etat.jeton); return null; } catch (err) { return err.message; } }} />
       <details className="carte">
         <summary><b>{tr('Noter Kaislo')}</b></summary>
         <div style={{ marginTop: 10 }}><NoterKaislo jeton={etat.jeton} services={['kaislo', 'livraison', 'support']} /></div>
