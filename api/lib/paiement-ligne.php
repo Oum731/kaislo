@@ -56,9 +56,10 @@ final class PasserelleEssai implements InterfacePasserelle
 
 function passerelle(): ?InterfacePasserelle
 {
-    if (!optionLivraison('paiement') || strlen((string) (lireFichierEnvCle('PaiementSecret') ?? '')) < 12) return null;
+    if (!optionLivraison('paiement')) return null;
     return match (strtolower(trim((string) (lireFichierEnvCle('PaiementEnLigne') ?? '')))) {
-        'essai' => new PasserelleEssai(),
+        'essai' => strlen((string) (lireFichierEnvCle('PaiementSecret') ?? '')) >= 12 ? new PasserelleEssai() : null,
+        'flutterwave' => PasserelleFlutterwave::configuree() ? new PasserelleFlutterwave() : null,
         default => null,
     };
 }
@@ -81,7 +82,7 @@ function commandePourMessage(array $l): array
     return [
         'numero' => (int) $l['numero'], 'total' => (float) $l['total'], 'devise' => $l['devise'], 'lignes' => json_decode($l['lignes'], true) ?: [],
         'client' => ['nom' => $l['client_nom'], 'telephone' => $l['client_telephone'], 'adresse' => $l['adresse']], 'note' => (string) $l['note'],
-        'boutique' => $c['nom'] ?? '', 'gros' => !empty($l['gros']),
+        'boutique' => $c['nom'] ?? '', 'commerceId' => $l['commerce_id'], 'gros' => !empty($l['gros']),
     ];
 }
 
