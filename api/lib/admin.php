@@ -213,7 +213,7 @@ function routeAdminCommerce(): never
     if (!$resume) throw new ErreurApi('Commerce introuvable', 404);
     $resume = sansChiffres($resume, $admin);
     $journal = requete('SELECT action, details, cree_le FROM journal WHERE commerce_id = ? ORDER BY cree_le DESC LIMIT 30', [$id])->fetchAll();
-    repondre(['ok' => true, 'commerce' => $resume, 'equipe' => equipe($id), 'journal' => array_map(fn ($j) => ['action' => $j['action'], 'le' => $j['cree_le'], 'details' => json_decode($j['details'] ?? '{}', true)], $journal)]);
+    repondre(['ok' => true, 'commerce' => $resume, 'equipe' => equipe($id), 'paiement' => ['actif' => paiementEnLigneActif(), 'sousCompte' => (string) (requete('SELECT paiement_sous_compte FROM commerces WHERE id = ?', [$id])->fetch()['paiement_sous_compte'] ?? '')], 'journal' => array_map(fn ($j) => ['action' => $j['action'], 'le' => $j['cree_le'], 'details' => json_decode($j['details'] ?? '{}', true)], $journal)]);
 }
 
 // Ajoute des jours à une date (à partir d'aujourd'hui si elle est passée)
@@ -248,6 +248,13 @@ function routeAdminActionCommerce(): never
         case 'modele':
             $modele = ($e['modele'] ?? '') === 'commission' ? 'commission' : 'abonnement';
             requete('UPDATE commerces SET modele_tarif = ?, modifie_le = ? WHERE id = ?', [$modele, maintenant(), $id]);
+            break;
+        case 'sous-compte':
+            // Identifiant du sous-compte Flutterwave du commerce (partage du paiement en ligne) ; vide = retire
+            $sous = trim((string) ($e['sousCompte'] ?? ''));
+            if ($sous !== '' && !preg_match('/^[A-Za-z0-9_\-]{4,60}$/', $sous)) throw new ErreurApi('Identifiant de sous-compte invalide');
+            requete('UPDATE commerces SET paiement_sous_compte = ?, modifie_le = ? WHERE id = ?', [$sous === '' ? null : $sous, maintenant(), $id]);
+            journaliser($id, null, 'paiement-sous-compte', ['defini' => $sous !== '']);
             break;
         case 'notes':
             requete('UPDATE commerces SET notes = ?, modifie_le = ? WHERE id = ?', [mb_substr((string) ($e['notes'] ?? ''), 0, 5000), maintenant(), $id]);

@@ -88,6 +88,7 @@ require __DIR__ . '/lib/decouvrir.php';
 require __DIR__ . '/lib/coupons.php';
 require __DIR__ . '/lib/mcp.php';
 require __DIR__ . '/lib/paiement-ligne.php';
+require __DIR__ . '/lib/paiement-flutterwave.php';
 
 ini_set('display_errors', '0'); // jamais de détail technique affiché au visiteur
 header('Content-Type: application/json; charset=utf-8');
@@ -215,6 +216,7 @@ try {
         'POST /public/commande-suivi/evaluer' => routeSuiviEvaluer(),
         'POST /public/commande-suivi/payer' => routeSuiviPayer(),
         'POST /paiement/notification' => routePaiementNotification(),
+        'POST /paiement/flutterwave' => routePaiementFlutterwave(),
         'GET /public/paiement-essai' => routePaiementEssai(),
         'GET /notifications' => routeNotificationsEtat(),
         'POST /push/abonner' => routePushAbonner(),
