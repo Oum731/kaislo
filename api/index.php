@@ -217,7 +217,6 @@ try {
         'POST /public/commande-suivi/payer' => routeSuiviPayer(),
         'POST /paiement/notification' => routePaiementNotification(),
         'POST /paiement/flutterwave' => routePaiementFlutterwave(),
-        'POST /admin/paiement-sous-compte' => routeAdminSousCompte(),
         'GET /public/paiement-essai' => routePaiementEssai(),
         'GET /notifications' => routeNotificationsEtat(),
         'POST /push/abonner' => routePushAbonner(),

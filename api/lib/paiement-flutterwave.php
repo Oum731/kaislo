@@ -9,7 +9,7 @@
 //   FlutterwaveSecret=<clé secrète>  FlutterwaveHash=<« secret hash » saisi dans le tableau de bord Flutterwave>
 //   FlutterwaveBase=<facultatif, https://api.flutterwave.com/v3 par défaut>
 // Dans Flutterwave : adresse du webhook = https://kaislo.com/api/paiement/flutterwave
-// Chaque commerce reçoit son identifiant de sous-compte (équipe : POST /api/admin/paiement-sous-compte) ; sans lui, tout reste sur le compte Kaislo.
+// Chaque commerce reçoit son identifiant de sous-compte (fiche du commerce dans l'espace équipe, ou POST /api/admin/commerce action « sous-compte ») ; sans lui, tout reste sur le compte Kaislo.
 //
 // Le webhook n'est jamais cru sur parole : l'en-tête « verif-hash » est comparé au secret, puis la transaction est revérifiée auprès de Flutterwave
 // (statut, référence, montant, devise) avant de marquer la commande payée.
@@ -125,20 +125,5 @@ function routePaiementFlutterwave(): never
         requete("UPDATE commandes_en_ligne SET paiement_statut = 'echoue', modifie_le = ? WHERE id = ?", [maintenant(), $l['id']]);
     }
     effacerEchecs($cleIp);
-    repondre(['ok' => true]);
-}
-
-// POST /api/admin/paiement-sous-compte { commerceId, sousCompte } : l'équipe enregistre le sous-compte Flutterwave d'un commerce (vide = retire)
-function routeAdminSousCompte(): never
-{
-    adminConnecte();
-    $e = entree();
-    $id = (string) ($e['commerceId'] ?? '');
-    $sous = trim((string) ($e['sousCompte'] ?? ''));
-    if ($sous !== '' && !preg_match('/^[A-Za-z0-9_\-]{4,60}$/', $sous)) throw new ErreurApi('Identifiant de sous-compte invalide');
-    $c = requete('SELECT id FROM commerces WHERE id = ?', [$id])->fetch();
-    if (!$c) throw new ErreurApi('Commerce introuvable', 404);
-    requete('UPDATE commerces SET paiement_sous_compte = ?, modifie_le = ? WHERE id = ?', [$sous === '' ? null : $sous, maintenant(), $id]);
-    journaliser($id, null, 'paiement-sous-compte', ['defini' => $sous !== '']);
     repondre(['ok' => true]);
 }

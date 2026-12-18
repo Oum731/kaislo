@@ -58,7 +58,7 @@ test('sans clés Flutterwave : le prestataire reste coupé', async () => {
   const { api, jeton } = await demarrer('LivraisonActive=oui\nCompteClientObligatoire=non\nLivraisonOptions=paiement\nPaiementEnLigne=flutterwave\n');
   assert.equal((await api('GET', '/livraison/etat')).paiementEnLigne, false);
   assert.equal((await api('POST', '/paiement/flutterwave', { data: {} })).statut, 404);
-  assert.equal((await api('POST', '/admin/paiement-sous-compte', { commerceId: 'x' })).statut, 401);
+  assert.equal((await api('POST', '/admin/commerce', { id: 'x', action: 'sous-compte' })).statut, 401);
   assert.ok(jeton);
 });
 
@@ -115,8 +115,17 @@ test('Flutterwave : paiement échoué, et sous-compte réservé à l’équipe',
   assert.equal((await api('POST', '/boutique', { actif: true, slug: 'epicerie-fw', whatsapp: '0612340077', paiementEnLigne: true, reversement: 'Orange Money 0661482735' }, jeton)).ok, true);
   const mon = await api('GET', '/moi', null, jeton);
   const commerceId = mon.commerce?.id ?? mon.utilisateur?.commerceId;
-  // Sous-compte : réservé à l'équipe (l'admin de test n'existe pas ici : on vérifie le refus)
-  assert.equal((await api('POST', '/admin/paiement-sous-compte', { commerceId, sousCompte: 'RS_ABCD1234' }, jeton)).statut, 401);
+  // Sous-compte : réservé à l'équipe (administrateur)
+  assert.equal((await api('POST', '/admin/commerce', { id: commerceId, action: 'sous-compte', sousCompte: 'RS_ABCD1234' }, jeton)).statut, 401);
+  const adm = (await api('POST', '/admin/installer', { cle: 'cle-de-test-0123456789', nom: 'Équipe', email: 'equipe@kaislo.test', motDePasse: 'MotDePasse2026' })).jeton;
+  assert.equal((await api('POST', '/admin/commerce', { id: commerceId, action: 'sous-compte', sousCompte: 'pas valide!' }, adm)).statut, 400);
+  assert.equal((await api('POST', '/admin/commerce', { id: commerceId, action: 'sous-compte', sousCompte: 'RS_ABCD1234' }, adm)).ok, true);
+  const detail = await api('GET', '/admin/commerce?id=' + commerceId, null, adm);
+  assert.deepEqual(detail.paiement, { actif: true, sousCompte: 'RS_ABCD1234' });
+  const cs = await commander(api, { paiement: 'en_ligne' });
+  assert.equal(cs.statut, 201);
+  const split = appels.filter((a) => a.u === '/v3/payments').at(-1).corps.subaccounts;
+  assert.deepEqual(split.map((x) => [x.id, x.transaction_charge]), [['RS_ABCD1234', 0.05]]);
   const c = await commander(api, { paiement: 'en_ligne' });
   const txRef = appels.filter((a) => a.u === '/v3/payments').at(-1).corps.tx_ref;
   transaction = { status: 'failed', amount: c.commande.total, currency: 'MAD', tx_ref: txRef };

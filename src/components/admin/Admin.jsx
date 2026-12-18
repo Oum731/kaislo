@@ -1455,6 +1455,7 @@ function FicheCommerce({ c, ctx, fermer }) {
   const [moyen, setMoyen] = useState(MOYENS[0]);
   const [notes, setNotes] = useState(c.commerce.notes || '');
   const [telephone, setTelephone] = useState(c.commerce.telephone || '');
+  const [sousCompte, setSousCompte] = useState(null); // null = pas encore modifié : on montre celui enregistré
   const [detail, setDetail] = useState(null); // équipe et journal
   const [message, setMessage] = useState(null);
   const [catalogue, setCatalogue] = useState(false); // fenêtre « produits du commerce » (sans chiffres)
@@ -1554,6 +1555,14 @@ function FicheCommerce({ c, ctx, fermer }) {
             ))}
             {!detail && <p className="muet petit">Chargement…</p>}
           </div>
+          {ctx.estAdmin && detail?.paiement?.actif && (
+            <div className="carte pile">
+              <h3>Paiement en ligne</h3>
+              <p className="tres-petit muet">Identifiant du sous-compte Flutterwave de ce commerce : c’est lui qui reçoit l’argent des clients (moins la commission Kaislo). Sans identifiant, le paiement reste sur le compte Kaislo.</p>
+              <label className="champ"><span>Sous-compte</span><input value={sousCompte ?? detail.paiement.sousCompte} onChange={(e) => setSousCompte(e.target.value)} placeholder="Ex : RS_1A2B3C4D5E" autoCapitalize="off" /></label>
+              <button className="btn secondaire petit" onClick={async () => { await action({ action: 'sous-compte', sousCompte: (sousCompte ?? detail.paiement.sousCompte).trim() }, 'Sous-compte enregistré'); ctx.api('GET', '/admin/commerce?id=' + encodeURIComponent(c.id)).then(setDetail).catch(() => {}); setSousCompte(null); }}>Enregistrer le sous-compte</button>
+            </div>
+          )}
           <div className="carte pile">
             <h3>Notes internes</h3>
             <label className="champ"><textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Ex : rappelé le 12/10, paiera en début de mois" /></label>
