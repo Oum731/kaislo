@@ -222,7 +222,7 @@ function versUtilisateur(array $u): array
 {
     return [
         'id' => $u['id'], 'commerceId' => $u['commerce_id'], 'nom' => $u['nom'], 'telephone' => $u['telephone'],
-        'role' => $u['role'], 'actif' => (bool) $u['actif'],
+        'role' => $u['role'], 'actif' => (bool) $u['actif'], 'email' => (string) ($u['email'] ?? ''),
         'peutGererProduits' => (bool) $u['peut_gerer_produits'], 'peutFaireRemises' => (bool) $u['peut_faire_remises'],
         'posteId' => $u['role'] === 'gerant' ? null : ($u['poste_id'] ?? null ?: 'principal'),
     ];

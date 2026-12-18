@@ -381,4 +381,10 @@ export const AR = {
   "Gérez vos ventes et votre stock, partout.": "أدِر مبيعاتك ومخزونك من أي مكان.",
   "Inscription": "إنشاء حساب",
   "Connexion": "تسجيل الدخول",
+  "Mes informations": "معلوماتي",
+  "Le numéro sert à vous connecter. Pour le changer, écrivez à l’équipe Kaislo.": "يُستخدم رقمك لتسجيل الدخول. لتغييره، راسل فريق كايسلو.",
+  "Ajouter une adresse": "أضف عنواناً",
+  "Modifications enregistrées": "تم حفظ التعديلات",
+  "Enregistrer les modifications": "حفظ التعديلات",
+  "Démonstration : le profil ne se change pas ici.": "النسخة التجريبية: لا يمكن تغيير الملف الشخصي هنا.",
 };

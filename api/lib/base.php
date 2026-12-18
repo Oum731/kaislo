@@ -8,7 +8,7 @@
 // ET écrire l'ALTER TABLE correspondant dans migrer() (bases déjà installées).
 // ------------------------------------------------------------
 
-const VERSION_BASE = 63;
+const VERSION_BASE = 64;
 
 // Types « neutres », traduits pour MySQL ou SQLite
 //   ID : identifiant texte · TEXTE : texte court · LONG : texte long (JSON) · ENTIER · MONTANT · DATE (texte ISO)
@@ -54,6 +54,7 @@ const STRUCTURE = [
             'cle_telephone' => 'VARCHAR(20)', 'pin_hash' => 'TEXTE', 'role' => 'VARCHAR(10)', 'actif' => 'ENTIER',
             'peut_gerer_produits' => 'ENTIER', 'peut_faire_remises' => 'ENTIER', 'cree_le' => 'DATE', 'modifie_le' => 'DATE',
             'poste_id' => 'VARCHAR(40)', // poste (point d'impression) du vendeur : 5 vendeurs au maximum par poste
+            'email' => 'VARCHAR(120)', // e-mail facultatif, modifiable par la personne dans son profil (voir lib/profil.php)
         ],
         'cle' => ['id'], 'uniques' => [['cle_telephone', 'commerce_id']], 'index' => [['commerce_id']],
     ],
@@ -581,6 +582,11 @@ function migrer(PDO $pdo, string $driver): void
         $essayer('ALTER TABLE commerces ADD COLUMN origine_source VARCHAR(60) NULL');
         $essayer('ALTER TABLE commerces ADD COLUMN origine_campagne VARCHAR(120) NULL');
         $essayer('ALTER TABLE commerces ADD COLUMN origine_pub INTEGER NULL');
+    }
+
+    // Bases en version 1 à 63 : e-mail facultatif du profil
+    if ($version >= 1 && $version < 64) {
+        $essayer('ALTER TABLE utilisateurs ADD COLUMN email VARCHAR(120) NULL');
     }
 
     // Bases en version 1 à 62 : journées « à la une » (crédits des commerces ; la table a_la_une est créée avec les autres)

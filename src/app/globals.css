@@ -2176,3 +2176,34 @@ button.tb-tr { cursor: pointer; }
 .acc-recent button:last-child { background: none; border: 0; color: var(--encre-3); font-size: 18px; cursor: pointer; padding: 4px 8px; }
 .acc-puce-histo { display: inline-flex; align-items: center; gap: 2px; padding: 0 4px 0 12px; }
 .acc-puce-histo button { background: none; border: 0; font: inherit; color: inherit; cursor: pointer; padding: 6px 4px; }
+
+/* ---------- Application : en-tête vert moderne, cartes du tableau de bord animées, profil ---------- */
+.barre-haut { background: linear-gradient(160deg, #0a4a1f, #0e6b2f 75%, #15843a); color: #fff; padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 18px; border-radius: 0 0 26px 26px; box-shadow: 0 8px 24px rgba(10, 42, 26, .16); margin-bottom: 14px; position: sticky; overflow: hidden; }
+.barre-haut::before { content: ''; position: absolute; right: -50px; top: -60px; width: 190px; height: 190px; border-radius: 50%; background: radial-gradient(circle, rgba(245, 176, 20, .28), rgba(245, 176, 20, 0) 70%); pointer-events: none; animation: app-flotte 9s ease-in-out infinite; }
+.barre-haut > * { position: relative; }
+.barre-haut h1 { color: #fff; }
+.barre-haut .sur-titre { color: rgba(255, 255, 255, .82); }
+.barre-haut .btn, .barre-haut .bouton-rond { background: rgba(255, 255, 255, .14); color: #fff; border: 1px solid rgba(255, 255, 255, .28); box-shadow: none; }
+.barre-haut .btn:hover:not(:disabled), .barre-haut .bouton-rond:hover { background: rgba(255, 255, 255, .24); }
+.barre-haut .pastille-synchro { background: rgba(255, 255, 255, .14); color: #fff; border-color: rgba(255, 255, 255, .28); }
+.barre-haut .avatar { border: 3px solid #f5b014; }
+.kpi-principal.vert { background: linear-gradient(135deg, #0a4a1f, #0e6b2f); border-radius: 20px; box-shadow: 0 10px 28px rgba(10, 42, 26, .2); }
+.kpis .kpi, .kpi.tuile-kpi { border-radius: 16px; box-shadow: 0 3px 10px rgba(10, 42, 26, .06); border-color: transparent; }
+.actions-rapides button { border-radius: 16px; box-shadow: 0 3px 10px rgba(10, 42, 26, .06); border-color: transparent; transition: transform .2s, box-shadow .2s; }
+.actions-rapides button:hover { transform: translateY(-3px); }
+.actions-rapides button.vente { background: linear-gradient(135deg, #0a4a1f, #0e6b2f); }
+.kpi-principal, .kpis > *, .actions-rapides > *, .etat-journee { animation: app-entre .5s both; }
+.kpis > :nth-child(1), .actions-rapides > :nth-child(1) { animation-delay: .05s; }
+.kpis > :nth-child(2), .actions-rapides > :nth-child(2) { animation-delay: .1s; }
+.kpis > :nth-child(3), .actions-rapides > :nth-child(3) { animation-delay: .15s; }
+.kpis > :nth-child(4), .actions-rapides > :nth-child(4) { animation-delay: .2s; }
+.profil-haut { text-align: center; padding: 6px 0 4px; }
+.profil-haut .avatar { animation: connexion-pop .7s both cubic-bezier(.2, 1.4, .4, 1); border: 4px solid #f5b014; }
+.profil-role { display: inline-block; margin-top: 6px; background: var(--vert-clair); color: var(--vert); border-radius: 14px; padding: 4px 12px; font-size: 12.5px; font-weight: 700; }
+.profil-infos { animation: app-entre .5s .1s both; }
+.profil-infos .champ input { height: 48px; border-radius: 12px; }
+.profil-enregistre { display: flex; align-items: center; gap: 8px; color: var(--vert); font-weight: 700; font-size: 13.5px; animation: connexion-pop .4s both; }
+@keyframes app-entre { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes app-flotte { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(12px, -14px) scale(1.08); } }
+@media (min-width: 768px) { .barre-haut { margin: 0 0 14px; border-radius: 0 0 22px 22px; } }
+@media (prefers-reduced-motion: reduce) { .barre-haut::before, .kpi-principal, .kpis > *, .actions-rapides > *, .etat-journee, .profil-haut .avatar, .profil-infos { animation: none !important; } .actions-rapides button { transition: none; } }
