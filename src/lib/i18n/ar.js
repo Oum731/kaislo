@@ -378,4 +378,7 @@ export const AR = {
   "Comment gagner une journée": "كيف تربح يوماً",
   "Commandes livrées": "الطلبات المسلّمة",
   "Voir mon code de parrainage": "عرض رمز الإحالة الخاص بي",
+  "Gérez vos ventes et votre stock, partout.": "أدِر مبيعاتك ومخزونك من أي مكان.",
+  "Inscription": "إنشاء حساب",
+  "Connexion": "تسجيل الدخول",
 };
