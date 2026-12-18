@@ -8,7 +8,7 @@
 // ET écrire l'ALTER TABLE correspondant dans migrer() (bases déjà installées).
 // ------------------------------------------------------------
 
-const VERSION_BASE = 65;
+const VERSION_BASE = 66;
 
 // Types « neutres », traduits pour MySQL ou SQLite
 //   ID : identifiant texte · TEXTE : texte court · LONG : texte long (JSON) · ENTIER · MONTANT · DATE (texte ISO)
@@ -29,6 +29,7 @@ const STRUCTURE = [
             'fondateur' => 'ENTIER', // 1 = tarif fondateur (remise à vie, 20 premiers clients)
             'commission_validee_le' => 'DATE', // 6 mois payés et utilisés : commissions du commercial débloquées
             'parrain_commerce_id' => 'ID', // commerce (d'un autre gérant) dont le code de parrainage a été saisi à l'inscription
+            'paiement_sous_compte' => 'VARCHAR(60)', // identifiant du sous-compte Flutterwave du commerce (partage du paiement), voir lib/paiement-flutterwave.php
             'credits_une' => 'ENTIER', // journées « à la une » gagnées et pas encore utilisées (voir lib/a-la-une.php)
             'origine_source' => 'VARCHAR(60)', 'origine_campagne' => 'VARCHAR(120)', 'origine_pub' => 'ENTIER', // d'où venait le visiteur à l'inscription (voir lib/visites.php)
             'jours_offerts' => 'ENTIER', // jours offerts (parrainage) comptés dans le 1er mois payé : le client ne paie que les jours restants
@@ -582,6 +583,11 @@ function migrer(PDO $pdo, string $driver): void
         $essayer('ALTER TABLE commerces ADD COLUMN origine_source VARCHAR(60) NULL');
         $essayer('ALTER TABLE commerces ADD COLUMN origine_campagne VARCHAR(120) NULL');
         $essayer('ALTER TABLE commerces ADD COLUMN origine_pub INTEGER NULL');
+    }
+
+    // Bases en version 1 à 65 : sous-compte de paiement du commerce
+    if ($version >= 1 && $version < 66) {
+        $essayer('ALTER TABLE commerces ADD COLUMN paiement_sous_compte VARCHAR(60) NULL');
     }
 
     // Bases en version 1 à 64 : e-mail facultatif du livreur
