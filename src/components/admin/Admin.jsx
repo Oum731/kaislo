@@ -382,8 +382,22 @@ function VueTableau({ commerces, ctx }) {
   };
   return (
     <>
-      <EnTeteAdmin surTitre="Équipe Kaislo" titre="Tableau de bord" />
+      <EnTeteAdmin surTitre={new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} titre={'Bonjour, ' + ((ctx.admin?.nom || 'équipe').split(' ')[0])} />
       <div className="contenu">
+        <div className="ad-hero-carte">
+          <span className="ad-hero-t">Encaissé ce mois</span>
+          <b className="ad-hero-v">{parDevise(duMois, deviseCourante(commerces))}</b>
+          <span className="ad-hero-pastille">{duMois.length} paiement{duMois.length > 1 ? 's' : ''}</span>
+          <div className="ad-hero-barres" role="img" aria-label="Inscriptions des 6 derniers mois">
+            {mois.map((m) => <i key={m.cle} title={m.label + ' : ' + m.n} className={m.n === maxMois && m.n > 0 ? 'haut' : ''} style={{ height: Math.max(8, (m.n / maxMois) * 100) + '%' }} />)}
+          </div>
+          <span className="ad-hero-s">Inscriptions des 6 derniers mois</span>
+        </div>
+        <div className="ad-raccourcis">
+          {[['commerces', 'Commerces'], ['paiements', 'Paiements'], ['une', 'À la une'], ['visites', 'Visites']].map(([cle, nom], i) => (
+            <button key={cle} type="button" className={i === 0 ? 'ad-rac vert' : 'ad-rac'} onClick={() => ctx.allerA(cle)}>{nom}</button>
+          ))}
+        </div>
         <div className="ad-kpis">
           <button type="button" className="ad-kpi hero" onClick={() => ctx.allerA('commerces')}><span className="ad-kpi-t">Commerces</span><b>{commerces.length}</b><span className="ad-kpi-s">{actifsSemaine} actifs cette semaine</span><i className="ad-fleche"><Icone nom="droite" taille="sm" /></i></button>
           <button type="button" className="ad-kpi" onClick={() => ctx.allerA('commerces')}><span className="ad-kpi-t">Abonnés</span><b>{compte('actif')}</b><span className="ad-kpi-s">abonnement en cours</span><i className="ad-fleche"><Icone nom="droite" taille="sm" /></i></button>
@@ -406,12 +420,6 @@ function VueTableau({ commerces, ctx }) {
               <b>{pctAbonnes} %</b><span className="tres-petit muet">abonnés</span>
             </div>
             <div className="ad-legende"><span><i className="a" />Abonnés</span><span><i className="e" />Essai</span><span><i className="x" />Expirés</span></div>
-          </div>
-          <div className="ad-carte sombre">
-            <h3>Encaissé ce mois</h3>
-            <p className="ad-grand">{parDevise(duMois, deviseCourante(commerces))}</p>
-            <p className="tres-petit">{duMois.length} paiement(s)</p>
-            <button type="button" className="ad-bouton" onClick={() => ctx.allerA('paiements')}>Voir les paiements</button>
           </div>
         </div>
         <AlertesEquipe ctx={ctx} />
