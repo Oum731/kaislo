@@ -13,7 +13,7 @@ import { CREDIT, paysParId } from './modeles.js';
 import { symbole } from '../utils/format.js';
 
 // À augmenter quand la structure des données change : la démo est alors recréée
-export const VERSION_DONNEES = 13;
+export const VERSION_DONNEES = 14;
 
 // Raccourcis pour écrire le catalogue de façon lisible
 let compteur = 0;
@@ -64,7 +64,7 @@ function restoIvoire() {
       ville: 'Casablanca',
       adresse: '12 rue Mustapha El Maani, Centre-ville',
       telephone: '+212 6 12 34 56 78',
-      piedTicket: 'Akwaba ! Merci et à bientôt.',
+      piedTicket: 'Merci et à bientôt !',
       email: 'bonjour@resto-ivoire.ma',
       logo: '/demo/logo-resto-ivoire.svg',
       logoSurTicket: false,
@@ -85,42 +85,40 @@ function restoIvoire() {
       { id: cDesserts, nom: 'Desserts', couleur: 'safran' },
     ],
     produits: [
-      produit(cPlats, 'Attiéké', 25, 8, '🍚', {
+      produit(cPlats, 'Pizza margherita', 45, 16, '🍕', {
         groupes: [
-          groupe('Accompagnement', 'unique', true, [
-            opt('Poisson grillé', 35), opt('Soupe de poisson', 25), opt('Soupe de mouton', 35), opt('Poulet braisé', 45),
-          ]),
-          groupe('Suppléments', 'multiple', false, [opt('Alloco', 10), opt('Œuf', 5), opt('Piment frais', 0)]),
+          groupe('Taille', 'unique', true, [opt('Moyenne'), opt('Grande', 15)]),
+          groupe('Suppléments', 'multiple', false, [opt('Fromage', 8), opt('Champignons', 6), opt('Piment', 0)]),
         ],
       }),
-      produit(cPlats, 'Garba', 30, 12, '🐟', {
-        groupes: [groupe('Suppléments', 'multiple', false, [opt('Œuf', 5), opt('Alloco', 10), opt('Piment', 0)])],
+      produit(cPlats, 'Burger maison', 40, 15, '🍔', {
+        groupes: [groupe('Suppléments', 'multiple', false, [opt('Fromage', 5), opt('Œuf', 5), opt('Frites', 12)])],
       }),
-      produit(cPlats, 'Riz sauce graine', 45, 18, '🍛', {
-        groupes: [groupe('Viande', 'unique', true, [opt('Poisson'), opt('Bœuf', 10), opt('Poulet', 15)])],
+      produit(cPlats, 'Spaghetti bolognaise', 45, 16, '🍝', {
+        groupes: [groupe('Fromage râpé', 'unique', false, [opt('Sans'), opt('Avec', 4)])],
       }),
-      produit(cPlats, 'Foutou sauce claire', 60, 22, '🍲'),
-      produit(cPlats, 'Placali sauce kplala', 50, 18, '🥣'),
-      produit(cGrill, 'Poulet braisé', 60, 25, '🍗', {
+      produit(cPlats, 'Salade César', 38, 14, '🥗'),
+      produit(cPlats, 'Tacos au poulet', 35, 13, '🌮'),
+      produit(cGrill, 'Poulet rôti', 60, 25, '🍗', {
         groupes: [
           groupe('Portion', 'unique', true, [opt('Demi'), opt('Entier', 50)]),
-          groupe('Accompagnement', 'multiple', false, [opt('Attiéké', 10), opt('Alloco', 10), opt('Frites', 12)]),
+          groupe('Accompagnement', 'multiple', false, [opt('Frites', 12), opt('Riz', 10), opt('Légumes grillés', 12)]),
         ],
       }),
-      produit(cGrill, 'Carpe braisée', 80, 35, '🐠', {
-        groupes: [groupe('Accompagnement', 'multiple', false, [opt('Attiéké', 10), opt('Alloco', 10)])],
+      produit(cGrill, 'Steak frites', 75, 32, '🥩', {
+        groupes: [groupe('Cuisson', 'unique', true, [opt('Saignant'), opt('À point'), opt('Bien cuit')])],
       }),
       produit(cGrill, 'Brochettes de bœuf (x5)', 35, 15, '🍢'),
-      produit(cGrill, 'Alloco portion', 15, 5, '🍌'),
-      produit(cBoissons, 'Bissap', 12, 3, '🧃', {
+      produit(cGrill, 'Frites maison', 15, 5, '🍟'),
+      produit(cBoissons, 'Limonade maison', 12, 3, '🍋', {
         groupes: [groupe('Taille', 'unique', true, [opt('Petit'), opt('Grand', 6)])],
       }),
-      produit(cBoissons, 'Gnamakoudji', 12, 3, '🥤'),
-      produit(cBoissons, 'Jus de passion', 15, 5, '🍹', { promo: 12 }),
+      produit(cBoissons, 'Thé glacé', 12, 3, '🧊'),
+      produit(cBoissons, 'Jus d’orange', 15, 5, '🍹', { promo: 12 }),
       produit(cBoissons, 'Soda 33cl', 10, 5, '🥫'),
       produit(cBoissons, 'Eau minérale 1,5L', 8, 4, '💧'),
-      produit(cBoissons, 'Malta', 15, 7, '🍺'),
-      produit(cDesserts, 'Dêguê', 15, 5, '🥛'),
+      produit(cBoissons, 'Café glacé', 15, 6, '🥤'),
+      produit(cDesserts, 'Tiramisu', 20, 8, '🍰'),
       produit(cDesserts, 'Salade de fruits', 20, 8, '🍉'),
     ],
     clients: [
@@ -428,9 +426,9 @@ function genererCommandes(d) {
   const ligne = (nom, q) => ({ ...creerLigne(p(nom), premierChoix(p(nom)), q, dev, ''), envoyee: true });
   const il_y_a = (min) => new Date(Date.now() - min * 60000).toISOString();
   return [
-    { id: 'cmd1', table: 'Table 2', ouverteLe: il_y_a(35), vendeurId: 'u2', vendeurNom: 'Kaislo', lignes: [ligne('Attiéké', 2), ligne('Bissap', 2)] },
-    { id: 'cmd2', table: 'Terrasse 1', ouverteLe: il_y_a(12), vendeurId: 'u3', vendeurNom: 'Kaislo', lignes: [ligne('Poulet braisé', 1), ligne('Soda 33cl', 3)] },
-    { id: 'cmd3', table: 'Table 5', ouverteLe: il_y_a(4), vendeurId: 'u2', vendeurNom: 'Kaislo', lignes: [ligne('Garba', 1)] },
+    { id: 'cmd1', table: 'Table 2', ouverteLe: il_y_a(35), vendeurId: 'u2', vendeurNom: 'Kaislo', lignes: [ligne('Pizza margherita', 2), ligne('Limonade maison', 2)] },
+    { id: 'cmd2', table: 'Terrasse 1', ouverteLe: il_y_a(12), vendeurId: 'u3', vendeurNom: 'Kaislo', lignes: [ligne('Poulet rôti', 1), ligne('Soda 33cl', 3)] },
+    { id: 'cmd3', table: 'Table 5', ouverteLe: il_y_a(4), vendeurId: 'u2', vendeurNom: 'Kaislo', lignes: [ligne('Burger maison', 1)] },
   ];
 }
 
@@ -438,7 +436,7 @@ function genererCommandes(d) {
 // "code" : code du commerce, pour relier un appareil (voir Profil)
 export const COMMERCES_DEMO = [
   {
-    id: 'resto-ivoire', code: '100001', nom: 'Kaislo', sousTitre: 'Restaurant · cuisine africaine', emoji: '🍽️', logo: '/demo/logo-resto-ivoire.svg',
+    id: 'resto-ivoire', code: '100001', nom: 'Kaislo', sousTitre: 'Restaurant · cuisine du monde', emoji: '🍽️', logo: '/demo/logo-resto-ivoire.svg',
     comptes: [['Kaislo', 'Gérant', '06 00 00 00 01', '1234'], ['Kaislo', 'Vendeur', '06 00 00 00 02', '0000'], ['Kaislo', 'Vendeur', '06 00 00 00 03', '1111']],
   },
   {
@@ -526,7 +524,7 @@ export function creerDonneesDemo(commerceId, paysId = 'MA') {
   const graine = commerceId === 'chez-sentinelle' ? 777 : 2024;
   // Restaurant : le stock des boissons est suivi (montre la gestion du stock et de l'inventaire)
   if (commerceId === 'resto-ivoire') {
-    const STOCK_BOISSONS = { 'Bissap': 40, 'Gnamakoudji': 35, 'Jus de passion': 18, 'Soda 33cl': 8, 'Eau minérale 1,5L': 60, 'Malta': 24 };
+    const STOCK_BOISSONS = { 'Limonade maison': 40, 'Thé glacé': 35, 'Jus d’orange': 18, 'Soda 33cl': 8, 'Eau minérale 1,5L': 60, 'Café glacé': 24 };
     d.commerce.gestionStock = true;
     d.produits = d.produits.map((p) => (p.nom in STOCK_BOISSONS ? { ...p, suiviStock: true, stock: STOCK_BOISSONS[p.nom], seuilAlerte: 12 } : p));
   }
