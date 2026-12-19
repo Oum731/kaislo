@@ -37,6 +37,16 @@ const ACTIF = `LivraisonActive=oui\nCompteClientObligatoire=non\nLivraisonOption
 const commander = (api, plus = {}) => api('POST', '/public/commande', { b: 'epicerie-l4', client: { nom: 'Sara', telephone: '0661482735', adresse: '12 rue Ibn Sina' }, lignes: [{ produitId: 'p1', quantite: 2 }], ...plus });
 const idDe = async (api, jeton, numero) => (await api('GET', '/commandes-en-ligne', null, jeton)).commandes.find((x) => x.numero === numero).id;
 
+test('l’annuaire indique ce que chaque boutique propose (livraison, retrait, frais) seulement si la commande est ouverte', async () => {
+  const ouvert = await demarrer(ACTIF);
+  const b = (await ouvert.api('GET', '/public/boutiques?pays=MA')).boutiques.find((x) => x.slug === 'epicerie-l4');
+  assert.deepEqual(b.commande, { livre: true, retrait: true, frais: 10 });
+  await ouvert.api('POST', '/boutique', { actif: true, slug: 'epicerie-l4', whatsapp: '0612340001', retrait: false }, ouvert.jeton);
+  assert.equal((await ouvert.api('GET', '/public/boutiques?pays=MA')).boutiques[0].commande.retrait, false);
+  const ferme = await demarrer('LivraisonActive=non\n');
+  assert.equal((await ferme.api('GET', '/public/boutiques?pays=MA')).boutiques[0].commande, null);
+});
+
 test('paiement en ligne désactivé : pas d’option, pas de route', async () => {
   const { api, jeton } = await demarrer('LivraisonActive=oui\nCompteClientObligatoire=non\n');
   assert.equal((await api('GET', '/livraison/etat')).paiementEnLigne, false);

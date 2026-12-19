@@ -900,6 +900,8 @@ export const EN = {
   "Commerces professionnels": "Professional businesses",
   "À emporter": "Takeaway",
   "Livraison": "Delivery",
+  "Livraison {0}": "Delivery {0}",
+  "Livraison offerte": "Free delivery",
   "Wave": "Wave",
   "Orange Money": "Orange Money",
   "MTN MoMo": "MTN MoMo",

@@ -495,11 +495,12 @@ function routeBoutiquesAnnuaire(): never
     // Pré-filtre SQL : boutiques actives et publiques qui ont au moins un article marqué « en ligne » (le détail est revérifié ci-dessous).
     // Toutes les boutiques sont parcourues (pas de plafond partagé entre pays : un pays très actif ne doit pas cacher les autres) ;
     // seul le pays du visiteur est détaillé, et la liste de ce pays est plafonnée.
-    $lignes = requete("SELECT b.slug, b.description, b.lat, b.lng, b.menu_jour, c.* FROM boutiques b JOIN commerces c ON c.id = b.commerce_id
+    $lignes = requete("SELECT b.slug, b.description, b.lat, b.lng, b.menu_jour, b.frais_livraison, b.livraison_off, b.retrait_off, c.* FROM boutiques b JOIN commerces c ON c.id = b.commerce_id
         WHERE b.actif = 1 AND (b.publique IS NULL OR b.publique = 1) AND c.statut <> 'suspendu'
         AND EXISTS (SELECT 1 FROM elements e WHERE e.commerce_id = c.id AND e.type = 'produits' AND e.supprime = 0 AND (e.contenu LIKE '%\"enLigne\":true%' OR e.contenu LIKE '%\"enLigne\":1%'))
         ORDER BY b.modifie_le DESC LIMIT 5000")->fetchAll();
     $unes = uneActives(); // commerces à la une en ce moment (lib/a-la-une.php)
+    $commandeActive = livraisonActive(); // la commande dans Kaislo (livraison, retrait) est-elle ouverte ?
     foreach ($lignes as $c) {
         if (abonnementTermine($c)) continue;
         if ($pays !== $c['pays']) { $disponibles[$c['pays']] = ($disponibles[$c['pays']] ?? 0) + 1; continue; } // un client ne voit que les boutiques de son pays
@@ -518,6 +519,8 @@ function routeBoutiquesAnnuaire(): never
             'slug' => $c['slug'], 'nom' => $c['nom'], 'type' => $c['type'], 'pays' => $c['pays'], 'ville' => $c['ville'], 'quartier' => $c['quartier'] ?? '',
             'devise' => $c['devise'], 'description' => (string) $c['description'], 'nbArticles' => count($articles), 'exemples' => $exemples, 'logo' => logoBoutique($c['id']),
             'note' => noteBoutique($c['id']), 'aLaUne' => isset($unes[$c['id']]),
+            // Ce que la boutique propose à la commande (pastilles de la carte) : seulement quand la commande dans Kaislo est ouverte
+            'commande' => $commandeActive ? ['livre' => empty($c['livraison_off']), 'retrait' => empty($c['retrait_off']), 'frais' => $c['frais_livraison'] !== null ? (float) $c['frais_livraison'] : null] : null,
             'menuJour' => menuDuJour(['menu_jour' => $c['menu_jour'] ?? null], $c), 'offres' => offresPubliques($c['id']), 'stories' => storiesActives($c['id']),
             'slugsArticles' => array_values(array_unique(array_filter(array_map(fn ($p) => slugSeo((string) $p['nom']), $articles)))),
             'distanceKm' => $km === null ? null : round($km, 1), // distance arrondie : la position exacte de la boutique n'est jamais envoyée

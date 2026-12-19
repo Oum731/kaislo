@@ -70,6 +70,12 @@ function CarteBoutique({ b, ouvrir, favori = false, surCoeur }) {
         </div>
         {b.note && <span className="acc-note"><Icone nom="etoile" taille="sm" /> {Number(b.note.moyenne ?? b.note).toLocaleString(localeIntl(), { maximumFractionDigits: 1 })}</span>}
       </div>
+      {b.commande && (b.commande.livre || b.commande.retrait) && (
+        <div className="acc-pastilles">
+          {b.commande.livre && <span className="acc-pastille-info">{b.commande.frais ? tr('Livraison {0}', [formatPrix(b.commande.frais, b.devise)]) : b.commande.frais === 0 ? tr('Livraison offerte') : tr('Livraison')}</span>}
+          {b.commande.retrait && <span className="acc-pastille-info">{tr('Retrait en boutique')}</span>}
+        </div>
+      )}
       <div className="acc-boutique-photos">
         {b.exemples.slice(0, 4).map((e, i) => (
           <div key={i} className="acc-mini">
