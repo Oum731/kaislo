@@ -2268,3 +2268,37 @@ button.tb-tr { cursor: pointer; }
 .an-rang.etoile { color: var(--safran-fonce); }
 .an-surveiller { display: grid; gap: 4px; background: #fbf0dc; border: 1px solid #f1d27a; border-radius: 16px; padding: 12px 14px; color: #5b4b12; }
 @media (prefers-reduced-motion: reduce) { .an-barre i { animation: none; } }
+
+/* Accueil admin : revenu récurrent, indicateurs, graphiques, rétention, abonnés à contacter */
+.mt-hero { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 700px) { .mt-hero { grid-template-columns: 1.1fr 1fr; align-items: end; } }
+.mt-hero > div:first-child { display: grid; gap: 2px; align-content: end; }
+.mt-indicateurs { margin-bottom: 14px; }
+.mt-pastilles { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 6px; }
+.mt-spark { width: 100%; height: 84px; }
+.mt-indicateurs .ad-kpi { cursor: default; min-height: 150px; }
+.mt-indicateurs .ad-kpi b { font-size: 32px; }
+.mt-indicateurs .an-evol { justify-self: start; margin-top: 2px; }
+.mt-rangee { display: grid; grid-template-columns: 1fr; gap: 14px; margin-top: 14px; }
+@media (min-width: 900px) { .mt-rangee { grid-template-columns: 1.15fr 1fr; } }
+.mt-barres { display: flex; gap: 10px; align-items: flex-end; height: 150px; padding-top: 6px; }
+.mt-col { flex: 1; display: grid; justify-items: center; gap: 4px; height: 100%; align-content: end; }
+.mt-paire { display: flex; gap: 3px; align-items: flex-end; height: 100px; width: 100%; justify-content: center; }
+.mt-paire i { display: block; width: 40%; max-width: 18px; border-radius: 5px 5px 0 0; transform-origin: bottom; animation: connexion-remplit-v .7s .25s both; }
+.mt-paire i.a { background: linear-gradient(180deg, #15843a, #0e6b2f); }
+.mt-paire i.b { background: #f5b014; }
+.mt-val { font-size: 11px; color: var(--encre-2); white-space: nowrap; }
+.mt-parcours { display: grid; gap: 8px; margin: 6px 0 8px; }
+.mt-etape { display: grid; grid-template-columns: minmax(110px, 150px) 1fr 46px; gap: 10px; align-items: center; font-size: 13px; }
+.mt-etape b { text-align: right; }
+.mt-piste { height: 18px; border-radius: 999px; background: var(--surface-2, #eee9dc); overflow: hidden; }
+.mt-piste i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #0e6b2f, #15843a); transform-origin: left; animation: an-remplit .8s ease-out both; }
+.mt-coh { width: 100%; border-collapse: separate; border-spacing: 3px; font-size: 12.5px; text-align: center; }
+.mt-coh th { font-weight: 700; color: var(--encre-2); font-size: 12px; }
+.mt-coh tbody th { text-align: left; color: var(--encre); text-transform: capitalize; white-space: nowrap; }
+.mt-coh small { font-weight: 500; color: var(--encre-2); }
+.mt-coh td { border-radius: 6px; padding: 8px 0; font-weight: 800; color: #06310f; background: var(--surface-2, #f4f1e8); }
+.mt-risque { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--bordure); }
+.mt-risque:first-of-type { border-top: 0; }
+.mt-risque-nom { flex: 1; min-width: 0; display: grid; text-align: left; background: none; border: 0; padding: 0; font: inherit; color: inherit; }
+@media (prefers-reduced-motion: reduce) { .mt-paire i, .mt-piste i { animation: none; } }
