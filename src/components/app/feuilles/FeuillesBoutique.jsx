@@ -11,7 +11,7 @@ import { Feuille, Icone, ChampTelephone, ImageStockee, ZoneMessage, ChampMotDePa
 import { appelApi } from '@/lib/api';
 import { useEnDirect } from '@/lib/rafraichir';
 import { grosDisponible } from '@/lib/donnees/gros';
-import { tr } from '@/lib/i18n';
+import { tr, localeIntl } from '@/lib/i18n';
 import { TYPES_RESTAURATION } from '@/lib/donnees/restauration';
 import { preparerVideo } from '@/lib/stories';
 import { NoterKaislo } from '@/components/AvisKaislo';
@@ -207,7 +207,7 @@ export function FeuilleBoutique() {
 
   const maj = (x) => setB({ ...b, ...x });
   // Ce qu'on envoie au serveur (le lien privé des grossistes : activé ou non ; « regenererPro » : nouvelle clé)
-  const donnees = (plus = {}) => ({ actif: b.actif, conditionsAcceptees: !!b.accord, publique: b.publique !== false, chat: b.chat !== false, pro: !!b.proActif, slug: b.slug, whatsapp: b.whatsapp, description: b.description, livraison: b.livraison, localisation: s.d.commerce.localisation || null, ...(l1 && b.commande ? { minimumCommande: b.commande.minimumCommande, livre: b.commande.livre, retrait: b.commande.retrait, ...(pay ? { paiementEnLigne: b.commande.paiementEnLigne, reversement: b.commande.reversement } : {}) } : {}), ...plus });
+  const donnees = (plus = {}) => ({ actif: b.actif, conditionsAcceptees: !!b.accord, publique: b.publique !== false, chat: b.chat !== false, pro: !!b.proActif, slug: b.slug, whatsapp: b.whatsapp, description: b.description, livraison: b.livraison, horaires: b.horaires || null, delai: b.delai || null, localisation: s.d.commerce.localisation || null, ...(l1 && b.commande ? { minimumCommande: b.commande.minimumCommande, livre: b.commande.livre, retrait: b.commande.retrait, ...(pay ? { paiementEnLigne: b.commande.paiementEnLigne, reversement: b.commande.reversement } : {}) } : {}), ...plus });
   const changerLienPro = async () => {
     if (!confirm(tr('Changer le lien des grossistes ? L’ancien lien ne marchera plus : il faudra envoyer le nouveau à vos grossistes.'))) return;
     setErreur(''); setOccupe(true);
@@ -289,6 +289,24 @@ export function FeuilleBoutique() {
             <ChampTelephone libelle={tr('Numéro WhatsApp qui reçoit les commandes')} pays={s.d.commerce.pays} valeur={b.whatsapp} surChanger={(v) => maj({ whatsapp: v })} />
             <label className="champ"><span>{tr('Présentation (facultatif)')}</span><ZoneMessage lignes={3} valeur={b.description} surChanger={(v) => maj({ description: v })} maxLength={600} placeholder={tr('Ex : Boissons fraîches et jus naturels à Cocody')} /></label>
             <label className="champ"><span>{tr('Livraison (facultatif)')}</span><ZoneMessage lignes={3} valeur={b.livraison} surChanger={(v) => maj({ livraison: v })} maxLength={600} placeholder={tr('Ex : Livraison à Cocody et Marcory, 1 000 FCFA')} /></label>
+            <div className="carte pile">
+              <b>{tr('Horaires et délai')}</b>
+              <p className="tres-petit muet">{tr('Affichés sur la carte de votre boutique : « Ouvert jusqu’à… » et le délai estimé d’une commande.')}</p>
+              <div className="horaires-jours" role="group" aria-label={tr('Jours d’ouverture')}>
+                {[1, 2, 3, 4, 5, 6, 7].map((j) => {
+                  const actif = !!b.horaires?.jours?.includes(j);
+                  const base = b.horaires || { de: '08:00', a: '22:00', jours: [] };
+                  return <button key={j} type="button" aria-pressed={actif} onClick={() => { const jours = actif ? base.jours.filter((x) => x !== j) : [...base.jours, j].sort(); maj({ horaires: jours.length ? { ...base, jours } : null }); }}>{new Date(2026, 11, 20 + j).toLocaleDateString(localeIntl(), { weekday: 'short' })}</button>;
+                })}
+              </div>
+              {b.horaires && (
+                <div className="horaires-heures">
+                  <label className="champ"><span>{tr('Ouvre à')}</span><input type="time" value={b.horaires.de} onChange={(e) => maj({ horaires: { ...b.horaires, de: e.target.value || '08:00' } })} /></label>
+                  <label className="champ"><span>{tr('Ferme à')}</span><input type="time" value={b.horaires.a} onChange={(e) => maj({ horaires: { ...b.horaires, a: e.target.value || '22:00' } })} /></label>
+                </div>
+              )}
+              <label className="champ"><span>{tr('Délai estimé d’une commande, en minutes (facultatif)')}</span><input inputMode="numeric" value={b.delai ?? ''} onChange={(e) => maj({ delai: e.target.value === '' ? null : Math.min(240, Number(e.target.value.replace(/\D/g, '')) || 0) || null })} placeholder="30" /></label>
+            </div>
             {l1 && b.commande && (
               <div className="carte pile">
                 <b>{tr('Commande dans Kaislo')}</b>

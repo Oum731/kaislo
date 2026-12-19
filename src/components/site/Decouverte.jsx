@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { appelApi } from '@/lib/api';
+import { etatHoraires } from '@/lib/horaires';
 import { Icone } from '@/components/ui';
 const ICONE_RAYON = { restauration: 'cuisine', alimentation: 'caisse', mode: 'utilisateur', telephonie: 'telephone', maison: 'reglages', papeterie: 'carnet', autres: 'etoile' };
 import { chemin } from '@/config';
@@ -58,6 +59,7 @@ function Vignette({ b, e }) {
 
 function CarteBoutique({ b, ouvrir, favori = false, surCoeur }) {
   const lieu = [b.quartier, b.ville].filter(Boolean).join(', ');
+  const horaire = etatHoraires(b.horaires);
   return (
     <div className="acc-boutique-carte">
     <button type="button" className="acc-boutique" onClick={() => ouvrir(b.slug)} aria-label={b.nom}>
@@ -66,14 +68,16 @@ function CarteBoutique({ b, ouvrir, favori = false, surCoeur }) {
         <div className="acc-boutique-nom">
           <b>{b.nom}</b>
           <span className="tres-petit muet">{[distance(b.distanceKm), lieu].filter(Boolean).join(' · ')}</span>
+          {horaire && <span className={'tres-petit ' + (horaire.ouvert ? 'acc-ouvert' : 'muet')}>{horaire.ouvert ? tr('Ouvert · jusqu’à {0}', [horaire.heure]) : horaire.aujourdhui ? tr('Fermé · ouvre à {0}', [horaire.heure]) : tr('Fermé')}</span>}
           {b.aLaUne && <span className="badge safran">{tr('À la une')}</span>}
         </div>
         {b.note && <span className="acc-note"><Icone nom="etoile" taille="sm" /> {Number(b.note.moyenne ?? b.note).toLocaleString(localeIntl(), { maximumFractionDigits: 1 })}</span>}
       </div>
-      {b.commande && (b.commande.livre || b.commande.retrait) && (
+      {((b.commande && (b.commande.livre || b.commande.retrait)) || b.delai) && (
         <div className="acc-pastilles">
-          {b.commande.livre && <span className="acc-pastille-info">{b.commande.frais ? tr('Livraison {0}', [formatPrix(b.commande.frais, b.devise)]) : b.commande.frais === 0 ? tr('Livraison offerte') : tr('Livraison')}</span>}
-          {b.commande.retrait && <span className="acc-pastille-info">{tr('Retrait en boutique')}</span>}
+          {b.commande?.livre && <span className="acc-pastille-info">{b.commande.frais ? tr('Livraison {0}', [formatPrix(b.commande.frais, b.devise)]) : b.commande.frais === 0 ? tr('Livraison offerte') : tr('Livraison')}</span>}
+          {b.commande?.retrait && <span className="acc-pastille-info">{tr('Retrait en boutique')}</span>}
+          {b.delai > 0 && <span className="acc-pastille-info acc-pastille-delai">{tr('Env. {0} min', [b.delai])}</span>}
         </div>
       )}
       <div className="acc-boutique-photos">

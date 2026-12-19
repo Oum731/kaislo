@@ -8,7 +8,7 @@
 // ET écrire l'ALTER TABLE correspondant dans migrer() (bases déjà installées).
 // ------------------------------------------------------------
 
-const VERSION_BASE = 66;
+const VERSION_BASE = 67;
 
 // Types « neutres », traduits pour MySQL ou SQLite
 //   ID : identifiant texte · TEXTE : texte court · LONG : texte long (JSON) · ENTIER · MONTANT · DATE (texte ISO)
@@ -301,6 +301,8 @@ const STRUCTURE = [
     'boutiques' => [
         'colonnes' => [
             'commerce_id' => 'ID', 'slug' => 'VARCHAR(40)', 'actif' => 'ENTIER', 'whatsapp' => 'VARCHAR(40)', 'whatsapp_cle' => 'VARCHAR(20)', 'conditions_le' => 'DATE', // date d'acceptation du rôle de Kaislo (pont, pas vendeur) par le gérant
+            'horaires' => 'LONG', // horaires d'ouverture (JSON : de, a, jours 1 = lundi … 7 = dimanche), affichés sur la carte de la boutique
+            'delai' => 'ENTIER', // délai estimé d'une commande, en minutes (affiché « ≈ 30 min » sur la carte)
             'chat_off' => 'ENTIER', // 1 = le commerçant a désactivé la discussion en direct de sa boutique
             'pro_cle' => 'VARCHAR(40)', // clé du lien privé des grossistes (…/?pro=clé) ; vide = pas de lien de gros
             'publique' => 'ENTIER', // 1 = affichée sur l'accueil de kaislo.com (boutiques proches du client)
@@ -583,6 +585,12 @@ function migrer(PDO $pdo, string $driver): void
         $essayer('ALTER TABLE commerces ADD COLUMN origine_source VARCHAR(60) NULL');
         $essayer('ALTER TABLE commerces ADD COLUMN origine_campagne VARCHAR(120) NULL');
         $essayer('ALTER TABLE commerces ADD COLUMN origine_pub INTEGER NULL');
+    }
+
+    // Bases en version 1 à 66 : horaires et délai estimé de la boutique
+    if ($version >= 1 && $version < 67) {
+        $essayer('ALTER TABLE boutiques ADD COLUMN horaires TEXT NULL');
+        $essayer('ALTER TABLE boutiques ADD COLUMN delai INT NULL');
     }
 
     // Bases en version 1 à 65 : sous-compte de paiement du commerce
