@@ -16,6 +16,7 @@ import {
 import { FeuilleAchat, FeuilleFournisseur } from './FeuillesAchats';
 import { FeuilleFactures } from './FeuilleFactures';
 import { FeuilleRapport, FeuilleCompta } from './FeuilleRapport';
+import { FeuilleAnalyse } from './FeuilleAnalyse';
 import { FeuilleReappro, FeuillePlanning } from './FeuillesEquipeStock';
 import { FeuilleImport } from './FeuilleImport';
 import { FeuilleNotifications } from './FeuilleNotifications';
@@ -28,6 +29,7 @@ import { FeuilleMesLivreurs } from './FeuillesLivreurs';
 
 const FEUILLES = {
   rapport: FeuilleRapport,
+  analyse: FeuilleAnalyse,
   compta: FeuilleCompta,
   reappro: FeuilleReappro,
   planning: FeuillePlanning,

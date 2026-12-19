@@ -57,6 +57,7 @@ export default function ResumeDuJour() {
         <a className="btn secondaire petit" target="_blank" rel="noreferrer" href={'https://wa.me/?text=' + encodeURIComponent(texte)}><Icone nom="whatsapp" taille="sm" /> {tr('Envoyer sur WhatsApp')}</a>
         <button className="btn secondaire petit" onClick={() => s.ouvrir('rapport', { periode: 'jour' })}><Icone nom="carnet" taille="sm" /> {tr('Rapport détaillé')}</button>
       </div>
+      <button className="btn secondaire petit" onClick={() => s.ouvrir('analyse', { periode: 'semaine' })}><Icone nom="ventes" taille="sm" /> {tr('Analyse par catégorie et par article')}</button>
       <button className="lien" style={{ justifySelf: 'start' }} onClick={() => s.allerA('ventes')}>{tr('Voir toutes les ventes')}</button>
     </div>
   );

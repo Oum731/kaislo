@@ -2248,3 +2248,23 @@ button.tb-tr { cursor: pointer; }
 .ad-onglets button:hover { background: rgba(255, 255, 255, .22); }
 .ad-onglets button.actif { background: #fff; color: #0a4a1f; border-color: #fff; }
 @media (prefers-reduced-motion: reduce) { .ad-onglets button { transition: none; } }
+
+/* Analyse des ventes (feuille du gérant) : catégories, classement des articles, à surveiller */
+.an-evol { display: inline-block; font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.an-evol.hausse { background: var(--ok-clair); color: var(--ok); }
+.an-evol.baisse { background: var(--rouge-clair, #fbe5e0); color: var(--rouge); }
+.an-evol.neutre { background: var(--surface-2, #eee9dc); color: var(--encre-2); }
+.an-ligne { display: grid; gap: 4px; padding: 8px 0; border-top: 1px solid var(--bordure); }
+.an-ligne:first-child { border-top: 0; }
+.an-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.an-barre { height: 8px; border-radius: 999px; background: var(--surface-2, #eee9dc); overflow: hidden; }
+.an-barre i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #0e6b2f, #15843a); transform-origin: left; animation: an-remplit .8s ease-out both; }
+@keyframes an-remplit { from { transform: scaleX(0); } to { transform: none; } }
+.an-article { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--bordure); }
+.an-article-nom { display: grid; min-width: 0; }
+.an-article-droite { display: grid; justify-items: end; gap: 2px; text-align: right; }
+.an-rang { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 13px; background: var(--surface-2, #eee9dc); color: var(--encre-2); }
+.an-rang.premier { background: var(--safran); color: var(--encre); }
+.an-rang.etoile { color: var(--safran-fonce); }
+.an-surveiller { display: grid; gap: 4px; background: #fbf0dc; border: 1px solid #f1d27a; border-radius: 16px; padding: 12px 14px; color: #5b4b12; }
+@media (prefers-reduced-motion: reduce) { .an-barre i { animation: none; } }
