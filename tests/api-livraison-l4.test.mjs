@@ -47,6 +47,27 @@ test('l’annuaire indique ce que chaque boutique propose (livraison, retrait, f
   assert.equal((await ferme.api('GET', '/public/boutiques?pays=MA')).boutiques[0].commande, null);
 });
 
+test('horaires et délai : enregistrés, contrôlés, montrés dans l’annuaire, effaçables', async () => {
+  const { api, jeton } = await demarrer(ACTIF);
+  const base = { actif: true, slug: 'epicerie-l4', whatsapp: '0612340001' };
+  assert.equal((await api('POST', '/boutique', { ...base, horaires: { de: '8:00', a: '22:00', jours: [1, 2] } }, jeton)).statut, 400, 'heure mal écrite');
+  assert.equal((await api('POST', '/boutique', { ...base, horaires: { de: '08:00', a: '22:00', jours: [] } }, jeton)).statut, 400, 'aucun jour');
+  assert.equal((await api('POST', '/boutique', { ...base, delai: 2 }, jeton)).statut, 400);
+  assert.equal((await api('POST', '/boutique', { ...base, delai: 999 }, jeton)).statut, 400);
+  const r = await api('POST', '/boutique', { ...base, horaires: { de: '08:00', a: '22:00', jours: [3, 1, 1, 9] }, delai: 30 }, jeton);
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.deepEqual(r.boutique.horaires, { de: '08:00', a: '22:00', jours: [1, 3] }, 'jours triés, doublons et jours invalides retirés');
+  assert.equal(r.boutique.delai, 30);
+  const b = (await api('GET', '/public/boutiques?pays=MA')).boutiques[0];
+  assert.deepEqual(b.horaires, { de: '08:00', a: '22:00', jours: [1, 3] });
+  assert.equal(b.delai, 30);
+  // Un enregistrement qui ne parle pas des horaires les garde
+  assert.equal((await api('POST', '/boutique', base, jeton)).boutique.delai, 30);
+  const vide = await api('POST', '/boutique', { ...base, horaires: null, delai: null }, jeton);
+  assert.equal(vide.boutique.horaires, null);
+  assert.equal(vide.boutique.delai, null);
+});
+
 test('paiement en ligne désactivé : pas d’option, pas de route', async () => {
   const { api, jeton } = await demarrer('LivraisonActive=oui\nCompteClientObligatoire=non\n');
   assert.equal((await api('GET', '/livraison/etat')).paiementEnLigne, false);
