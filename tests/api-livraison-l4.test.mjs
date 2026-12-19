@@ -68,6 +68,29 @@ test('horaires et délai : enregistrés, contrôlés, montrés dans l’annuaire
   assert.equal(vide.boutique.delai, null);
 });
 
+test('commander à nouveau : seulement une commande livrée, aux prix du jour, sans les articles retirés de la vente', async () => {
+  const { api, jeton } = await demarrer(ACTIF);
+  const c = await commander(api);
+  assert.equal(c.statut, 201, JSON.stringify(c));
+  const rec = () => api('GET', '/public/commande-suivi/recommander?cle=' + c.commande.suivi);
+  assert.equal((await rec()).recommandable, false, 'pas encore livrée');
+  const id = await idDe(api, jeton, c.commande.numero);
+  assert.equal((await api('POST', '/commandes-en-ligne', { id, statut: 'confirmee' }, jeton)).ok, true);
+  assert.equal((await api('POST', '/commandes-en-ligne', { id, statut: 'livree' }, jeton)).ok, true);
+  const r = await rec();
+  assert.equal(r.recommandable, true);
+  assert.equal(r.slug, 'epicerie-l4');
+  assert.deepEqual(r.lignes.map((l) => [l.produitId, l.quantite, l.prixUnitaire]), [['p1', 2, 100]]);
+  // Le prix a changé : le panier reprend le prix d'aujourd'hui
+  await api('POST', '/donnees', { elements: [{ type: 'produits', id: 'p1', modifieLe: maintenant(), contenu: { id: 'p1', nom: 'Lait', prix: 120, actif: true, enLigne: true, groupes: [] } }] }, jeton);
+  assert.equal((await rec()).lignes[0].prixUnitaire, 120);
+  // L'article n'est plus en vente : listé à part, plus rien à recommander
+  await api('POST', '/donnees', { elements: [{ type: 'produits', id: 'p1', modifieLe: maintenant(), contenu: { id: 'p1', nom: 'Lait', prix: 120, actif: true, enLigne: false, groupes: [] } }] }, jeton);
+  const apres = await rec();
+  assert.equal(apres.recommandable, false);
+  assert.equal((await api('GET', '/public/commande-suivi/recommander?cle=' + 'a'.repeat(20))).statut, 404);
+});
+
 test('paiement en ligne désactivé : pas d’option, pas de route', async () => {
   const { api, jeton } = await demarrer('LivraisonActive=oui\nCompteClientObligatoire=non\n');
   assert.equal((await api('GET', '/livraison/etat')).paiementEnLigne, false);

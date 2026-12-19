@@ -731,6 +731,45 @@ function routeCommandePublique(): never
 
 
 // GET /api/public/commande-suivi?cle=… : le client suit sa commande (lot L1). La clé, au hasard, n'est connue que de son appareil.
+// GET /api/public/commande-suivi/recommander?cle=… : « Commander à nouveau » : les articles d'une commande livrée qui sont toujours en vente, aux prix d'aujourd'hui,
+// dans la forme d'une ligne de panier (la page les met dans le panier de la boutique). Ce qui n'est plus disponible est listé à part.
+function routeCommandeRecommander(): never
+{
+    exigerLivraison();
+    $cle = (string) ($_GET['cle'] ?? '');
+    $cleIp = 'suivi-commande:' . adresseIp();
+    verifierBlocage($cleIp);
+    $l = preg_match('/^[a-f0-9]{20}$/', $cle) ? requete('SELECT * FROM commandes_en_ligne WHERE suivi_cle = ?', [$cle])->fetch() : false;
+    if (!$l) { noterEchec($cleIp, 60); throw new ErreurApi('Commande introuvable', 404); }
+    header('Cache-Control: private, no-store');
+    if ($l['statut'] !== 'livree' || !empty($l['gros'])) repondre(['ok' => true, 'recommandable' => false]);
+    $c = requete('SELECT * FROM commerces WHERE id = ?', [$l['commerce_id']])->fetch();
+    $b = requete('SELECT * FROM boutiques WHERE commerce_id = ?', [$l['commerce_id']])->fetch();
+    if (!$c || !$b || empty($b['actif']) || $c['statut'] === 'suspendu' || abonnementTermine($c)) repondre(['ok' => true, 'recommandable' => false]);
+    $articles = articlesPublies($c['id']);
+    $lignes = [];
+    $indisponibles = [];
+    foreach (json_decode((string) $l['lignes'], true) ?: [] as $x) {
+        $p = $articles[preg_replace('/:demi$/', '', (string) ($x['produitId'] ?? ''))] ?? null;
+        $quantite = max(1, min(99, (int) ($x['quantite'] ?? 1)));
+        if (!$p) { $indisponibles[] = (string) ($x['nom'] ?? ''); continue; }
+        $choisies = array_map('strval', (array) ($x['optionIds'] ?? []));
+        $prix = prixArticle($p);
+        $noms = [];
+        $ids = [];
+        $valide = true;
+        foreach ((array) ($p['groupes'] ?? []) as $g) {
+            $parmi = array_values(array_filter((array) ($g['options'] ?? []), fn ($o) => in_array((string) ($o['id'] ?? ''), $choisies, true)));
+            if ((!empty($g['obligatoire']) && !$parmi) || (($g['type'] ?? '') === 'unique' && count($parmi) > 1)) $valide = false;
+            foreach ($parmi as $o) { $prix += (float) ($o['prix'] ?? 0); $noms[] = (string) $o['nom']; $ids[] = (string) $o['id']; }
+        }
+        if (count($ids) !== count($choisies)) $valide = false; // une option choisie à l'époque n'existe plus
+        if (!$valide) { $indisponibles[] = (string) $p['nom']; continue; }
+        $lignes[] = ['produitId' => (string) $p['id'], 'nom' => (string) $p['nom'], 'options' => $noms, 'optionIds' => $ids, 'quantite' => $quantite, 'prixUnitaire' => arrondirMontant($prix, $c['devise'])];
+    }
+    repondre(['ok' => true, 'recommandable' => (bool) $lignes, 'slug' => $b['slug'], 'boutique' => $c['nom'], 'devise' => $c['devise'], 'lignes' => $lignes, 'indisponibles' => $indisponibles]);
+}
+
 function routeCommandeSuivi(): never
 {
     exigerLivraison();

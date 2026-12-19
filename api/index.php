@@ -208,6 +208,7 @@ try {
         'POST /public/commande' => routeCommandePublique(),
         'GET /public/coupon' => routeCouponVerifier(),
         'GET /public/commande-suivi' => routeCommandeSuivi(),
+        'GET /public/commande-suivi/recommander' => routeCommandeRecommander(),
         'GET /public/course' => routeCourseLire(),
         'POST /public/course/statut' => routeCourseStatut(),
         'POST /public/course/position' => routeCoursePosition(),

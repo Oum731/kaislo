@@ -1827,6 +1827,18 @@ body:has(.acc-nav) .proposer-apk, body:has(.acc-nav) .proposer-install { bottom:
 .site:has(.acc-h1) .acc-h1 { position: relative; margin: 0 -20px 6px; padding: 2px 20px 44px; font-size: 25px; line-height: 1.18; color: #fff; background: #0c5c25; box-shadow: 0 0 0 100vmax #0c5c25; clip-path: inset(0 -100vmax); }
 .site:has(.acc-h1) .acc-h1::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 24px; background: var(--surface); border-radius: 24px 24px 0 0; }
 .site:has(.acc-h1) .decouverte-section { padding-top: 0; }
+.acc-en-cours { display: grid; gap: 8px; }
+.acc-en-cours-carte { display: flex; align-items: center; gap: 12px; text-align: left; width: 100%; background: linear-gradient(135deg, #0a4a1f, #0e6b2f); color: #fff; border: 0; border-radius: 18px; padding: 12px 14px; box-shadow: 0 6px 18px rgba(5, 86, 31, 0.28); }
+.acc-en-cours-icone { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, 0.16); animation: acc-pulse 2.2s ease-in-out infinite; }
+@keyframes acc-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+.acc-en-cours-texte { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.acc-en-cours-texte .tres-petit { color: rgba(255, 255, 255, 0.85); }
+@media (prefers-reduced-motion: reduce) { .acc-en-cours-icone { animation: none; } }
+.acc-recommander { flex: none; width: 250px; display: grid; gap: 6px; text-align: left; background: var(--surface); border: 1px solid var(--bordure); border-radius: 18px; padding: 14px; box-shadow: 0 3px 14px rgba(20, 33, 28, 0.07); }
+.acc-recommander:active { transform: scale(0.99); }
+.acc-recommander-bas { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.acc-recommander-bas > b { white-space: nowrap; }
+.acc-recommander-go { display: inline-flex; align-items: center; gap: 4px; background: var(--vert); color: #fff; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 700; }
 .acc-pastilles { display: flex; gap: 6px; flex-wrap: wrap; }
 .acc-pastille-info { font-size: 11.5px; font-weight: 700; padding: 4px 9px; border-radius: 999px; background: #e8f1ec; color: var(--vert); }
 .acc-pastille-info.acc-pastille-delai { background: #fbf0dc; color: #8a5a12; }
