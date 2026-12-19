@@ -1924,6 +1924,8 @@ body:has(.acc-nav) .sv-page { padding-bottom: calc(110px + env(safe-area-inset-b
   --fond: #14171a; --surface: #1e2226; --surface-2: #252a2f; --encre: #f2f3ef; --encre-2: #c3c8c4; --encre-3: #8c948f;
   --bordure: #2e353b; --bordure-forte: #3a434a; --vert: #3ecf6b; --vert-clair: #1d3a2a; --vert-tres-clair: #172b20;
   --safran-clair: #3a2f14; --rouge-clair: #3b1f1a; --rouge: #ff7a66; --blanc: #f2f3ef;
+  /* Textes de couleur lisibles sur fond sombre (vert, safran) : les valeurs claires du thème par défaut y étaient trop foncées */
+  --ok: #3ecf6b; --ok-clair: #1d3a2a; --safran-fonce: #f5b014;
   background: var(--fond); color: var(--encre); border-radius: 14px; padding: 16px;
 }
 .tb-sombre .carte { background: var(--surface); border-color: var(--bordure); color: var(--encre); }
