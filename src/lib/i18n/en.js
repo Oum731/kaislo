@@ -923,6 +923,7 @@ export const EN = {
   "Table": "Table",
   "Langue": "Language",
   "Restaurant · cuisine africaine": "Restaurant · African cuisine",
+  "Restaurant · cuisine du monde": "Restaurant · world cuisine",
   "Épicerie de quartier": "Neighbourhood grocery shop",
   "marge {0} %": "margin {0}%",
   "Bonjour {0}, ici {1}. ": "Hello {0}, this is {1}. ",
