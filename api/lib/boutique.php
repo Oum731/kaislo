@@ -98,6 +98,16 @@ function menuDuJour(?array $b, array $commerce): ?array
     return $m['jour'] === $aujourdhui ? $m : null;
 }
 
+/** Horaires d'ouverture enregistrés (JSON) : { de: 'HH:MM', a: 'HH:MM', jours: [1..7] }, ou null. */
+function horairesLus(?string $json): ?array
+{
+    $h = $json ? json_decode($json, true) : null;
+    if (!is_array($h) || !preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', (string) ($h['de'] ?? '')) || !preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', (string) ($h['a'] ?? ''))) return null;
+    $jours = array_values(array_unique(array_filter(array_map('intval', (array) ($h['jours'] ?? [])), fn ($j) => $j >= 1 && $j <= 7)));
+    sort($jours);
+    return $jours ? ['de' => $h['de'], 'a' => $h['a'], 'jours' => $jours] : null;
+}
+
 function versBoutique(?array $b, array $commerce): array
 {
     $nbPublies = count(articlesPublies($commerce['id']));
@@ -110,6 +120,8 @@ function versBoutique(?array $b, array $commerce): array
         'publique' => $b ? ($b['publique'] === null ? true : (bool) $b['publique']) : true,
         'conditionsAcceptees' => !empty($b['conditions_le']),
         'chat' => empty($b['chat_off']),
+        'horaires' => horairesLus($b['horaires'] ?? null),
+        'delai' => isset($b['delai']) ? (int) $b['delai'] : null,
         'grosDisponible' => !in_array($commerce['type'], TYPES_RESTAURATION, true),
         'proActif' => !empty($b['pro_cle']),
         'lienPro' => !empty($b['pro_cle']) ? lienBoutique($b['slug']) . '?pro=' . $b['pro_cle'] : '',
@@ -264,6 +276,22 @@ function routeBoutiqueEnregistrer(): never
             $json = json_encode(['jour' => (string) $mj['jour']] + $propre, JSON_UNESCAPED_UNICODE);
         }
         requete('UPDATE boutiques SET menu_jour = ? WHERE commerce_id = ?', [$json, $c['id']]);
+    }
+    // Horaires d'ouverture et délai estimé (affichés sur la carte de la boutique) : { de, a, jours } ou null ; délai en minutes ou null
+    if (array_key_exists('horaires', $e)) {
+        $h = $e['horaires'];
+        if ($h === null) $json = null;
+        else {
+            $propre = is_array($h) ? horairesLus(json_encode($h)) : null;
+            if (!$propre) throw new ErreurApi('Horaires : indiquez l’heure d’ouverture, l’heure de fermeture et au moins un jour');
+            $json = json_encode($propre);
+        }
+        requete('UPDATE boutiques SET horaires = ? WHERE commerce_id = ?', [$json, $c['id']]);
+    }
+    if (array_key_exists('delai', $e)) {
+        $d = $e['delai'];
+        if ($d !== null && $d !== '' && (!is_numeric($d) || (int) $d < 5 || (int) $d > 240)) throw new ErreurApi('Délai : entre 5 et 240 minutes');
+        requete('UPDATE boutiques SET delai = ? WHERE commerce_id = ?', [$d === null || $d === '' ? null : (int) $d, $c['id']]);
     }
     // Commande dans Kaislo (lot L1) : retrait, livraison, frais et minimum ; enregistrés seulement quand le chantier est activé
     if (livraisonActive() && (array_key_exists('fraisLivraison', $e) || array_key_exists('minimumCommande', $e) || array_key_exists('livre', $e) || array_key_exists('retrait', $e))) {
@@ -495,7 +523,7 @@ function routeBoutiquesAnnuaire(): never
     // Pré-filtre SQL : boutiques actives et publiques qui ont au moins un article marqué « en ligne » (le détail est revérifié ci-dessous).
     // Toutes les boutiques sont parcourues (pas de plafond partagé entre pays : un pays très actif ne doit pas cacher les autres) ;
     // seul le pays du visiteur est détaillé, et la liste de ce pays est plafonnée.
-    $lignes = requete("SELECT b.slug, b.description, b.lat, b.lng, b.menu_jour, b.frais_livraison, b.livraison_off, b.retrait_off, c.* FROM boutiques b JOIN commerces c ON c.id = b.commerce_id
+    $lignes = requete("SELECT b.slug, b.description, b.lat, b.lng, b.menu_jour, b.frais_livraison, b.livraison_off, b.retrait_off, b.horaires, b.delai, c.* FROM boutiques b JOIN commerces c ON c.id = b.commerce_id
         WHERE b.actif = 1 AND (b.publique IS NULL OR b.publique = 1) AND c.statut <> 'suspendu'
         AND EXISTS (SELECT 1 FROM elements e WHERE e.commerce_id = c.id AND e.type = 'produits' AND e.supprime = 0 AND (e.contenu LIKE '%\"enLigne\":true%' OR e.contenu LIKE '%\"enLigne\":1%'))
         ORDER BY b.modifie_le DESC LIMIT 5000")->fetchAll();
@@ -519,6 +547,7 @@ function routeBoutiquesAnnuaire(): never
             'slug' => $c['slug'], 'nom' => $c['nom'], 'type' => $c['type'], 'pays' => $c['pays'], 'ville' => $c['ville'], 'quartier' => $c['quartier'] ?? '',
             'devise' => $c['devise'], 'description' => (string) $c['description'], 'nbArticles' => count($articles), 'exemples' => $exemples, 'logo' => logoBoutique($c['id']),
             'note' => noteBoutique($c['id']), 'aLaUne' => isset($unes[$c['id']]),
+            'horaires' => horairesLus($c['horaires'] ?? null), 'delai' => isset($c['delai']) ? (int) $c['delai'] : null,
             // Ce que la boutique propose à la commande (pastilles de la carte) : seulement quand la commande dans Kaislo est ouverte
             'commande' => $commandeActive ? ['livre' => empty($c['livraison_off']), 'retrait' => empty($c['retrait_off']), 'frais' => $c['frais_livraison'] !== null ? (float) $c['frais_livraison'] : null] : null,
             'menuJour' => menuDuJour(['menu_jour' => $c['menu_jour'] ?? null], $c), 'offres' => offresPubliques($c['id']), 'stories' => storiesActives($c['id']),
