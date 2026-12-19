@@ -23,6 +23,7 @@ import { ETAPES, etapeRelance, texteRelance, prenomDe } from '@/lib/donnees/rela
 import { chemin } from '@/config';
 import { memoriserEspace, oublierEspace, enregistrerServiceWorker, ADRESSE_SITE, voirLeSite, enAppNative } from '@/lib/espace';
 import VueCommerciaux from './Commerciaux';
+import { HautMetriques, BasMetriques } from './MetriquesAdmin';
 import { VueVisites } from './Visites';
 import { VueALaUne } from './ALaUne';
 import CarteProfil from '@/components/CarteProfil';
@@ -378,19 +379,11 @@ function VueTableau({ commerces, ctx }) {
   debutMois.setDate(1);
   debutMois.setHours(0, 0, 0, 0);
   const duMois = paiementsDe(commerces).filter((p) => new Date(p.date) >= debutMois);
-  const actifsSemaine = commerces.filter((c) => c.derniereActivite && Date.now() - new Date(c.derniereActivite) < 7 * JOUR).length;
   // Chaque commerce à relancer avec l'étape conseillée (bienvenue, pas démarré, fin d'essai…) : les essais qui se terminent d'abord
   const aRelancer = commerces
     .map((c) => ({ c, etape: etapeRelance(c) }))
     .filter((x) => x.etape)
     .sort((a, b) => (a.c.etat.joursRestants ?? 0) - (b.c.etat.joursRestants ?? 0));
-  const mois = Array.from({ length: 6 }, (_, k) => {
-    const dt = new Date(); dt.setDate(1); dt.setMonth(dt.getMonth() - (5 - k));
-    const cle = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
-    return { cle, label: dt.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', ''), n: commerces.filter((c) => (c.commerce.creeLe || '').slice(0, 7) === cle).length };
-  });
-  const maxMois = Math.max(1, ...mois.map((m) => m.n));
-  const pctAbonnes = commerces.length ? Math.round((compte('actif') / commerces.length) * 100) : 0;
   const repartition = (cle) => {
     const m = {};
     for (const c of commerces) m[cle(c)] = (m[cle(c)] || 0) + 1;
@@ -400,39 +393,14 @@ function VueTableau({ commerces, ctx }) {
     <>
       <EnTeteAdmin surTitre={new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} titre={'Bonjour, ' + ((ctx.admin?.nom || 'équipe').split(' ')[0])} />
       <div className="contenu">
-        <div className="ad-hero-carte">
-          <span className="ad-hero-t">Encaissé ce mois</span>
-          <b className="ad-hero-v">{parDevise(duMois, deviseCourante(commerces))}</b>
-          <span className="ad-hero-pastille">{duMois.length} paiement{duMois.length > 1 ? 's' : ''}</span>
-          <div className="ad-hero-barres" role="img" aria-label="Inscriptions des 6 derniers mois">
-            {mois.map((m) => <i key={m.cle} title={m.label + ' : ' + m.n} className={m.n === maxMois && m.n > 0 ? 'haut' : ''} style={{ height: Math.max(8, (m.n / maxMois) * 100) + '%' }} />)}
-          </div>
-          <span className="ad-hero-s">Inscriptions des 6 derniers mois</span>
-        </div>
+        <HautMetriques commerces={commerces} devise={deviseCourante(commerces)} encaisse={parDevise(duMois, deviseCourante(commerces))} nbPaiements={duMois.length} />
         <div className="ad-kpis">
-          <button type="button" className="ad-kpi hero" onClick={() => ctx.allerA('commerces')}><span className="ad-kpi-t">Commerces</span><b>{commerces.length}</b><span className="ad-kpi-s">{actifsSemaine} actifs cette semaine</span><i className="ad-fleche"><Icone nom="droite" taille="sm" /></i></button>
+          <button type="button" className="ad-kpi hero" onClick={() => ctx.allerA('commerces')}><span className="ad-kpi-t">Commerces</span><b>{commerces.length}</b><span className="ad-kpi-s">inscrits au total</span><i className="ad-fleche"><Icone nom="droite" taille="sm" /></i></button>
           <button type="button" className="ad-kpi" onClick={() => ctx.allerA('commerces')}><span className="ad-kpi-t">Abonnés</span><b>{compte('actif')}</b><span className="ad-kpi-s">abonnement en cours</span><i className="ad-fleche"><Icone nom="droite" taille="sm" /></i></button>
           <button type="button" className="ad-kpi" onClick={() => ctx.allerA('commerces')}><span className="ad-kpi-t">En essai</span><b>{compte('essai')}</b><span className="ad-kpi-s">{DUREE_ESSAI_JOURS} jours gratuits</span><i className="ad-fleche"><Icone nom="droite" taille="sm" /></i></button>
           <button type="button" className="ad-kpi" onClick={() => ctx.allerA('commerces')}><span className="ad-kpi-t">Expirés</span><b>{compte('expire')}</b><span className="ad-kpi-s">{compte('suspendu')} suspendu(s) · à relancer</span><i className="ad-fleche"><Icone nom="droite" taille="sm" /></i></button>
         </div>
-        <div className="ad-rangee">
-          <div className="ad-carte">
-            <h3>Inscriptions</h3>
-            <div className="ad-barres" role="img" aria-label="Inscriptions des 6 derniers mois">
-              {mois.map((m, i) => (
-                <div key={m.cle} className="ad-col"><span className="ad-val">{m.n}</span><i className={m.n === maxMois && m.n > 0 ? 'plein' : 'hachure'} style={{ height: Math.max(6, (m.n / maxMois) * 100) + '%' }} /><span className="ad-lab">{m.label}</span></div>
-              ))}
-            </div>
-          </div>
-          <div className="ad-carte">
-            <h3>Suivi des abonnements</h3>
-            <div className="ad-jauge">
-              <svg viewBox="0 0 120 70" aria-hidden="true"><path d="M10 62 A50 50 0 0 1 110 62" className="fond" pathLength="100" /><path d="M10 62 A50 50 0 0 1 110 62" className="val" pathLength="100" strokeDasharray={pctAbonnes + ' 100'} /></svg>
-              <b>{pctAbonnes} %</b><span className="tres-petit muet">abonnés</span>
-            </div>
-            <div className="ad-legende"><span><i className="a" />Abonnés</span><span><i className="e" />Essai</span><span><i className="x" />Expirés</span></div>
-          </div>
-        </div>
+        <BasMetriques commerces={commerces} ctx={ctx} lienWhatsApp={lienRelance} />
         <AlertesEquipe ctx={ctx} />
         {ctx.avisAttente > 0 && (
           <div className="astuce ligne" style={{ marginTop: 16, flexWrap: 'wrap' }}>
