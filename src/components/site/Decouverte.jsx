@@ -28,6 +28,8 @@ import RailStories from '@/components/site/RailStories';
 import { useNotifsClient, useSurveillanceCommandes, marquerNotificationsVues } from '@/lib/notifs-client';
 import NavClient from '@/components/site/NavClient';
 import CarrouselAccueil from '@/components/site/CarrouselAccueil';
+import CommandezANouveau from '@/components/site/CommandezANouveau';
+import CommandeEnCours from '@/components/site/CommandeEnCours';
 import { NoteMoyenne } from '@/components/site/NoteMoyenne';
 import { slugSeo, adresseDecouvrir, lireAdresseDecouvrir } from '@/lib/donnees/seo';
 import SuiviCommande from '@/components/site/SuiviCommande';
@@ -388,9 +390,13 @@ export default function Decouverte() {
         </p>
       )}
 
+      {comptes && !texte && <CommandeEnCours surOuvrir={(cle) => { setOuverte(''); setCompteOuvert(false); setSuivie(cle); }} />}
+
       {!texte && <RailStories boutiques={filtrees} logo={logo} ouvrirBoutique={ouvrirBoutique} />}
 
       {diapos.length > 0 && !texte && <CarrouselAccueil diapos={diapos} surOuvrir={ouvrirBoutique} />}
+
+      {comptes && !texte && <CommandezANouveau surOuvrir={(slug) => { setOrigine('accueil'); setCompteOuvert(false); setSuivie(''); setPanierDepart(true); setOuverte(slug); }} />}
 
       {rangeeRayons}
 
