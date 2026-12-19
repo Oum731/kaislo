@@ -1818,6 +1818,17 @@ body:has(.acc-nav) .proposer-apk, body:has(.acc-nav) .proposer-install { bottom:
 @media (prefers-reduced-motion: reduce) { .acc-squelette { animation: none; } }
 .acc-apropos { max-width: 720px; margin: 18px auto 0; }
 .acc-h1 { margin: 6px 0 12px; font-size: 20px; line-height: 1.25; font-weight: 800; color: var(--encre); }
+/* Accueil client : bandeau vert (en-tête + titre), recherche blanche par-dessus, comme la maquette. Seule la page d'accueil a un .acc-h1. */
+.site:has(.acc-h1) .site-entete { background: #0c5c25; border-bottom: 0; }
+.site:has(.acc-h1) .site-entete .logo { background: #fff; border-radius: 11px; padding: 3px; }
+.site:has(.acc-h1) .site-entete .acc-recherche { border-color: transparent; }
+.site:has(.acc-h1) .site-entete .acc-compte { background: #fff; color: var(--vert); box-shadow: none; }
+.site:has(.acc-h1) .site-entete .acc-langue, .site:has(.acc-h1) .site-entete .acc-langue * { color: rgba(255, 255, 255, 0.88); }
+.site:has(.acc-h1) .acc-h1 { position: relative; margin: 0 -20px 6px; padding: 2px 20px 44px; font-size: 25px; line-height: 1.18; color: #fff; background: #0c5c25; box-shadow: 0 0 0 100vmax #0c5c25; clip-path: inset(0 -100vmax); }
+.site:has(.acc-h1) .acc-h1::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 24px; background: var(--surface); border-radius: 24px 24px 0 0; }
+.site:has(.acc-h1) .decouverte-section { padding-top: 0; }
+.acc-pastilles { display: flex; gap: 6px; flex-wrap: wrap; }
+.acc-pastille-info { font-size: 11.5px; font-weight: 700; padding: 4px 9px; border-radius: 999px; background: #e8f1ec; color: var(--vert); }
 .acc-partage { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; margin: 18px auto 0; font-size: 14px; }
 .acc-partage a { display: inline-flex; align-items: center; min-height: 44px; padding: 6px 14px; border: 1px solid var(--bordure); border-radius: 999px; color: var(--encre); text-decoration: none; background: var(--surface); }
 .acc-liens-seo { margin: 0 0 12px; padding-left: 20px; line-height: 1.8; }

@@ -89,6 +89,8 @@ export const AR = {
   "Livraison ou retrait": "التوصيل أو الاستلام",
   "Comment recevoir votre commande ?": "كيف تريد استلام طلبك؟",
   "Livraison": "التوصيل",
+  "Livraison {0}": "التوصيل {0}",
+  "Livraison offerte": "توصيل مجاني",
   "offerte": "مجاني",
   "Retrait en boutique": "الاستلام من المتجر",
   "Comment payer ?": "كيف تدفع؟",
