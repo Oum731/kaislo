@@ -128,12 +128,18 @@ function resumesCommerces(?string $seulId = null): array
     // Ventes des 30 derniers jours (chiffre d'affaires et nombre de tickets)
     $ca = [];
     $depuis = maintenant(-30 * 86400);
+    $depuis7 = maintenant(-7 * 86400);
+    // Première vente reçue par le serveur (activation : le commerce a-t-il vendu dans ses premiers jours ?)
+    $premiereVente = $par("SELECT commerce_id, MIN(recu_le) FROM elements WHERE type = 'ventes' AND supprime = 0");
     $sqlVentes = "SELECT commerce_id, contenu FROM elements WHERE type = 'ventes' AND supprime = 0 AND modifie_le >= ?" . ($seulId ? ' AND commerce_id = ?' : '');
     foreach (requete($sqlVentes, $seulId ? [$depuis, $seulId] : [$depuis])->fetchAll() as $l) {
         $v = json_decode($l['contenu'], true) ?: [];
         if (!empty($v['annulee']) || ($v['date'] ?? '') < $depuis) continue;
         $ca[$l['commerce_id']]['ca'] = ($ca[$l['commerce_id']]['ca'] ?? 0) + (float) ($v['total'] ?? 0);
-        if (empty($v['retourDe'])) $ca[$l['commerce_id']]['tickets'] = ($ca[$l['commerce_id']]['tickets'] ?? 0) + 1; // un retour d'article n'est pas un ticket
+        if (empty($v['retourDe'])) {
+            $ca[$l['commerce_id']]['tickets'] = ($ca[$l['commerce_id']]['tickets'] ?? 0) + 1; // un retour d'article n'est pas un ticket
+            if (($v['date'] ?? '') >= $depuis7) $ca[$l['commerce_id']]['tickets7'] = ($ca[$l['commerce_id']]['tickets7'] ?? 0) + 1;
+        }
     }
     $facturesDe = []; // paiement -> numéro de facture
     foreach (requete('SELECT paiement_id, numero FROM factures' . ($seulId ? ' WHERE commerce_id = ?' : ''), $seulId ? [$seulId] : [])->fetchAll() as $f) $facturesDe[$f['paiement_id']] = $f['numero'];
@@ -160,7 +166,7 @@ function resumesCommerces(?string $seulId = null): array
         foreach ((array) (json_decode($j['details'] ?? '{}', true)['codes'] ?? []) as $code) $ignores[$j['commerce_id']][$code] = true;
     }
 
-    return array_map(function ($c) use ($ignores, $nbProduits, $derniere, $nbVendeurs, $nonLus, $ca, $paiements, $gerants, $groupes, $identite, $produitsDe, $nbFilleuls) {
+    return array_map(function ($c) use ($ignores, $premiereVente, $nbProduits, $derniere, $nbVendeurs, $nonLus, $ca, $paiements, $gerants, $groupes, $identite, $produitsDe, $nbFilleuls) {
         $id = $c['id'];
         $reglages = reglagesCommerce($id);
         $commerce = versCommerce($c);
@@ -174,7 +180,7 @@ function resumesCommerces(?string $seulId = null): array
             'tarif' => tarifCommerce($c),
             'id' => $id, 'commerce' => $commerce,
             'gerant' => $gerants[$id]['nom'] ?? '—', 'gerantTelephone' => $gerants[$id]['telephone'] ?? '',
-            'ca30' => round($ca[$id]['ca'] ?? 0, 2), 'tickets30' => $ca[$id]['tickets'] ?? 0,
+            'ca30' => round($ca[$id]['ca'] ?? 0, 2), 'tickets30' => $ca[$id]['tickets'] ?? 0, 'tickets7' => $ca[$id]['tickets7'] ?? 0, 'premiereVente' => $premiereVente[$id] ?? null,
             'derniereActivite' => $derniere[$id] ?? $c['cree_le'], 'nbProduits' => (int) ($nbProduits[$id] ?? 0),
             'nbVendeurs' => (int) ($nbVendeurs[$id] ?? 0), 'messagesNonLus' => (int) ($nonLus[$id] ?? 0),
             // Autres commerces du même gérant (paiement groupé) et activité à vérifier (voir signauxActivite)
@@ -193,6 +199,7 @@ function sansChiffres(array $resume, array $admin): array
     if ($admin['role'] === 'admin') return $resume;
     $resume['ca30'] = null;
     $resume['tickets30'] = null;
+    $resume['tickets7'] = null;
     return $resume;
 }
 
