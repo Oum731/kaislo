@@ -14,7 +14,7 @@ Page unique `scene.html` : un animateur dessiné (Kaï), automatique, pour un li
 2. « test ×6 » accélère le temps pour parcourir le déroulé en quelques minutes.
 
 ## Étape suivante (non faite)
-Diffuser vers TikTok : OBS ou TikTok LIVE Studio avec cette page en « source navigateur » et le son du PC, depuis un ordinateur allumé. Lire le vrai chat TikTok et brancher un modèle d'IA exigent un serveur et une clé d'API payante.
+Diffuser vers TikTok : OBS ou TikTok LIVE Studio, depuis un ordinateur allumé. Capturer la **fenêtre de Chrome** (pas une « source navigateur » : le navigateur intégré d'OBS peut ne pas avoir de voix française) et le **son de l'ordinateur**. Faire d'abord un enregistrement local pour vérifier l'image et le son. Ne jamais partager la clé de diffusion. Lire le vrai chat TikTok et brancher un modèle d'IA exigent un serveur et une clé d'API payante.
 
 ## Branchement de l'IA (prêt, à activer avec ta clé)
 `serveur.mjs` sert la page et envoie les questions du chat à l'API Claude. La clé reste sur l'ordinateur, jamais dans la page.
