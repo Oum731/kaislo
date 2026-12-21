@@ -94,9 +94,9 @@ async function repondreIA(q){
 const $=id=>document.getElementById(id);
 let voix=null;function choisir(){const l=speechSynthesis.getVoices();voix=l.find(v=>/^fr/i.test(v.lang))||null}
 speechSynthesis.onvoiceschanged=choisir;choisir();
-function dire(texte){return new Promise(ok=>{$('sous').textContent=texte;if(!('speechSynthesis' in window)){setTimeout(ok,Math.max(1500,texte.length*60/ +$('vit').value));return}
+function dire(texte){return new Promise(ok=>{$('sous').textContent=texte===$('texte').textContent?'':texte;if(!('speechSynthesis' in window)){setTimeout(ok,Math.max(1500,texte.length*60/ +$('vit').value));return}
  const u=new SpeechSynthesisUtterance(texte);u.lang='fr-FR';if(voix)u.voice=voix;u.rate=Math.min(1.3,1+(+$('vit').value-1)/20);let fini=false;const fin=()=>{if(!fini){fini=true;ok()}};u.onend=fin;u.onerror=fin;setTimeout(fin,Math.max(4000,texte.length*90));speechSynthesis.speak(u)})}
-function montrer(b){$('titre').textContent=b.titre;$('grand').textContent=b.grand;$('texte').textContent=b.texte}
+function montrer(b){$('sous').textContent='';$('titre').textContent=b.titre;$('grand').textContent=b.grand;$('texte').textContent=b.texte}
 // ====== Boucle principale ======
 let actif=false,t0=0,file=[];
 function horloge(){const s=Math.floor((Date.now()-t0)/1000*(+$('vit').value));$('temps').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');return s/60}
