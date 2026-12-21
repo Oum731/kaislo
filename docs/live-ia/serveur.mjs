@@ -41,7 +41,8 @@ async function demander(question) {
     headers: { 'content-type': 'application/json', 'x-api-key': CLE, 'anthropic-version': '2023-06-01' },
     body: JSON.stringify({
       model: MODELE,
-      max_tokens: 220,
+      max_tokens: 1200,
+      output_config: { effort: 'low' },
       system: SYSTEME,
       messages: [{ role: 'user', content: `Question d'un spectateur du live : « ${question} »` }],
     }),
