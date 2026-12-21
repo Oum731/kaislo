@@ -7,7 +7,7 @@ Page unique `scene.html` : un animateur automatique pour un live de 40 minutes.
 - Aucune IA externe, aucune clé, aucun compte : les réponses viennent d'une liste vérifiée (mots-clés).
 - Garde-fous : refuse impôts, droit, placements, promesses de gains ; dit « je n'ai pas de réponse sûre » plutôt qu'inventer.
 - Bandeau permanent « Animé par une IA ».
-- Remerciements sans jamais réclamer de cadeaux : après chaque question, au milieu et à la fin du live, et après un cadeau (bouton « Simuler un cadeau » pour tester ; la lecture des vrais cadeaux TikTok n’est pas branchée).
+- Remerciements sans jamais réclamer de cadeaux (une seule phrase discrète à la fin : « si vous voulez soutenir ce live, vous pouvez envoyer un cadeau ») : après chaque question, au milieu et à la fin du live, et après un cadeau (bouton « Simuler un cadeau » pour tester ; la lecture des vrais cadeaux TikTok n’est pas branchée).
 
 ## Tester (sans public)
 1. Ouvrir `scene.html` dans Chrome, cliquer **Démarrer** (la voix ne part qu'après un clic).
