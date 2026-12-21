@@ -16,6 +16,11 @@ Page unique `scene.html` : un animateur automatique pour un live de 40 minutes.
 ## Étape suivante (non faite)
 Diffuser vers TikTok : OBS ou TikTok LIVE Studio avec cette page en « source navigateur » et le son du PC, depuis un ordinateur allumé. Lire le vrai chat TikTok et brancher un modèle d'IA exigent un serveur et une clé d'API payante.
 
+### Masquer la barre de contrôle (Démarrer/Arrêter/chat de test) à l'écran
+Ne pas la cacher en CSS : OBS doit pouvoir cliquer « Démarrer » via **clic droit sur la source → Interact**, donc un bouton caché en CSS devient aussi impossible à cliquer dans ce mode.
+1. Cliquer « Démarrer » une fois, en mode Interact, juste avant d'être en direct.
+2. Ajouter un filtre **Recadrer/Redimensionner (Crop/Pad)** sur la source navigateur, dans OBS, et rogner le bas de l'image (la hauteur de la barre de contrôle) : elle reste cliquable via Interact mais n'apparaît plus dans le flux diffusé.
+
 ## Branchement de l'IA (prêt, à activer avec ta clé)
 `serveur.mjs` sert la page et envoie les questions du chat à l'API Claude. La clé reste sur l'ordinateur, jamais dans la page.
 

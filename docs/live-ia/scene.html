@@ -2,29 +2,90 @@
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Live IA Kaislo (prototype privé)</title>
 <style>
-:root{--vert:#05561f;--vert3:#15843a;--jaune:#F5B014;--fond:#f1f2ee;--encre:#14211c}
+:root{--vert:#05561f;--vert2:#083f18;--vert3:#15843a;--jaune:#F5B014;--creme:#fff8e6;--encre:#14211c}
 *{box-sizing:border-box;margin:0}
-body{font-family:Inter,system-ui,sans-serif;background:var(--vert);color:#fff;height:100vh;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
-.bandeau{display:flex;justify-content:space-between;gap:12px;padding:10px 20px;background:rgba(0,0,0,.25);font-weight:700;font-size:14px}
-.ia{background:var(--jaune);color:var(--encre);border-radius:99px;padding:3px 12px;font-weight:800}
-.scene{display:grid;place-items:center;padding:24px 8vw;text-align:center}
-.scene h1{font-size:clamp(28px,5vw,56px);font-weight:800;margin-bottom:16px}
-.scene p{font-size:clamp(18px,2.6vw,32px);line-height:1.35;max-width:26em;margin:0 auto}
-.scene .grand{font-size:clamp(40px,9vw,110px);font-weight:800;color:var(--jaune);margin:10px 0}
-.bas{background:rgba(0,0,0,.3);padding:10px 20px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:14px}
+body{font-family:Inter,system-ui,sans-serif;min-height:100vh;display:grid;place-items:center;padding:16px;overflow:hidden;
+ background:radial-gradient(circle at 28% 18%,var(--vert3),var(--vert) 55%,var(--vert2))}
+.cadre{position:relative;width:min(1280px,100%);height:min(720px,96vh);background:var(--vert);color:#fff;
+ border:4px solid var(--jaune);border-radius:20px;overflow:hidden;
+ box-shadow:0 0 0 8px rgba(0,0,0,.18),0 24px 60px rgba(0,0,0,.4);
+ display:grid;grid-template-rows:auto 1fr auto auto}
+.cadre::before{content:'';position:absolute;inset:0;pointer-events:none;
+ background-image:radial-gradient(rgba(255,255,255,.05) 1px,transparent 1px);background-size:20px 20px}
+.bandeau{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:12px;
+ padding:10px 20px;background:rgba(0,0,0,.28);font-weight:700;font-size:14px}
+.marque{display:flex;align-items:center;gap:8px}
+.pastille{width:10px;height:10px;border-radius:50%;background:var(--jaune);box-shadow:0 0 0 3px rgba(245,176,20,.25)}
+.ia{background:var(--jaune);color:var(--encre);border-radius:99px;padding:3px 12px;font-weight:800;white-space:nowrap}
+#temps{font-variant-numeric:tabular-nums;opacity:.9}
+.scene{position:relative;z-index:1;display:flex;align-items:center;gap:clamp(12px,3vw,32px);padding:16px clamp(16px,5vw,48px);min-height:0}
+.avatar-zone{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:6px}
+.avatar-zone svg{width:clamp(120px,16vw,200px);height:auto;display:block}
+.nom-kai{font-weight:800;color:var(--jaune);font-size:13px;letter-spacing:.05em;text-transform:uppercase}
+.bulle{flex:1;min-width:0;background:var(--creme);color:var(--encre);border-radius:20px;padding:22px 28px;
+ box-shadow:0 10px 30px rgba(0,0,0,.3);position:relative;text-align:left}
+.bulle::after{content:'';position:absolute;left:-14px;top:50%;transform:translateY(-50%);border:14px solid transparent;border-right-color:var(--creme)}
+.bulle.maj{animation:apparition .45s ease}
+@keyframes apparition{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.bulle h1{font-size:clamp(20px,3vw,34px);font-weight:800;margin-bottom:10px;color:var(--vert)}
+.bulle p{font-size:clamp(15px,1.8vw,22px);line-height:1.4;max-width:34em}
+.bulle .grand{font-size:clamp(28px,5.5vw,64px);font-weight:800;color:var(--vert3);margin:4px 0}
+.comptes{position:relative;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+ padding:8px 20px;background:rgba(0,0,0,.3);border-top:1px solid rgba(255,255,255,.12);font-size:13px}
+.comptes>span.label{opacity:.85;margin-right:2px}
+.compte{background:var(--jaune);color:var(--encre);border-radius:99px;padding:4px 12px;font-weight:800}
+.lien-bio{margin-left:auto;color:var(--jaune);font-weight:800}
+.bas{position:relative;z-index:1;background:rgba(0,0,0,.35);padding:10px 20px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:14px}
 .bas input[type=text]{flex:1;min-width:200px;padding:9px 12px;border-radius:99px;border:0;font:inherit}
 button{font:inherit;font-weight:800;border:0;border-radius:99px;padding:9px 16px;cursor:pointer;background:var(--jaune);color:var(--encre)}
-.sous{position:fixed;left:0;right:0;bottom:64px;text-align:center;font-size:clamp(14px,1.8vw,22px);padding:0 10vw;color:#e8f1ec}
+.sous{position:fixed;left:0;right:0;bottom:64px;text-align:center;font-size:clamp(14px,1.8vw,22px);padding:0 10vw;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.7)}
 #ctl label{display:flex;gap:6px;align-items:center}
+/* --- Kaï : animé en CSS pur, aucun fichier externe --- */
+.bras{transform-origin:center}
+@keyframes balance{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+.bras-g{animation:balance 3.2s ease-in-out infinite}
+.bras-d{animation:balance 3.6s ease-in-out infinite reverse}
+.paupiere{transform-origin:center}
+@keyframes clignement{0%,90%,100%{transform:scaleY(0)}93%,97%{transform:scaleY(1)}}
+#kai .paupiere{animation:clignement 5s infinite}
+#kai .bouche-ouverte{opacity:0;transform-origin:center;transform:scaleY(.3)}
+#kai.parle .bouche-fermee{opacity:0}
+#kai.parle .bouche-ouverte{animation:flap .22s steps(2,jump-none) infinite}
+@keyframes flap{0%,100%{opacity:0;transform:scaleY(.3)}50%{opacity:1;transform:scaleY(1)}}
 </style></head><body>
-<div class="bandeau"><span>Kaislo · Le coach du petit commerce</span><span class="ia">Animé par une IA</span><span id="temps">00:00</span></div>
-<div class="scene"><div><h1 id="titre">Prêt</h1><div class="grand" id="grand"></div><p id="texte">Appuie sur « Démarrer » pour lancer le test privé. La voix part seulement après un clic.</p></div></div>
-<div class="sous" id="sous"></div>
-<div class="bas" id="ctl">
- <button id="go">Démarrer</button><button id="stop" style="background:#fff">Arrêter</button>
- <label>Vitesse <select id="vit"><option value="1">normale</option><option value="6" selected>test ×6</option></select></label>
- <input type="text" id="msg" placeholder="Comme un commentaire du chat, ex. : comment calculer ma marge ?"><button id="env">Envoyer</button><button id="cad" style="background:#fff" title="Simule un cadeau reçu">Simuler un cadeau</button>
+<div class="cadre">
+ <div class="bandeau"><span class="marque"><span class="pastille"></span>Kaislo · Le coach du petit commerce</span><span class="ia">● Animé par une IA</span><span id="temps">00:00</span></div>
+ <div class="scene">
+  <div class="avatar-zone">
+   <svg id="kai" viewBox="0 0 200 220" role="img" aria-label="Kaï, l’animateur du live">
+    <rect class="bras bras-g" x="35" y="130" width="22" height="70" rx="11" fill="var(--vert3)" style="transform-origin:46px 134px"></rect>
+    <rect class="bras bras-d" x="143" y="130" width="22" height="70" rx="11" fill="var(--vert3)" style="transform-origin:154px 134px"></rect>
+    <rect x="50" y="118" width="100" height="96" rx="38" fill="var(--vert3)"></rect>
+    <rect x="50" y="118" width="100" height="16" rx="10" fill="var(--jaune)" opacity=".9"></rect>
+    <circle cx="100" cy="78" r="50" fill="var(--jaune)"></circle>
+    <circle cx="82" cy="74" r="7" fill="var(--encre)"></circle>
+    <circle cx="118" cy="74" r="7" fill="var(--encre)"></circle>
+    <rect class="paupiere" x="73" y="64" width="18" height="20" rx="9" fill="var(--jaune)" style="transform-origin:82px 74px"></rect>
+    <rect class="paupiere" x="109" y="64" width="18" height="20" rx="9" fill="var(--jaune)" style="transform-origin:118px 74px"></rect>
+    <path class="bouche-fermee" d="M82 98 Q100 106 118 98" stroke="var(--encre)" stroke-width="4" fill="none" stroke-linecap="round"></path>
+    <ellipse class="bouche-ouverte" cx="100" cy="100" rx="14" ry="10" fill="var(--encre)" style="transform-origin:100px 100px"></ellipse>
+   </svg>
+   <div class="nom-kai">Kaï</div>
+  </div>
+  <div class="bulle"><h1 id="titre">Prêt</h1><div class="grand" id="grand"></div><p id="texte">Appuie sur « Démarrer » pour lancer le test privé. La voix part seulement après un clic.</p></div>
+ </div>
+ <div class="comptes">
+  <span class="label">Créez votre compte :</span>
+  <span class="compte">Restaurant</span><span class="compte">Commerce</span><span class="compte">Client</span><span class="compte">Commercial</span><span class="compte">Livreur</span>
+  <span class="lien-bio">→ lien en bio</span>
+ </div>
+ <div class="bas" id="ctl">
+  <button id="go">Démarrer</button><button id="stop" style="background:#fff">Arrêter</button>
+  <label>Vitesse <select id="vit"><option value="1">normale</option><option value="6" selected>test ×6</option></select></label>
+  <input type="text" id="msg" placeholder="Comme un commentaire du chat, ex. : comment calculer ma marge ?"><button id="env">Envoyer</button><button id="cad" style="background:#fff" title="Simule un cadeau reçu">Simuler un cadeau</button>
+ </div>
 </div>
+<div class="sous" id="sous"></div>
 <script>
 // ====== Données (reprises de l'assistant de live) ======
 const FAQ=[
@@ -69,6 +130,15 @@ const PLAN=[
  {min:28,blocs:[bloc('Avec Kaislo','Kaislo est une application de caisse, de stock et de boutique en ligne qui marche sans internet.'),bloc('Avec Kaislo','Elle calcule votre marge toute seule sur chaque vente.'),bloc('Pour les clients','Vous êtes client ? Sur kaislo.com, vous choisissez un restaurant ou une boutique, vous remplissez votre panier et vous suivez votre commande.'),bloc('Pour les clients','Le paiement se fait à la livraison ou au retrait. La commande n’est possible que là où des restaurants sont inscrits : aujourd’hui, Casablanca. D’autres villes viendront.')]},
  {min:35,blocs:[bloc('À retenir','Trois idées : connaissez votre marge, suivez votre stock, séparez votre argent.'),bloc('Merci','Merci d\u2019avoir suivi ce live jusqu\u2019au bout. Le lien de l\u2019essai gratuit de quinze jours est dans la bio. Si vous voulez soutenir ce live, vous pouvez envoyer un cadeau, merci. À très bientôt.')]}
 ];
+// ====== Pour rester vivant entre deux questions (devinettes, blagues, relances) ======
+const REMPLISSAGE=[
+ 'Petite devinette pendant qu\u2019on attend vos messages\u00a0: je n\u2019ai pas de stock, et pourtant je ne suis jamais en rupture. Qui suis-je\u00a0? Un bon conseil, ça ne s\u2019épuise pas.',
+ 'Question toute simple pour patienter\u00a0: si vous ne pouviez garder qu\u2019un seul produit dans votre boutique, lequel choisiriez-vous\u00a0? Écrivez-le dans le chat.',
+ 'Petite blague de commerçant\u00a0: pourquoi le vendeur de parapluies sourit-il sous la pluie\u00a0? Parce que pour lui, chaque jour de pluie est un jour de vente.',
+ 'Je patiente avec vous\u00a0: dites-moi dans le chat, vous vendez quoi aujourd\u2019hui\u00a0? Restaurant, boutique, ou plutôt client\u00a0?',
+ 'Autre devinette\u00a0: plus on me tient à jour, moins on perd d\u2019argent, et pourtant je ne suis pas un comptable. Qui suis-je\u00a0? Un bon cahier de ventes, tout simplement.',
+ 'N\u2019hésitez pas à écrire dans le chat\u00a0: je réponds à vos questions sur la gestion de votre commerce ou de votre restaurant.'
+];
 // ====== Réponses aux commentaires (aucune IA externe : mots-clés + garde-fous) ======
 const INTERDITS=/impôt|impot|taxe|fiscal|tva|avocat|juridique|procès|prêt|pret|crédit bancaire|bourse|crypto|invest/i;
 const GAIN=/combien.*(gagner|gagne)|devenir riche|garanti/i;
@@ -90,21 +160,30 @@ async function repondreIA(q){
  }catch(e){}
  return repondre(q);
 }
-// ====== Voix et affichage ======
+// ====== Voix, affichage et animation de Kaï ======
 const $=id=>document.getElementById(id);
 let voix=null;function choisir(){const l=speechSynthesis.getVoices();voix=l.find(v=>/^fr/i.test(v.lang))||null}
 speechSynthesis.onvoiceschanged=choisir;choisir();
-function dire(texte){return new Promise(ok=>{$('sous').textContent=texte===$('texte').textContent?'':texte;if(!('speechSynthesis' in window)){setTimeout(ok,Math.max(1500,texte.length*60/ +$('vit').value));return}
- const u=new SpeechSynthesisUtterance(texte);u.lang='fr-FR';if(voix)u.voice=voix;u.rate=Math.min(1.3,1+(+$('vit').value-1)/20);let fini=false;const fin=()=>{if(!fini){fini=true;ok()}};u.onend=fin;u.onerror=fin;setTimeout(fin,Math.max(4000,texte.length*90));speechSynthesis.speak(u)})}
-function montrer(b){$('sous').textContent='';$('titre').textContent=b.titre;$('grand').textContent=b.grand;$('texte').textContent=b.texte}
+function dire(texte){return new Promise(ok=>{$('sous').textContent=texte===$('texte').textContent?'':texte;$('kai').classList.add('parle');
+ const fin=()=>{$('kai').classList.remove('parle');ok()};
+ if(!('speechSynthesis' in window)){setTimeout(fin,Math.max(1500,texte.length*60/ +$('vit').value));return}
+ const u=new SpeechSynthesisUtterance(texte);u.lang='fr-FR';if(voix)u.voice=voix;u.rate=Math.min(1.3,1+(+$('vit').value-1)/20);let fini=false;const f=()=>{if(!fini){fini=true;fin()}};u.onend=f;u.onerror=f;setTimeout(f,Math.max(4000,texte.length*90));speechSynthesis.speak(u)})}
+function montrer(b){$('sous').textContent='';$('titre').textContent=b.titre;$('grand').textContent=b.grand;$('texte').textContent=b.texte;
+ const bulle=document.querySelector('.bulle');bulle.classList.remove('maj');void bulle.offsetWidth;bulle.classList.add('maj')}
 // ====== Boucle principale ======
-let actif=false,t0=0,file=[];
+let actif=false,t0=0,file=[],derniereActivite=0,iFiller=0;
 function horloge(){const s=Math.floor((Date.now()-t0)/1000*(+$('vit').value));$('temps').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');return s/60}
-async function lancer(){actif=true;t0=Date.now();const iv=setInterval(()=>{if(!actif)clearInterval(iv);else horloge()},500);
+async function remplir(){
+ if(horloge()-derniereActivite<0.7)return;
+ const texte=REMPLISSAGE[iFiller++%REMPLISSAGE.length];
+ const av={titre:$('titre').textContent,grand:$('grand').textContent,texte:$('texte').textContent};
+ montrer({titre:'En attendant vos messages',texte,grand:''});await dire(texte);montrer(av);
+}
+async function lancer(){actif=true;t0=Date.now();derniereActivite=0;const iv=setInterval(()=>{if(!actif)clearInterval(iv);else horloge()},500);
  for(let i=0;i<PLAN.length&&actif;i++){
   const e=PLAN[i];const fin=i+1<PLAN.length?PLAN[i+1].min:41;
-  for(const b of e.blocs){if(!actif)return;montrer(b);await dire(b.texte);await traiterFile()}
-  while(actif&&horloge()<fin){await traiterFile();await new Promise(r=>setTimeout(r,500))}
+  for(const b of e.blocs){if(!actif)return;montrer(b);await dire(b.texte);derniereActivite=horloge();await traiterFile()}
+  while(actif&&horloge()<fin){await traiterFile();if(!file.length)await remplir();await new Promise(r=>setTimeout(r,500))}
  }
  actif=false;$('texte').textContent='Fin du test.';
 }
@@ -112,12 +191,12 @@ const MERCI_Q=['Merci pour cette question, elle intéressera beaucoup de commer�
 const MERCI_CADEAU=['Merci beaucoup pour le cadeau, c\u2019est gentil. Je continue avec votre question.','Merci pour le soutien, ça fait plaisir. On enchaîne.'];
 let nMerci=0;
 async function traiterFile(){while(file.length&&actif){const q=file.shift();
- if(q&&q.cadeau){const av0={titre:$('titre').textContent,grand:$('grand').textContent,texte:$('texte').textContent};const m=MERCI_CADEAU[nMerci++%MERCI_CADEAU.length];montrer({titre:'Merci',texte:m,grand:''});await dire(m);montrer(av0);continue}
+ if(q&&q.cadeau){const av0={titre:$('titre').textContent,grand:$('grand').textContent,texte:$('texte').textContent};const m=MERCI_CADEAU[nMerci++%MERCI_CADEAU.length];montrer({titre:'Merci',texte:m,grand:''});await dire(m);derniereActivite=horloge();montrer(av0);continue}
  const r=MERCI_Q[nMerci++%MERCI_Q.length]+' '+await repondreIA(q);const av={titre:$('titre').textContent,grand:$('grand').textContent,texte:$('texte').textContent};
- montrer({titre:'Question du chat',texte:'« '+q+' »',grand:''});await dire(r);montrer(av)}}
+ montrer({titre:'Question du chat',texte:'« '+q+' »',grand:''});await dire(r);derniereActivite=horloge();montrer(av)}}
 $('go').onclick=()=>{if(!actif){speechSynthesis.cancel();lancer()}};
 $('stop').onclick=()=>{actif=false;speechSynthesis.cancel();$('sous').textContent=''};
 function envoyer(){const v=$('msg').value.trim();if(v){file.push(v);$('msg').value=''}}
 $('env').onclick=envoyer;$('cad').onclick=()=>file.push({cadeau:1});$('msg').addEventListener('keydown',e=>{if(e.key==='Enter')envoyer()});
-window.__live={repondre,PLAN,MERCI_Q,MERCI_CADEAU};
+window.__live={repondre,PLAN,MERCI_Q,MERCI_CADEAU,REMPLISSAGE};
 </script></body></html>
