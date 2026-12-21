@@ -33,3 +33,7 @@ Puis ouvrir http://127.0.0.1:8780/ (Node 18 ou plus récent).
 - Kaï est un personnage dessiné (pas un humain réel) : la bouche bouge quand il parle, il cligne des yeux et salue à l'accueil et aux invitations.
 - Quand le chat est vide, il enchaîne histoires drôles, astuces, défis et invitations à créer un compte (restaurant, commerce, client, commercial, livreur, chacun son tour), sans répétition dans un même live.
 - Touche **H** : masque la barre de commandes (utile dans OBS).
+
+## Dans OBS : masquer la barre de commandes
+- Clique d'abord sur **Démarrer** (clic droit sur la source navigateur, puis **Interact**), puis appuie sur **H** pour masquer la barre. La barre masquée n'est plus cliquable : pour la rappeler ou arrêter, reviens en mode Interact et appuie de nouveau sur **H**.
+- Autre méthode, sans toucher à la page : ajoute à la source un filtre **Recadrer/Redimensionner** (Crop/Pad) et rogne le bas de l'image. La barre reste cliquable en mode Interact mais n'apparaît plus dans le flux diffusé.
