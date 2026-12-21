@@ -37,3 +37,6 @@ Puis ouvrir http://127.0.0.1:8780/ (Node 18 ou plus récent).
 ## Dans OBS : masquer la barre de commandes
 - Clique d'abord sur **Démarrer** (clic droit sur la source navigateur, puis **Interact**), puis appuie sur **H** pour masquer la barre. La barre masquée n'est plus cliquable : pour la rappeler ou arrêter, reviens en mode Interact et appuie de nouveau sur **H**.
 - Autre méthode, sans toucher à la page : ajoute à la source un filtre **Recadrer/Redimensionner** (Crop/Pad) et rogne le bas de l'image. La barre reste cliquable en mode Interact mais n'apparaît plus dans le flux diffusé.
+
+## Lancement en un double-clic (Windows)
+Double-clique sur `docs/live-ia/lancer-live.bat` : il demande la clé API (masquée), ouvre la page et démarre le serveur. Ferme la fenêtre pour tout arrêter. Non testé sur Windows par l'auteur : en cas d'erreur, utiliser les commandes manuelles ci-dessus.
