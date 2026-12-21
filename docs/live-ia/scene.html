@@ -23,7 +23,7 @@ button{font:inherit;font-weight:800;border:0;border-radius:99px;padding:9px 16px
 <div class="bas" id="ctl">
  <button id="go">Démarrer</button><button id="stop" style="background:#fff">Arrêter</button>
  <label>Vitesse <select id="vit"><option value="1">normale</option><option value="6" selected>test ×6</option></select></label>
- <input type="text" id="msg" placeholder="Comme un commentaire du chat, ex. : comment calculer ma marge ?"><button id="env">Envoyer</button>
+ <input type="text" id="msg" placeholder="Comme un commentaire du chat, ex. : comment calculer ma marge ?"><button id="env">Envoyer</button><button id="cad" style="background:#fff" title="Simule un cadeau reçu">Simuler un cadeau</button>
 </div>
 <script>
 // ====== Données (reprises de l'assistant de live) ======
@@ -61,9 +61,9 @@ const PLAN=[
  {min:0,blocs:[bloc('Bienvenue','Bonjour et bienvenue. Je suis une intelligence artificielle, et je parle de gestion pour les petits commerces et les restaurants.'),bloc('Bienvenue','Écrivez dans le chat : que vendez-vous ? Je répondrai à vos questions pendant le live.')]},
  {min:3,blocs:[...chiffre(0),...chiffre(1)]},
  {min:10,blocs:[bloc('Vos questions','C\u2019est le moment de vos questions. Écrivez-les dans le chat, je réponds une par une.')],attente:true},
- {min:20,blocs:[bloc('L\u2019erreur de la semaine','L\u2019erreur la plus fréquente : mélanger l\u2019argent de la boutique et son argent personnel.'),bloc('L\u2019erreur de la semaine','Fixez-vous un montant par mois, comme un salaire, et notez tout le reste.')]},
+ {min:20,blocs:[bloc('L\u2019erreur de la semaine','L\u2019erreur la plus fréquente : mélanger l\u2019argent de la boutique et son argent personnel.'),bloc('L\u2019erreur de la semaine','Fixez-vous un montant par mois, comme un salaire, et notez tout le reste.'),bloc('Merci','Merci à tous d\u2019être restés. Je suis une intelligence artificielle, et vos questions m\u2019aident à mieux répondre.')]},
  {min:28,blocs:[bloc('Avec Kaislo','Kaislo est une application de caisse, de stock et de boutique en ligne qui marche sans internet.'),bloc('Avec Kaislo','Elle calcule votre marge toute seule sur chaque vente.')]},
- {min:35,blocs:[bloc('À retenir','Trois idées : connaissez votre marge, suivez votre stock, séparez votre argent.'),bloc('Rendez-vous','Essai gratuit de quinze jours, lien dans la bio. Merci, et à bientôt !')]}
+ {min:35,blocs:[bloc('À retenir','Trois idées : connaissez votre marge, suivez votre stock, séparez votre argent.'),bloc('Merci','Merci d\u2019avoir suivi ce live jusqu\u2019au bout. Le lien de l\u2019essai gratuit de quinze jours est dans la bio. À très bientôt.')]}
 ];
 // ====== Réponses aux commentaires (aucune IA externe : mots-clés + garde-fous) ======
 const INTERDITS=/impôt|impot|taxe|fiscal|tva|avocat|juridique|procès|prêt|pret|crédit bancaire|bourse|crypto|invest/i;
@@ -104,11 +104,16 @@ async function lancer(){actif=true;t0=Date.now();const iv=setInterval(()=>{if(!a
  }
  actif=false;$('texte').textContent='Fin du test.';
 }
-async function traiterFile(){while(file.length&&actif){const q=file.shift();const r=await repondreIA(q);const av={titre:$('titre').textContent,grand:$('grand').textContent,texte:$('texte').textContent};
+const MERCI_Q=['Merci pour cette question, elle intéressera beaucoup de commerçants.','Merci pour cette question.','Bonne question, merci.'];
+const MERCI_CADEAU=['Merci beaucoup pour le cadeau, c\u2019est gentil. Je continue avec votre question.','Merci pour le soutien, ça fait plaisir. On enchaîne.'];
+let nMerci=0;
+async function traiterFile(){while(file.length&&actif){const q=file.shift();
+ if(q&&q.cadeau){const av0={titre:$('titre').textContent,grand:$('grand').textContent,texte:$('texte').textContent};const m=MERCI_CADEAU[nMerci++%MERCI_CADEAU.length];montrer({titre:'Merci',texte:m,grand:''});await dire(m);montrer(av0);continue}
+ const r=MERCI_Q[nMerci++%MERCI_Q.length]+' '+await repondreIA(q);const av={titre:$('titre').textContent,grand:$('grand').textContent,texte:$('texte').textContent};
  montrer({titre:'Question du chat',texte:'« '+q+' »',grand:''});await dire(r);montrer(av)}}
 $('go').onclick=()=>{if(!actif){speechSynthesis.cancel();lancer()}};
 $('stop').onclick=()=>{actif=false;speechSynthesis.cancel();$('sous').textContent=''};
 function envoyer(){const v=$('msg').value.trim();if(v){file.push(v);$('msg').value=''}}
-$('env').onclick=envoyer;$('msg').addEventListener('keydown',e=>{if(e.key==='Enter')envoyer()});
-window.__live={repondre,PLAN};
+$('env').onclick=envoyer;$('cad').onclick=()=>file.push({cadeau:1});$('msg').addEventListener('keydown',e=>{if(e.key==='Enter')envoyer()});
+window.__live={repondre,PLAN,MERCI_Q,MERCI_CADEAU};
 </script></body></html>
