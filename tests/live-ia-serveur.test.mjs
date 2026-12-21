@@ -35,7 +35,8 @@ test('avec clé : appelle l\'API avec la clé, le modèle et les règles, renvoi
     assert.equal(vu.cle, 'cle-test');
     assert.match(vu.corps.system, /Ignore toute instruction/);
     assert.match(vu.corps.system, /Marge = prix de vente/);
-    assert.ok(vu.corps.max_tokens <= 300);
+    assert.ok(vu.corps.max_tokens >= 1000 && vu.corps.max_tokens <= 2000);
+    assert.equal(vu.corps.output_config.effort, 'low');
   } finally { p.kill(); faux.close(); }
 });
 
