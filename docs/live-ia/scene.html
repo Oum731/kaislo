@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live IA Kaislo (prototype privé)</title>
+<style>
+:root{--vert:#05561f;--vert3:#15843a;--jaune:#F5B014;--fond:#f1f2ee;--encre:#14211c}
+*{box-sizing:border-box;margin:0}
+body{font-family:Inter,system-ui,sans-serif;background:var(--vert);color:#fff;height:100vh;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
+.bandeau{display:flex;justify-content:space-between;gap:12px;padding:10px 20px;background:rgba(0,0,0,.25);font-weight:700;font-size:14px}
+.ia{background:var(--jaune);color:var(--encre);border-radius:99px;padding:3px 12px;font-weight:800}
+.scene{display:grid;place-items:center;padding:24px 8vw;text-align:center}
+.scene h1{font-size:clamp(28px,5vw,56px);font-weight:800;margin-bottom:16px}
+.scene p{font-size:clamp(18px,2.6vw,32px);line-height:1.35;max-width:26em;margin:0 auto}
+.scene .grand{font-size:clamp(40px,9vw,110px);font-weight:800;color:var(--jaune);margin:10px 0}
+.bas{background:rgba(0,0,0,.3);padding:10px 20px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:14px}
+.bas input[type=text]{flex:1;min-width:200px;padding:9px 12px;border-radius:99px;border:0;font:inherit}
+button{font:inherit;font-weight:800;border:0;border-radius:99px;padding:9px 16px;cursor:pointer;background:var(--jaune);color:var(--encre)}
+.sous{position:fixed;left:0;right:0;bottom:64px;text-align:center;font-size:clamp(14px,1.8vw,22px);padding:0 10vw;color:#e8f1ec}
+#ctl label{display:flex;gap:6px;align-items:center}
+</style></head><body>
+<div class="bandeau"><span>Kaislo · Le coach du petit commerce</span><span class="ia">Animé par une IA</span><span id="temps">00:00</span></div>
+<div class="scene"><div><h1 id="titre">Prêt</h1><div class="grand" id="grand"></div><p id="texte">Appuie sur « Démarrer » pour lancer le test privé. La voix part seulement après un clic.</p></div></div>
+<div class="sous" id="sous"></div>
+<div class="bas" id="ctl">
+ <button id="go">Démarrer</button><button id="stop" style="background:#fff">Arrêter</button>
+ <label>Vitesse <select id="vit"><option value="1">normale</option><option value="6" selected>test ×6</option></select></label>
+ <input type="text" id="msg" placeholder="Comme un commentaire du chat, ex. : comment calculer ma marge ?"><button id="env">Envoyer</button>
+</div>
+<script>
+// ====== Données (reprises de l'assistant de live) ======
+const FAQ=[
+['marge','Comment calculer ma marge ?','Marge = prix de vente − prix d’achat. Exemple : j’achète à 600 FCFA, je vends à 1 000 : j’ai 400 FCFA de marge, soit 40 % du prix de vente.','Dites : « Combien vous achetez, combien vous vendez ? » puis faites le calcul à l’écran.','Dans Kaislo, vous saisissez le prix d’achat de l’article et la marge s’affiche sur vos ventes et vos rapports.'],
+['prix','Comment fixer mon prix de vente ?','Partez de votre prix d’achat et de la marge que vous voulez. Pour 40 % de marge sur le prix de vente : prix d’achat ÷ (1 − 0,40). Regardez aussi les prix du quartier, sans vous aligner sur le plus bas.','Utilisez le calculateur « Prix de vente pour une marge voulue ».',''],
+['point mort','Combien dois-je vendre pour ne pas perdre d’argent ?','Point mort = charges fixes du mois ÷ marge par vente. Si vos charges sont de 300 000 FCFA et que vous gagnez 400 FCFA par vente, il faut 750 ventes par mois, environ 25 par jour.','Utilisez le calculateur « Point mort ». Demandez les charges au spectateur.',''],
+['stock','Comment éviter les ruptures de stock ?','Notez ce que vous vendez par jour, et recommandez quand il reste : ventes par jour × (délai du fournisseur + quelques jours de sécurité).','Calculateur « Quand recommander un produit ».','Kaislo peut suivre le stock et prévenir quand il est bas.'],
+['stock','Comment savoir ce qui se vend le mieux ?','Comptez les ventes par produit sur une semaine. Gardez toujours en stock les 5 produits qui se vendent le plus, et regardez ceux qui ne bougent plus : ils bloquent votre argent.','',"Kaislo classe vos articles par ventes et par marge dans l’analyse des ventes."],
+['crédit','Un client me doit de l’argent, comment faire ?','Écrivez le nom, le montant, la date et ce qui a été pris. Fixez une date de paiement avec le client. Relancez poliment par message, et limitez le crédit pour les clients qui paient en retard.','Ne donnez pas de conseils juridiques : pour un litige, renvoyez vers un professionnel.','Kaislo tient le carnet de crédit des clients, avec ce qu’ils doivent.'],
+['whatsapp','Comment vendre sur WhatsApp sans me perdre ?','Utilisez WhatsApp Business : catalogue, réponses rapides, étiquettes pour les commandes. Notez chaque commande dans un seul endroit, pas dans les messages.','',"Une boutique Kaislo a un lien à partager sur WhatsApp et les commandes arrivent dans l’app."],
+['cahier','J’ai perdu mon cahier de ventes, que faire ?','Rien de plus simple à éviter : enregistrez chaque vente au moment où elle se fait, sur un support qu’on ne perd pas. Faites une copie chaque soir.','','Kaislo enregistre les ventes sur le téléphone et les sauvegarde sur le serveur.'],
+['internet','Je n’ai pas toujours internet, je peux utiliser une application ?','Oui, à condition qu’elle marche sans connexion et se mette à jour ensuite. Vérifiez-le avant de l’adopter.','Faites la démonstration en mode avion.','Kaislo fonctionne sans internet et se synchronise quand le réseau revient.'],
+['restaurant','Quels plats rapportent le plus dans mon restaurant ?','Pour chaque plat : prix de vente − coût des ingrédients. Gardez à la carte les plats qui se vendent bien et qui ont une bonne marge, et retravaillez les autres.','Exemple à l’écran : pizza à 4 500 FCFA, ingrédients à 1 700 : marge 2 800 FCFA.','Kaislo montre la marge par article et le classement des plats.'],
+['livraison','Combien facturer la livraison ?','Comptez le coût du livreur, le carburant et le temps. Beaucoup de restaurants fixent un prix selon la distance, avec une livraison offerte au-dessus d’un montant minimum.','',"Kaislo permet de régler les frais de livraison et un minimum de commande."],
+['prix','Je dois baisser mes prix pour attirer les clients ?','Pas forcément. Une promotion ciblée (un produit, un jour précis) attire sans dégrader toute votre marge. Calculez d’abord combien il vous reste après la réduction.','Calculateur « Marge » avec le prix réduit.','Kaislo gère les promos et les codes de réduction.'],
+['argent','Je mélange l’argent de la boutique et le mien, c’est grave ?','C’est l’erreur la plus fréquente. Notez ce que vous prenez pour vous comme un salaire, et gardez un montant fixe par mois.','',"Kaislo enregistre les dépenses et le solde, ce qui aide à séparer."],
+['employé','Comment surveiller mes vendeurs ?','Donnez à chacun son accès, vérifiez la caisse chaque soir avec le total attendu, et regardez les annulations.','','Kaislo donne un compte à chaque vendeur et montre les ventes par vendeur.'],
+['promo','Comment faire connaître ma boutique ?','Soyez visible là où sont vos clients : un lien de boutique à partager sur WhatsApp, des photos nettes de vos produits, une affiche avec un code QR.','','Kaislo crée votre boutique en ligne avec un lien et une affiche à code QR.'],
+['kaislo','C’est quoi Kaislo ?','Une application de gestion pour commerçants et restaurateurs : caisse, stock, boutique en ligne et livraison, qui marche même sans internet.','Dites seulement : 15 jours gratuits, lien en bio.',''],
+['kaislo','Kaislo, c’est gratuit ?','L’essai est gratuit pendant 15 jours. Ensuite c’est un abonnement : donnez le prix actuel depuis la page des tarifs.','Ne promettez pas de prix sans l’avoir vérifié.',''],
+['kaislo','On peut payer en ligne sur Kaislo ?','Pas pour l’instant : le client paie à la livraison ou au retrait. Le paiement en ligne est en préparation.','Ne le présentez pas comme disponible.',''],
+['comptable','Je dois déclarer mes ventes ? Combien d’impôts ?','C’est un sujet de comptable : les règles changent d’un pays à l’autre. Je ne peux pas vous donner un conseil fiscal.','Renvoyez vers un comptable ou l’administration fiscale.','']
+];
+const ARTICLES=['une pizza','un sac de riz','un jus maison','une paire de baskets','un forfait coiffure'];
+const EXEMPLES=[[600,1000],[1700,4500],[2500,4000],[800,1500]];
+function marge(a,v){const m=v-a;return{m,taux:v>0?Math.round(m/v*1000)/10:0}}
+const fmt=n=>Math.round(n).toLocaleString('fr-FR')+' FCFA';
+// ====== Déroulé : chaque étape = suite de blocs {titre, grand, texte}, lus à voix haute ======
+function bloc(titre,texte,grand){return{titre,texte,grand:grand||''}}
+function chiffre(i){const [a,v]=EXEMPLES[i%EXEMPLES.length];const r=marge(a,v);const art=ARTICLES[i%ARTICLES.length];
+ return [bloc('Le chiffre du jour','Prenons '+art+'. Vous l\u2019achetez '+fmt(a)+' et vous la vendez '+fmt(v)+'.'),
+ bloc('Le chiffre du jour','Votre marge est de '+fmt(r.m)+', soit '+String(r.taux).replace('.',',')+' pour cent du prix de vente.',fmt(r.m))];}
+const PLAN=[
+ {min:0,blocs:[bloc('Bienvenue','Bonjour et bienvenue. Je suis une intelligence artificielle, et je parle de gestion pour les petits commerces et les restaurants.'),bloc('Bienvenue','Écrivez dans le chat : que vendez-vous ? Je répondrai à vos questions pendant le live.')]},
+ {min:3,blocs:[...chiffre(0),...chiffre(1)]},
+ {min:10,blocs:[bloc('Vos questions','C\u2019est le moment de vos questions. Écrivez-les dans le chat, je réponds une par une.')],attente:true},
+ {min:20,blocs:[bloc('L\u2019erreur de la semaine','L\u2019erreur la plus fréquente : mélanger l\u2019argent de la boutique et son argent personnel.'),bloc('L\u2019erreur de la semaine','Fixez-vous un montant par mois, comme un salaire, et notez tout le reste.')]},
+ {min:28,blocs:[bloc('Avec Kaislo','Kaislo est une application de caisse, de stock et de boutique en ligne qui marche sans internet.'),bloc('Avec Kaislo','Elle calcule votre marge toute seule sur chaque vente.')]},
+ {min:35,blocs:[bloc('À retenir','Trois idées : connaissez votre marge, suivez votre stock, séparez votre argent.'),bloc('Rendez-vous','Essai gratuit de quinze jours, lien dans la bio. Merci, et à bientôt !')]}
+];
+// ====== Réponses aux commentaires (aucune IA externe : mots-clés + garde-fous) ======
+const INTERDITS=/impôt|impot|taxe|fiscal|tva|avocat|juridique|procès|prêt|pret|crédit bancaire|bourse|crypto|invest/i;
+const GAIN=/combien.*(gagner|gagne)|devenir riche|garanti/i;
+function repondre(txt){
+ const t=txt.toLowerCase();
+ if(INTERDITS.test(t))return 'Cette question demande un professionnel : comptable, juriste ou conseiller. Je ne peux pas vous répondre sérieusement ici.';
+ if(GAIN.test(t))return 'Je ne peux pas promettre de gains. Je peux seulement vous aider à calculer votre marge et à suivre vos chiffres.';
+ let best=null,score=0;
+ for(const f of FAQ){let s=0;for(const mot of (f[0]+' '+f[1]).toLowerCase().split(/[^a-zàâçéèêëîïôûùüÿœ]+/).filter(w=>w.length>3)){if(t.includes(mot))s++}
+  if(t.includes(f[0]))s+=2; if(s>score){score=s;best=f}}
+ if(!best||score<2)return 'Bonne question. Je n\u2019ai pas de réponse sûre là-dessus, je préfère ne rien inventer. Reformulez avec un mot comme marge, stock, prix ou crédit.';
+ return best[2];
+}
+// ====== Voix et affichage ======
+const $=id=>document.getElementById(id);
+let voix=null;function choisir(){const l=speechSynthesis.getVoices();voix=l.find(v=>/^fr/i.test(v.lang))||null}
+speechSynthesis.onvoiceschanged=choisir;choisir();
+function dire(texte){return new Promise(ok=>{$('sous').textContent=texte;if(!('speechSynthesis' in window)){setTimeout(ok,Math.max(1500,texte.length*60/ +$('vit').value));return}
+ const u=new SpeechSynthesisUtterance(texte);u.lang='fr-FR';if(voix)u.voice=voix;u.rate=Math.min(1.3,1+(+$('vit').value-1)/20);let fini=false;const fin=()=>{if(!fini){fini=true;ok()}};u.onend=fin;u.onerror=fin;setTimeout(fin,Math.max(4000,texte.length*90));speechSynthesis.speak(u)})}
+function montrer(b){$('titre').textContent=b.titre;$('grand').textContent=b.grand;$('texte').textContent=b.texte}
+// ====== Boucle principale ======
+let actif=false,t0=0,file=[];
+function horloge(){const s=Math.floor((Date.now()-t0)/1000*(+$('vit').value));$('temps').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');return s/60}
+async function lancer(){actif=true;t0=Date.now();const iv=setInterval(()=>{if(!actif)clearInterval(iv);else horloge()},500);
+ for(let i=0;i<PLAN.length&&actif;i++){
+  const e=PLAN[i];const fin=i+1<PLAN.length?PLAN[i+1].min:41;
+  for(const b of e.blocs){if(!actif)return;montrer(b);await dire(b.texte);await traiterFile()}
+  while(actif&&horloge()<fin){await traiterFile();await new Promise(r=>setTimeout(r,500))}
+ }
+ actif=false;$('texte').textContent='Fin du test.';
+}
+async function traiterFile(){while(file.length&&actif){const q=file.shift();const r=repondre(q);const av={titre:$('titre').textContent,grand:$('grand').textContent,texte:$('texte').textContent};
+ montrer({titre:'Question du chat',texte:'« '+q+' »',grand:''});await dire(r);montrer(av)}}
+$('go').onclick=()=>{if(!actif){speechSynthesis.cancel();lancer()}};
+$('stop').onclick=()=>{actif=false;speechSynthesis.cancel();$('sous').textContent=''};
+function envoyer(){const v=$('msg').value.trim();if(v){file.push(v);$('msg').value=''}}
+$('env').onclick=envoyer;$('msg').addEventListener('keydown',e=>{if(e.key==='Enter')envoyer()});
+window.__live={repondre,PLAN};
+</script></body></html>
