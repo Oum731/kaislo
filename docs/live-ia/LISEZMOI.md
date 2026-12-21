@@ -1,6 +1,6 @@
 # Live IA Kaislo — prototype privé
 
-Page unique `scene.html` : un animateur automatique pour un live de 40 minutes.
+Page unique `scene.html` : un animateur dessiné (Kaï), automatique, pour un live de 40 minutes.
 
 - Il lit à voix haute (voix du navigateur, en français) un déroulé : accueil, chiffre du jour, questions, erreur de la semaine, démo, résumé.
 - Une boîte de texte simule le chat : écrivez une question, il répond.
@@ -28,3 +28,8 @@ Puis ouvrir http://127.0.0.1:8780/ (Node 18 ou plus récent).
 - L'IA doit s'appuyer sur la base vérifiée (même liste que la FAQ), répondre en 2-3 phrases, refuser impôts/droit/placements/hors sujet, ne rien promettre.
 - Plafonds : 12 questions par minute, 300 par session (`MAX_PAR_MINUTE`, `MAX_PAR_SESSION`). Modèle : `MODELE_IA` (défaut claude-haiku-5-5).
 - Non vérifié avec une vraie clé : testé uniquement contre un faux serveur. Les refus dépendent du comportement réel du modèle : à tester en privé avant tout public.
+
+## Animateur Kaï et silences
+- Kaï est un personnage dessiné (pas un humain réel) : la bouche bouge quand il parle, il cligne des yeux et salue à l'accueil et aux invitations.
+- Quand le chat est vide, il enchaîne histoires drôles, astuces, défis et invitations à créer un compte (restaurant, commerce, client, commercial, livreur, chacun son tour), sans répétition dans un même live.
+- Touche **H** : masque la barre de commandes (utile dans OBS).

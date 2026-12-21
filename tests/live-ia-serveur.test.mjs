@@ -48,3 +48,30 @@ test('erreur de l\'API ou limite par minute : 204', async () => {
     for (let i = 0; i < 4; i++) assert.equal((await poster(port, 'stock ?')).status, 204);
   } finally { p.kill(); faux.close(); }
 });
+
+// --- Contenu qui remplit les silences du live (scene.html) ---
+import fs from 'node:fs';
+const scene = fs.readFileSync(new URL('../docs/live-ia/scene.html', import.meta.url), 'utf8');
+function liste(nom) {
+  const m = scene.match(new RegExp(`const ${nom}=\\[\\n([\\s\\S]*?)\\n\\];`));
+  assert.ok(m, `liste ${nom} introuvable`);
+  return new Function(`return [${m[1]}]`)();
+}
+
+test('les histoires, astuces, défis et invitations ne promettent rien et sont assez nombreux', () => {
+  const blagues = liste('BLAGUES'), astuces = liste('ASTUCES'), defis = liste('DEFIS'), invit = liste('INVITATIONS');
+  assert.ok(blagues.length >= 12 && astuces.length >= 6 && defis.length >= 4);
+  const tout = [...blagues, ...astuces, ...defis, ...invit.map((i) => i[1])];
+  for (const t of tout) {
+    assert.ok(t.length < 260, `trop long : ${t}`);
+    assert.doesNotMatch(t, /gagn|riche|garanti|ce soir|ce matin|impôt/i, `formule à éviter : ${t}`);
+  }
+});
+
+test('une invitation par type de compte, dans l\'ordre des pastilles', () => {
+  const invit = liste('INVITATIONS');
+  assert.deepEqual(invit.map((i) => i[0]), ['Restaurant', 'Commerce', 'Client', 'Commercial', 'Livreur']);
+  const pastilles = [...scene.matchAll(/data-c="(\d)">([^<]+)</g)].map((m) => m[2]);
+  assert.deepEqual(pastilles, invit.map((i) => i[0]));
+  assert.match(invit[2][1], /Casablanca/); // la commande n'est ouverte qu'à Casablanca
+});
