@@ -46,10 +46,14 @@ const FAQ=[
 ['kaislo','C’est quoi Kaislo ?','Une application de gestion pour commerçants et restaurateurs : caisse, stock, boutique en ligne et livraison, qui marche même sans internet.','Dites seulement : 15 jours gratuits, lien en bio.',''],
 ['kaislo','Kaislo, c’est gratuit ?','L’essai est gratuit pendant 15 jours. Ensuite c’est un abonnement : donnez le prix actuel depuis la page des tarifs.','Ne promettez pas de prix sans l’avoir vérifié.',''],
 ['kaislo','On peut payer en ligne sur Kaislo ?','Pas pour l’instant : le client paie à la livraison ou au retrait. Le paiement en ligne est en préparation.','Ne le présentez pas comme disponible.',''],
+['commander','Comment commander sur Kaislo ?','Allez sur kaislo.com, choisissez un restaurant ou une boutique, remplissez votre panier et validez. Vous recevez ensuite un lien pour suivre votre commande.','Ne citez aucun restaurant précis sans l’avoir vérifié.',''],
+['livrer','Comment me faire livrer ma commande ?','Cela dépend de la boutique : livraison avec des frais affichés avant de valider, ou retrait sur place. C’est indiqué sur la fiche de la boutique.','',''],
+['suivre','Comment suivre ma commande ?','Après la commande, un lien de suivi montre où elle en est. Pour une livraison, la position du livreur peut s’afficher sur une carte.','',''],
+['chez moi','Quels restaurants sont disponibles près de chez moi ?','Cela dépend de votre ville : la liste est sur kaislo.com. Je ne peux pas garantir qu’il y en ait près de chez vous.','Ne promettez jamais une zone ou un restaurant.',''],
 ['comptable','Je dois déclarer mes ventes ? Combien d’impôts ?','C’est un sujet de comptable : les règles changent d’un pays à l’autre. Je ne peux pas vous donner un conseil fiscal.','Renvoyez vers un comptable ou l’administration fiscale.','']
 ];
-const ARTICLES=['une pizza','un sac de riz','un jus maison','une paire de baskets','un forfait coiffure'];
-const EXEMPLES=[[600,1000],[1700,4500],[2500,4000],[800,1500]];
+const ARTICLES=['une pizza','un burger maison','un plat du jour','un jus maison','un sac de riz'];
+const EXEMPLES=[[1700,4500],[1500,3500],[2500,4000],[600,1000]];
 function marge(a,v){const m=v-a;return{m,taux:v>0?Math.round(m/v*1000)/10:0}}
 const fmt=n=>Math.round(n).toLocaleString('fr-FR')+' FCFA';
 // ====== Déroulé : chaque étape = suite de blocs {titre, grand, texte}, lus à voix haute ======
@@ -58,11 +62,11 @@ function chiffre(i){const [a,v]=EXEMPLES[i%EXEMPLES.length];const r=marge(a,v);c
  return [bloc('Le chiffre du jour','Prenons '+art+'. Vous l\u2019achetez '+fmt(a)+' et vous la vendez '+fmt(v)+'.'),
  bloc('Le chiffre du jour','Votre marge est de '+fmt(r.m)+', soit '+String(r.taux).replace('.',',')+' pour cent du prix de vente.',fmt(r.m))];}
 const PLAN=[
- {min:0,blocs:[bloc('Bienvenue','Bonjour et bienvenue. Je suis une intelligence artificielle, et je parle de gestion pour les petits commerces et les restaurants.'),bloc('Bienvenue','Écrivez dans le chat : que vendez-vous ? Je répondrai à vos questions pendant le live.')]},
+ {min:0,blocs:[bloc('Bienvenue','Bonjour et bienvenue. Je suis une intelligence artificielle. Je parle de gestion pour les restaurants et les petits commerces, et je vous explique aussi comment commander près de chez vous.'),bloc('Bienvenue','Écrivez dans le chat : que vendez-vous ? Je répondrai à vos questions pendant le live.')]},
  {min:3,blocs:[...chiffre(0),...chiffre(1)]},
  {min:10,blocs:[bloc('Vos questions','C\u2019est le moment de vos questions. Écrivez-les dans le chat, je réponds une par une.')],attente:true},
  {min:20,blocs:[bloc('L\u2019erreur de la semaine','L\u2019erreur la plus fréquente : mélanger l\u2019argent de la boutique et son argent personnel.'),bloc('L\u2019erreur de la semaine','Fixez-vous un montant par mois, comme un salaire, et notez tout le reste.'),bloc('Merci','Merci à tous d\u2019être restés. Je suis une intelligence artificielle, et vos questions m\u2019aident à mieux répondre.')]},
- {min:28,blocs:[bloc('Avec Kaislo','Kaislo est une application de caisse, de stock et de boutique en ligne qui marche sans internet.'),bloc('Avec Kaislo','Elle calcule votre marge toute seule sur chaque vente.')]},
+ {min:28,blocs:[bloc('Avec Kaislo','Kaislo est une application de caisse, de stock et de boutique en ligne qui marche sans internet.'),bloc('Avec Kaislo','Elle calcule votre marge toute seule sur chaque vente.'),bloc('Pour les clients','Vous êtes client ? Sur kaislo.com, vous choisissez un restaurant ou une boutique, vous remplissez votre panier et vous suivez votre commande.'),bloc('Pour les clients','Le paiement se fait à la livraison ou au retrait. La liste des restaurants dépend de votre ville, regardez sur le site.')]},
  {min:35,blocs:[bloc('À retenir','Trois idées : connaissez votre marge, suivez votre stock, séparez votre argent.'),bloc('Merci','Merci d\u2019avoir suivi ce live jusqu\u2019au bout. Le lien de l\u2019essai gratuit de quinze jours est dans la bio. À très bientôt.')]}
 ];
 // ====== Réponses aux commentaires (aucune IA externe : mots-clés + garde-fous) ======
