@@ -14,3 +14,16 @@ Page unique `scene.html` : un animateur automatique pour un live de 40 minutes.
 
 ## Étape suivante (non faite)
 Diffuser vers TikTok : OBS ou TikTok LIVE Studio avec cette page en « source navigateur » et le son du PC, depuis un ordinateur allumé. Lire le vrai chat TikTok et brancher un modèle d'IA exigent un serveur et une clé d'API payante.
+
+## Branchement de l'IA (prêt, à activer avec ta clé)
+`serveur.mjs` sert la page et envoie les questions du chat à l'API Claude. La clé reste sur l'ordinateur, jamais dans la page.
+
+```
+ANTHROPIC_API_KEY=ta_cle node docs/live-ia/serveur.mjs
+```
+Puis ouvrir http://127.0.0.1:8780/ (Node 18 ou plus récent).
+
+- Sans clé, ou si l'API répond mal : la page utilise ses réponses prévues.
+- L'IA doit s'appuyer sur la base vérifiée (même liste que la FAQ), répondre en 2-3 phrases, refuser impôts/droit/placements/hors sujet, ne rien promettre.
+- Plafonds : 12 questions par minute, 300 par session (`MAX_PAR_MINUTE`, `MAX_PAR_SESSION`). Modèle : `MODELE_IA` (défaut claude-haiku-5-5).
+- Non vérifié avec une vraie clé : testé uniquement contre un faux serveur. Les refus dépendent du comportement réel du modèle : à tester en privé avant tout public.

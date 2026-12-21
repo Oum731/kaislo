@@ -78,6 +78,14 @@ function repondre(txt){
  if(!best||score<2)return 'Bonne question. Je n\u2019ai pas de réponse sûre là-dessus, je préfère ne rien inventer. Reformulez avec un mot comme marge, stock, prix ou crédit.';
  return best[2];
 }
+async function repondreIA(q){
+ if(location.protocol==='file:')return repondre(q);
+ try{const c=new AbortController();const to=setTimeout(()=>c.abort(),8000);
+  const r=await fetch('/api/repondre',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({question:q}),signal:c.signal});clearTimeout(to);
+  if(r.ok){const j=await r.json();if(j&&j.reponse)return j.reponse}
+ }catch(e){}
+ return repondre(q);
+}
 // ====== Voix et affichage ======
 const $=id=>document.getElementById(id);
 let voix=null;function choisir(){const l=speechSynthesis.getVoices();voix=l.find(v=>/^fr/i.test(v.lang))||null}
@@ -96,7 +104,7 @@ async function lancer(){actif=true;t0=Date.now();const iv=setInterval(()=>{if(!a
  }
  actif=false;$('texte').textContent='Fin du test.';
 }
-async function traiterFile(){while(file.length&&actif){const q=file.shift();const r=repondre(q);const av={titre:$('titre').textContent,grand:$('grand').textContent,texte:$('texte').textContent};
+async function traiterFile(){while(file.length&&actif){const q=file.shift();const r=await repondreIA(q);const av={titre:$('titre').textContent,grand:$('grand').textContent,texte:$('texte').textContent};
  montrer({titre:'Question du chat',texte:'« '+q+' »',grand:''});await dire(r);montrer(av)}}
 $('go').onclick=()=>{if(!actif){speechSynthesis.cancel();lancer()}};
 $('stop').onclick=()=>{actif=false;speechSynthesis.cancel();$('sous').textContent=''};
