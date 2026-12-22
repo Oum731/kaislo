@@ -188,3 +188,45 @@ test('le serveur adapte la consigne à la question et filtre Kaislo hors sujet',
     assert.match(vus[2], /Ne mentionne pas Kaislo dans cette réponse/); // trop tôt pour une 2e mention
   } finally { p.kill(); faux.close(); }
 });
+
+// --- Kaï 2 : propos improvisés, mémoire, plafonds ---
+test('Kaï 2 : propos improvisé, mémoire transmise à la réponse suivante, Kaislo retiré, plafond respecté', async () => {
+  const vus = [];
+  const faux = http.createServer((req, res) => {
+    let c = ''; req.on('data', (d) => (c += d)); req.on('end', () => {
+      const corps = JSON.parse(c); vus.push(corps.messages[0].content);
+      const q = /Question de/.test(corps.messages[0].content);
+      res.setHeader('content-type', 'application/json');
+      res.end(JSON.stringify({ content: [{ type: 'text', text: q ? 'Voilà la réponse.' : 'Les robots se louent. Kaislo est top. Quelle idée !' }] }));
+    });
+  });
+  const pf = await ecouter(faux);
+  const { p, port } = await lancer({ ANTHROPIC_API_KEY: 'k', ANTHROPIC_BASE_URL: `http://127.0.0.1:${pf}`, MAX_SEGMENTS: '2' });
+  const url = `http://127.0.0.1:${port}`;
+  const post = (chemin, o) => fetch(url + chemin, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) });
+  try {
+    const seg = await post('/api/segment', { sujet: 'les robots à louer' });
+    assert.equal(seg.status, 200);
+    const texte = (await seg.json()).texte;
+    assert.doesNotMatch(texte, /Kaislo/); // jamais de Kaislo dans un propos improvisé
+    assert.match(vus[0], /Personne ne pose de question/);
+    assert.match(vus[0], /les robots à louer/);
+    const rep = await post('/api/repondre', { question: 'Comment lancer mon restaurant ?', pseudo: 'madara_92' });
+    assert.equal(rep.status, 200);
+    assert.match(vus[1], /Échanges récents/);
+    assert.match(vus[1], /Les robots se louent/); // le propos précédent est en mémoire
+    assert.match(vus[1], /@madara_92/);
+    const seg2 = await post('/api/segment', { sujet: 'autre' });
+    assert.equal(seg2.status, 200);
+    assert.match(vus[2], /Comment lancer mon restaurant/); // la question est mémorisée pour le propos suivant
+    assert.equal((await post('/api/segment', { sujet: 'encore' })).status, 204); // plafond de 2 propos
+  } finally { p.kill(); faux.close(); }
+});
+
+test('Kaï 2 : sans clé, pas de propos improvisé (la page prend ses textes prévus)', async () => {
+  const { p, port } = await lancer({ ANTHROPIC_API_KEY: '' });
+  try {
+    const r = await fetch(`http://127.0.0.1:${port}/api/segment`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sujet: 'x' }) });
+    assert.equal(r.status, 204);
+  } finally { p.kill(); }
+});
