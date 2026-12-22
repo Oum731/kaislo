@@ -71,7 +71,7 @@ test('les histoires, astuces, défis et invitations ne promettent rien et sont a
 test('une invitation par type de compte, dans l\'ordre des pastilles', () => {
   const invit = liste('INVITATIONS');
   assert.deepEqual(invit.map((i) => i[0]), ['Restaurant', 'Commerce', 'Client', 'Commercial', 'Livreur']);
-  const pastilles = [...scene.matchAll(/data-c="(\d)">([^<]+)</g)].map((m) => m[2]);
+  const pastilles = [...scene.matchAll(/class="puce" data-c="(\d)">([^<]+)</g)].map((m) => m[2]);
   assert.deepEqual(pastilles, invit.map((i) => i[0]));
   assert.match(invit[2][1], /Casablanca/); // la commande n'est ouverte qu'à Casablanca
 });
@@ -107,5 +107,24 @@ test('le serveur relaie les événements, ignore les doublons et les rejets', as
     assert.deepEqual(j.evenements.map((e) => e.type), ['chat', 'membre', 'cadeau']);
     const suite = await (await fetch(`${url}/api/evenements?apres=${j.evenements[1].id}`)).json();
     assert.deepEqual(suite.evenements.map((e) => e.type), ['cadeau']);
+  } finally { p.kill(); }
+});
+
+// --- Mode diffusion vertical : le CSS ne doit pas déborder sur la page normale ---
+test('le CSS du mode diffusion est entièrement préfixé et la page sert ?diffusion=1', async () => {
+  const css = scene.match(/<style>([\s\S]*?)<\/style>/)[1];
+  const bloc = css.slice(css.indexOf('#diff .ecran')).replace(/\/\*[\s\S]*?\*\//g, '');
+  const regles = [...bloc.matchAll(/([^{}]+)\{[^{}]*\}/g)].map((m) => m[1].trim());
+  assert.ok(regles.length > 30);
+  for (const r of regles) {
+    for (const sel of r.split(',')) {
+      assert.match(sel.trim(), /^(#diff|body\.diffusion)/, `règle sans préfixe : ${sel.trim().slice(0, 50)}`);
+    }
+  }
+  const { p, port } = await lancer({ ANTHROPIC_API_KEY: '' });
+  try {
+    const r = await fetch(`http://127.0.0.1:${port}/?diffusion=1`);
+    assert.equal(r.status, 200);
+    assert.match(await r.text(), /id="diff"/);
   } finally { p.kill(); }
 });

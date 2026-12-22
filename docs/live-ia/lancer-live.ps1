@@ -20,5 +20,8 @@ if ($compte) {
   Start-Process node -ArgumentList "docs/live-ia/lecteur-chat.mjs"
 }
 
-Start-Job { Start-Sleep -Seconds 2; Start-Process "http://127.0.0.1:8780/" } | Out-Null
+$vertical = Read-Host "Mode diffusion vertical pour TikTok LIVE Studio mobile ? (O/N)"
+$adresse = "http://127.0.0.1:8780/"
+if ($vertical -match '^[oOyY]') { $adresse = $adresse + "?diffusion=1" }
+Start-Job -ArgumentList $adresse { param($u) Start-Sleep -Seconds 2; Start-Process $u } | Out-Null
 node docs/live-ia/serveur.mjs
