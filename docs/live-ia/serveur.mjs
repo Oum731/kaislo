@@ -91,7 +91,8 @@ const serveur = http.createServer(async (req, res) => {
     res.writeHead(200);
     return res.end(JSON.stringify({ evenements: evenements.filter((e) => e.id > apres).slice(0, 30) }));
   }
-  if (req.method === 'GET' && (req.url === '/' || req.url === '/scene.html')) {
+  const chemin = new URL(req.url, 'http://x').pathname; // la page s'ouvre aussi avec ?diffusion=1
+  if (req.method === 'GET' && (chemin === '/' || chemin === '/scene.html')) {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
     return res.end(fs.readFileSync(path.join(dossier, 'scene.html')));
   }

@@ -50,3 +50,6 @@ Double-clique sur `docs/live-ia/lancer-live.bat` : il demande la clé API (masqu
 - **Manuel :** `TIKTOK_COMPTE=nom node docs/live-ia/lecteur-chat.mjs` (clé Euler : `EULER_API_KEY`). Le live doit être démarré avant.
 - **Filtres :** les messages avec lien, les commandes (`!` ou `/`), les messages de moins de 3 caractères et les doublons de moins de 30 s sont ignorés ; les textes sont limités à 300 caractères.
 - **Non testé contre TikTok** par l'auteur : seul le relais local (serveur et page) est testé. Si la connexion échoue 5 fois, le lecteur s'arrête et le live continue en chat manuel.
+
+## Mode diffusion vertical (9:16)
+Ouvre `http://127.0.0.1:8780/?diffusion=1` : une scène verticale (marché Kaislo, Kaï au centre, bannière de file d'attente, bannière des comptes à créer, sous-titres) remplit la fenêtre, avec des bandes sombres si la fenêtre n'est pas en 9:16. Pour une capture propre dans TikTok LIVE Studio (affichage mobile), donne à la fenêtre du navigateur une forme de téléphone (haute et étroite). Clique sur **Démarrer**, puis **H** masque la barre de commandes ; **H** la rappelle. La mention « Animé par une IA » reste affichée.
