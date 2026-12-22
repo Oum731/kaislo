@@ -62,3 +62,6 @@ Ouvre `http://127.0.0.1:8780/?diffusion=1` : une scène verticale (marché Kaisl
 
 ## Mise à jour sans re-télécharger le ZIP
 Double-clique sur `docs/live-ia/mettre-a-jour.bat` : il télécharge la dernière version depuis GitHub et remplace les fichiers de `docs/live-ia` (sans toucher à `node_modules`). `lancer-live.bat` propose aussi la mise à jour avant de démarrer. Les fichiers `.bat` et `mettre-a-jour.ps1` ne sont pas remplacés : pour les changer, re-télécharge le ZIP une fois. Alternative : installer Git, faire `git clone https://github.com/Oum731/kaislo`, puis `git pull` avant chaque live. Non testé sous Windows par l'auteur.
+
+## Fenêtre propre pour la capture (sans onglets ni barre d'adresse)
+Sinon la capture montre le navigateur (onglets, adresse 127.0.0.1) aux spectateurs. `lancer-live.bat` ouvre le mode vertical en **fenêtre d'application** (Edge ou Chrome, `--app`, 540 x 1000). À la main : `msedge --app="http://127.0.0.1:8780/?diffusion=1" --window-size=540,1000`. Dans TikTok LIVE Studio, capture cette fenêtre en **Affichage mobile** (vertical) et recadre la source pour qu'elle remplisse l'écran.
