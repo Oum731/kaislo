@@ -1,10 +1,24 @@
 # Lance le live IA : demande la clé API (masquée), ouvre la page puis démarre le serveur.
-# La clé reste seulement dans cette fenêtre et disparaît quand tu la fermes.
+# Facultatif : lit aussi le chat de ton live TikTok (bibliothèque non officielle, voir LISEZMOI.md).
+# Les clés restent seulement dans ces fenêtres et disparaissent quand tu les fermes.
 $ErrorActionPreference = 'Stop'
 $racine = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 Set-Location $racine
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Write-Host "Node.js n'est pas installé (nodejs.org, version LTS)."; exit 1 }
-$cle = Read-Host "Colle ta cle API (elle ne s'affiche pas)" -AsSecureString
-$env:ANTHROPIC_API_KEY = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($cle))
+function Lire-Secret($invite) {
+  $s = Read-Host $invite -AsSecureString
+  return [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
+}
+$env:ANTHROPIC_API_KEY = Lire-Secret "Colle ta cle API Claude (elle ne s'affiche pas)"
+
+$compte = Read-Host "Compte TikTok dont lire le chat, sans @ (laisse vide pour le chat manuel)"
+if ($compte) {
+  $env:TIKTOK_COMPTE = $compte.TrimStart('@').Trim()
+  $euler = Lire-Secret "Cle Euler Stream (facultative, Entree pour passer)"
+  if ($euler) { $env:EULER_API_KEY = $euler }
+  if (-not (Test-Path "docs/live-ia/node_modules/tiktok-live-connector")) { npm install --prefix docs/live-ia }
+  Start-Process node -ArgumentList "docs/live-ia/lecteur-chat.mjs"
+}
+
 Start-Job { Start-Sleep -Seconds 2; Start-Process "http://127.0.0.1:8780/" } | Out-Null
 node docs/live-ia/serveur.mjs

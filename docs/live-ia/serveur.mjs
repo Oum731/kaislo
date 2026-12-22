@@ -6,6 +6,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { traduire } from './evenements.mjs';
 
 const dossier = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8780);
@@ -56,7 +57,40 @@ async function demander(question) {
   return t.slice(0, 700);
 }
 
+// Événements du chat (envoyés par lecteur-chat.mjs ou par la page), lus par la page toutes les 1,5 s
+const evenements = [];
+let prochainId = 1;
+const recents = new Map(); // pseudo+texte -> instant, pour ignorer les doublons de moins de 30 s
+const posts = [];
+const local = (req) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
+
 const serveur = http.createServer(async (req, res) => {
+  if (req.method === 'POST' && req.url === '/api/evenement') {
+    res.setHeader('content-type', 'application/json; charset=utf-8');
+    const now = Date.now();
+    while (posts.length && now - posts[0] > 60000) posts.shift();
+    if (!local(req) || posts.length >= 120) { res.writeHead(429); return res.end('{}'); }
+    posts.push(now);
+    let corps = '';
+    for await (const c of req) { corps += c; if (corps.length > 4000) break; }
+    let brut = {};
+    try { brut = JSON.parse(corps); } catch {}
+    const e = traduire(brut.type, brut);
+    if (!e) { res.writeHead(204); return res.end(); }
+    const cle = `${e.type}|${e.pseudo}|${e.texte ?? ''}`;
+    for (const [k, t] of recents) if (now - t > 30000) recents.delete(k);
+    if (e.type !== 'cadeau' && recents.has(cle)) { res.writeHead(204); return res.end(); }
+    recents.set(cle, now);
+    evenements.push({ id: prochainId++, ...e });
+    if (evenements.length > 80) evenements.shift();
+    res.writeHead(200); return res.end(JSON.stringify({ ok: true }));
+  }
+  if (req.method === 'GET' && req.url.startsWith('/api/evenements')) {
+    res.setHeader('content-type', 'application/json; charset=utf-8');
+    const apres = Number(new URL(req.url, 'http://x').searchParams.get('apres')) || 0;
+    res.writeHead(200);
+    return res.end(JSON.stringify({ evenements: evenements.filter((e) => e.id > apres).slice(0, 30) }));
+  }
   if (req.method === 'GET' && (req.url === '/' || req.url === '/scene.html')) {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
     return res.end(fs.readFileSync(path.join(dossier, 'scene.html')));
