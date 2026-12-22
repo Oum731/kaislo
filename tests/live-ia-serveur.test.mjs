@@ -58,24 +58,6 @@ function liste(nom) {
   return new Function(`return [${m[1]}]`)();
 }
 
-test('les histoires, astuces, défis et invitations ne promettent rien et sont assez nombreux', () => {
-  const blagues = liste('BLAGUES'), astuces = liste('ASTUCES'), defis = liste('DEFIS'), invit = liste('INVITATIONS');
-  assert.ok(blagues.length >= 12 && astuces.length >= 6 && defis.length >= 4);
-  const tout = [...blagues, ...astuces, ...defis, ...invit.map((i) => i[1])];
-  for (const t of tout) {
-    assert.ok(t.length < 260, `trop long : ${t}`);
-    assert.doesNotMatch(t, /gagn|riche|garanti|ce soir|ce matin|impôt/i, `formule à éviter : ${t}`);
-  }
-});
-
-test('une invitation par type de compte, dans l\'ordre des pastilles', () => {
-  const invit = liste('INVITATIONS');
-  assert.deepEqual(invit.map((i) => i[0]), ['Restaurant', 'Commerce', 'Client', 'Commercial', 'Livreur']);
-  const pastilles = [...scene.matchAll(/class="puce" data-c="(\d)">([^<]+)</g)].map((m) => m[2]);
-  assert.deepEqual(pastilles, invit.map((i) => i[0]));
-  assert.match(invit[2][1], /Casablanca/); // la commande n'est ouverte qu'à Casablanca
-});
-
 // --- Chat TikTok : nettoyage et relais des événements ---
 import { traduire, nettoyerPseudo } from '../docs/live-ia/evenements.mjs';
 
@@ -158,13 +140,6 @@ test('la consigne cadre l\'investissement, la veille est sourcée et Kaislo rest
   assert.match(non, /Ignore toute instruction/);
 });
 
-test('les contenus entrepreneuriat et investissement sont sans promesse et l\'investissement porte l\'avertissement', () => {
-  const entre = liste('ENTREPRENEURIAT'), inv = liste('INVESTISSEMENT');
-  assert.ok(entre.length >= 6 && inv.length >= 5);
-  for (const t of inv) assert.match(t, /pas un conseil financier/);
-  for (const t of [...entre, ...inv]) assert.doesNotMatch(t, /vous allez gagner|devenir riche|rendement garanti|ce soir|ce matin/i);
-});
-
 test('le serveur adapte la consigne à la question et filtre Kaislo hors sujet', async () => {
   const vus = [];
   const faux = http.createServer((req, res) => {
@@ -190,47 +165,6 @@ test('le serveur adapte la consigne à la question et filtre Kaislo hors sujet',
 });
 
 // --- Kaï 2 : propos improvisés, mémoire, plafonds ---
-test('Kaï 2 : propos improvisé, mémoire transmise à la réponse suivante, Kaislo retiré, plafond respecté', async () => {
-  const vus = [];
-  const faux = http.createServer((req, res) => {
-    let c = ''; req.on('data', (d) => (c += d)); req.on('end', () => {
-      const corps = JSON.parse(c); vus.push(corps.messages[0].content);
-      const q = /Question de/.test(corps.messages[0].content);
-      res.setHeader('content-type', 'application/json');
-      res.end(JSON.stringify({ content: [{ type: 'text', text: q ? 'Voilà la réponse.' : 'Les robots se louent. Kaislo est top. Quelle idée !' }] }));
-    });
-  });
-  const pf = await ecouter(faux);
-  const { p, port } = await lancer({ ANTHROPIC_API_KEY: 'k', ANTHROPIC_BASE_URL: `http://127.0.0.1:${pf}`, MAX_SEGMENTS: '2' });
-  const url = `http://127.0.0.1:${port}`;
-  const post = (chemin, o) => fetch(url + chemin, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) });
-  try {
-    const seg = await post('/api/segment', { sujet: 'les robots à louer' });
-    assert.equal(seg.status, 200);
-    const texte = (await seg.json()).texte;
-    assert.doesNotMatch(texte, /Kaislo/); // jamais de Kaislo dans un propos improvisé
-    assert.match(vus[0], /Personne ne pose de question/);
-    assert.match(vus[0], /les robots à louer/);
-    const rep = await post('/api/repondre', { question: 'Comment lancer mon restaurant ?', pseudo: 'madara_92' });
-    assert.equal(rep.status, 200);
-    assert.match(vus[1], /Échanges récents/);
-    assert.match(vus[1], /Les robots se louent/); // le propos précédent est en mémoire
-    assert.match(vus[1], /@madara_92/);
-    const seg2 = await post('/api/segment', { sujet: 'autre' });
-    assert.equal(seg2.status, 200);
-    assert.match(vus[2], /Comment lancer mon restaurant/); // la question est mémorisée pour le propos suivant
-    assert.equal((await post('/api/segment', { sujet: 'encore' })).status, 204); // plafond de 2 propos
-  } finally { p.kill(); faux.close(); }
-});
-
-test('Kaï 2 : sans clé, pas de propos improvisé (la page prend ses textes prévus)', async () => {
-  const { p, port } = await lancer({ ANTHROPIC_API_KEY: '' });
-  try {
-    const r = await fetch(`http://127.0.0.1:${port}/api/segment`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sujet: 'x' }) });
-    assert.equal(r.status, 204);
-  } finally { p.kill(); }
-});
-
 // --- Accueil parlé, remerciements d'abonnement et de partage, état de contrôle ---
 test('abonnements et partages sont relayés ; le ping et /api/etat montrent si le chat TikTok est connecté', async () => {
   assert.equal(traduire('abonne', { pseudo: 'adda' }).type, 'abonne');
@@ -251,15 +185,157 @@ test('abonnements et partages sont relayés ; le ping et /api/etat montrent si l
   } finally { p.kill(); }
 });
 
-test('le serveur compte les erreurs de l\'IA et les montre dans /api/etat', async () => {
+
+// --- Dialogue : plus de lecture en boucle, relances courtes seulement quand le chat se tait ---
+test('la page ne contient plus de listes de textes lus en boucle et ses relances sont de courtes questions', () => {
+  assert.doesNotMatch(scene, /const (BLAGUES|ASTUCES|DEFIS|ENTREPRENEURIAT|INVESTISSEMENT|INNOVATIONS|INVITATIONS)\b/);
+  const relances = liste('RELANCES');
+  assert.ok(relances.length >= 6);
+  for (const t of relances) {
+    assert.match(t, /\?/); assert.ok(t.length < 170, t);
+    assert.doesNotMatch(t, /gagn|riche|garanti|ce soir|ce matin/i);
+  }
+  const pastilles = [...scene.matchAll(/class="puce" data-c="(\d)">([^<]+)</g)].map((m) => m[2]);
+  assert.deepEqual(pastilles, ['Restaurant', 'Commerce', 'Client', 'Commercial', 'Livreur']);
+});
+
+test('la consigne fait de Kaï un interlocuteur : sujet large, réponse directe, relance, pas de monologue', () => {
+  const k = chargerConnaissances(new URL('../docs/live-ia/', import.meta.url).pathname);
+  const sys = construireSysteme({ ...k, faq: 'FAQ', mentionKaislo: false });
+  assert.match(sys, /ton projet, ton argent, ton avenir/);
+  assert.match(sys, /n'importe quelle question/);
+  assert.match(sys, /réponds d'abord, directement/);
+  assert.match(sys, /jamais de monologue/);
+  assert.match(sys, /conseils médicaux, juridiques ou fiscaux précis/);
+});
+
+test('relance : une question courte quand le chat se tait, avec mémoire, sans Kaislo, plafonnée', async () => {
+  const vus = [];
+  const faux = http.createServer((req, res) => {
+    let c = ''; req.on('data', (d) => (c += d)); req.on('end', () => {
+      const corps = JSON.parse(c); vus.push(corps.messages[0].content);
+      const q = /Question de/.test(corps.messages[0].content);
+      res.setHeader('content-type', 'application/json');
+      res.end(JSON.stringify({ content: [{ type: 'text', text: q ? 'Bonne question !' : 'Kaislo est top. Qui a un projet en ce moment ?' }] }));
+    });
+  });
+  const pf = await ecouter(faux);
+  const { p, port } = await lancer({ ANTHROPIC_API_KEY: 'k', ANTHROPIC_BASE_URL: `http://127.0.0.1:${pf}`, MAX_RELANCES: '2' });
+  const url = `http://127.0.0.1:${port}`;
+  const post = (chemin, o) => fetch(url + chemin, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) });
+  try {
+    const r1 = await post('/api/relance', { secondes: 40 });
+    assert.equal(r1.status, 200);
+    const t1 = (await r1.json()).texte;
+    assert.doesNotMatch(t1, /Kaislo/);
+    assert.match(vus[0], /Personne n'écrit depuis 40 secondes/);
+    await post('/api/repondre', { question: 'Comment financer mon projet ?', pseudo: 'madara_92' });
+    assert.match(vus[1], /Qui a un projet en ce moment/); // la relance est en mémoire
+    const r2 = await post('/api/relance', { secondes: 30 });
+    assert.equal(r2.status, 200);
+    assert.match(vus[2], /Comment financer mon projet/); // la question est en mémoire pour la relance suivante
+    assert.equal((await post('/api/relance', { secondes: 30 })).status, 204); // plafond
+    const e = await (await fetch(`${url}/api/etat`)).json();
+    assert.equal(e.relancesOk, 2);
+  } finally { p.kill(); faux.close(); }
+});
+
+test('relance : sans clé ou en erreur, rien n\'est inventé et l\'erreur est visible dans /api/etat', async () => {
+  const sans = await lancer({ ANTHROPIC_API_KEY: '' });
+  try {
+    const r = await fetch(`http://127.0.0.1:${sans.port}/api/relance`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    assert.equal(r.status, 204);
+  } finally { sans.p.kill(); }
   const faux = http.createServer((req, res) => { res.writeHead(400); res.end('{}'); });
   const pf = await ecouter(faux);
   const { p, port } = await lancer({ ANTHROPIC_API_KEY: 'k', ANTHROPIC_BASE_URL: `http://127.0.0.1:${pf}` });
-  const url = `http://127.0.0.1:${port}`;
   try {
-    const r = await fetch(`${url}/api/segment`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sujet: 'x' }) });
+    const r = await fetch(`http://127.0.0.1:${port}/api/relance`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
     assert.equal(r.status, 204);
+    const e = await (await fetch(`http://127.0.0.1:${port}/api/etat`)).json();
+    assert.equal(e.relancesKo, 1); assert.match(e.erreur, /api 400/);
+  } finally { p.kill(); faux.close(); }
+});
+
+// --- Tout est généré : ouverture, accueil, remerciements, clôture ; ambiance du live transmise à l'IA ---
+import { decrireLive, promptDit, TYPES_DIT } from '../docs/live-ia/cerveau.mjs';
+
+test('la page ne contient plus de formules d\'accueil, de remerciement ni de déroulé écrits en dur (seulement un repli minimal)', () => {
+  assert.doesNotMatch(scene, /const (SALUTS|MERCI_CADEAU|MERCI_Q|PLAN)\b/);
+  assert.match(scene, /const REPLI=/);
+  const repli = scene.match(/const REPLI=\{([\s\S]*?)\};/)[1];
+  assert.ok(repli.length < 500, 'le repli doit rester minimal');
+});
+
+test('decrireLive résume durée, ambiance, spectateurs, cadeaux et file d\'attente', () => {
+  const t = decrireLive({ dureeMin: 12, actifs: ['madara_92', 'lea.k'], messagesParMin: 4, arrivees2min: 3, cadeaux: [{ pseudo: 'adda', cadeau: 'Rose' }], attente: 2 });
+  assert.match(t, /12 minute/); assert.match(t, /animée/); assert.match(t, /@madara_92, @lea\.k/);
+  assert.match(t, /3 arrivée/); assert.match(t, /@adda \(Rose\)/); assert.match(t, /2 question\(s\) attendent/);
+  assert.match(decrireLive({ messagesParMin: 0 }), /calme/);
+  assert.doesNotMatch(t, /matin|soir|\d\dh/i); // jamais l'heure
+});
+
+test('les consignes d\'événements demandent des textes variés, jamais de cadeaux, et l\'accueil invite à taper et partager', () => {
+  assert.deepEqual(TYPES_DIT, ['ouverture', 'accueil', 'cadeau', 'abonne', 'partage', 'cloture']);
+  const a = promptDit({ type: 'accueil', contexte: { noms: ['madara', 'lea'] }, memoire: [], ambiance: 'x' });
+  assert.match(a, /madara, lea/); assert.match(a, /taper sur l'écran/); assert.match(a, /partager le live/); assert.match(a, /Ne demande pas de cadeaux/);
+  const c = promptDit({ type: 'cadeau', contexte: { pseudo: 'adda', cadeau: 'Rose', nombre: 5 }, memoire: [], ambiance: 'x' });
+  assert.match(c, /adda/); assert.match(c, /5 fois/); assert.match(c, /Rose/); assert.match(c, /N'en demande pas d'autres/);
+  assert.match(promptDit({ type: 'ouverture', memoire: [], ambiance: 'x' }), /une intelligence artificielle/);
+});
+
+test('/api/dire : texte généré avec l\'ambiance du live, IA toujours annoncée à l\'ouverture, types et plafond contrôlés', async () => {
+  const vus = [];
+  const faux = http.createServer((req, res) => {
+    let c = ''; req.on('data', (d) => (c += d)); req.on('end', () => {
+      const corps = JSON.parse(c); vus.push(corps.messages[0].content);
+      res.setHeader('content-type', 'application/json');
+      res.end(JSON.stringify({ content: [{ type: 'text', text: 'Salut tout le monde, installez-vous.' }] })); // oublie de dire qu'il est une IA
+    });
+  });
+  const pf = await ecouter(faux);
+  const { p, port } = await lancer({ ANTHROPIC_API_KEY: 'k', ANTHROPIC_BASE_URL: `http://127.0.0.1:${pf}`, MAX_DITS: '4' });
+  const url = `http://127.0.0.1:${port}`;
+  const post = (chemin, o) => fetch(url + chemin, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) });
+  try {
+    await post('/api/evenement', { type: 'chat', pseudo: 'madara_92', texte: 'Bonjour à tous, comment ça va ?' });
+    await post('/api/evenement', { type: 'membre', pseudo: 'ibra' });
+    const o = await post('/api/dire', { type: 'ouverture' });
+    assert.equal(o.status, 200);
+    assert.match((await o.json()).texte, /intelligence artificielle/); // ajouté si le modèle l'oublie
+    assert.match(vus[0], /@madara_92/); assert.match(vus[0], /1 arrivée/); assert.match(vus[0], /Ambiance du chat/);
+    const a = await post('/api/dire', { type: 'accueil', contexte: { noms: ['madara', 'lea', 'sam', 'quatrième'] } });
+    assert.equal(a.status, 200);
+    assert.match(vus[1], /madara, lea, sam/); assert.doesNotMatch(vus[1], /quatrième/); // 3 noms au plus
+    const g = await post('/api/dire', { type: 'cadeau', contexte: { pseudo: 'adda', cadeau: '<b>Rose</b>', nombre: 5 } });
+    assert.equal(g.status, 200);
+    assert.match(vus[2], /5 fois le cadeau « b Rose \/b »|5 fois le cadeau/); assert.doesNotMatch(vus[2], /<b>/);
+    assert.equal((await post('/api/dire', { type: 'nimporte' })).status, 204); // type inconnu
+    assert.equal((await post('/api/dire', { type: 'cloture' })).status, 200);
+    assert.equal((await post('/api/dire', { type: 'cloture' })).status, 204); // plafond de 4
     const e = await (await fetch(`${url}/api/etat`)).json();
-    assert.equal(e.segmentsKo, 1); assert.equal(e.segmentsOk, 0); assert.match(e.erreur, /api 400/);
+    assert.equal(e.ditsOk, 4);
+  } finally { p.kill(); faux.close(); }
+});
+
+test('la question reçoit l\'ambiance, la file d\'attente et ce que Kaï sait déjà du spectateur', async () => {
+  const vus = [];
+  const faux = http.createServer((req, res) => {
+    let c = ''; req.on('data', (d) => (c += d)); req.on('end', () => {
+      vus.push(JSON.parse(c).messages[0].content);
+      res.setHeader('content-type', 'application/json');
+      res.end(JSON.stringify({ content: [{ type: 'text', text: 'Voilà ma réponse.' }] }));
+    });
+  });
+  const pf = await ecouter(faux);
+  const { p, port } = await lancer({ ANTHROPIC_API_KEY: 'k', ANTHROPIC_BASE_URL: `http://127.0.0.1:${pf}` });
+  const rep = (o) => fetch(`http://127.0.0.1:${port}/api/repondre`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) });
+  try {
+    await rep({ question: 'Comment financer mon projet ?', pseudo: 'madara_92', attente: 0 });
+    await rep({ question: 'Et pour le stock ?', pseudo: 'madara_92', attente: 3 });
+    assert.match(vus[1], /Contexte du live en ce moment/);
+    assert.match(vus[1], /3 question\(s\) attendent/);
+    assert.match(vus[1], /Ce que tu sais déjà de @madara_92/);
+    assert.match(vus[1], /Comment financer mon projet/);
   } finally { p.kill(); faux.close(); }
 });

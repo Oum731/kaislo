@@ -18,7 +18,11 @@ const LIEN = /https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|io|me|ly|co)\b/i;
 export function traduire(type, brut) {
   const pseudo = nettoyerPseudo(brut?.pseudo);
   if (type === 'membre') return pseudo ? { type, pseudo } : null;
-  if (type === 'cadeau') return { type, pseudo };
+  if (type === 'cadeau') {
+    const cadeau = nettoyerTexte(brut?.cadeau, 40) || null;
+    const nombre = Math.min(999, Math.max(1, Math.floor(Number(brut?.nombre) || 1)));
+    return { type, pseudo, cadeau, nombre };
+  }
   if (type === 'abonne' || type === 'partage') return pseudo ? { type, pseudo } : null;
   if (type !== 'chat') return null;
   const texte = nettoyerTexte(brut?.texte);
