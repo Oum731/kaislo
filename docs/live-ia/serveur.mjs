@@ -6,8 +6,8 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { traduire } from './evenements.mjs';
-import { chargerConnaissances, construireSysteme, peutMentionnerKaislo, retirerKaislo } from './cerveau.mjs';
+import { traduire, nettoyerPseudo } from './evenements.mjs';
+import { chargerConnaissances, construireSysteme, peutMentionnerKaislo, retirerKaislo, formaterMemoire, promptSegment } from './cerveau.mjs';
 
 const dossier = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8780);
@@ -16,6 +16,8 @@ const BASE = process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com';
 const MODELE = process.env.MODELE_IA || 'claude-haiku-5-5';
 const MAX_PAR_MINUTE = Number(process.env.MAX_PAR_MINUTE || 12);
 const MAX_PAR_SESSION = Number(process.env.MAX_PAR_SESSION || 300);
+const MAX_SEGMENTS = Number(process.env.MAX_SEGMENTS || 250); // propos improvisés par session
+const MAX_SEGMENTS_PAR_MINUTE = Number(process.env.MAX_SEGMENTS_PAR_MINUTE || 6);
 
 // Réponses vérifiées, extraites de scene.html : l'IA doit s'y tenir.
 const html = fs.readFileSync(path.join(dossier, 'scene.html'), 'utf8');
@@ -27,10 +29,12 @@ const connaissances = chargerConnaissances(dossier);
 let depuisMention = 3; // réponses données depuis la dernière mention de Kaislo (3 = autorisé dès que la question s'y prête)
 
 const compteur = { session: 0, fenetre: [] };
+let segmentsSession = 0, segmentsMinute = [];
 
-async function demander(question) {
-  const mentionKaislo = peutMentionnerKaislo(question, depuisMention);
-  const systeme = construireSysteme({ ...connaissances, faq: base, mentionKaislo });
+const memoire = []; // derniers échanges et propos : { qui, texte }
+const retenir = (qui, texte) => { memoire.push({ qui, texte: texte.slice(0, 220) }); while (memoire.length > 10) memoire.shift(); };
+
+async function appeler(systeme, utilisateur) {
   const r = await fetch(`${BASE}/v1/messages`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-api-key': CLE, 'anthropic-version': '2023-06-01' },
@@ -39,7 +43,7 @@ async function demander(question) {
       max_tokens: 1200,
       output_config: { effort: 'low' },
       system: systeme,
-      messages: [{ role: 'user', content: `Question d'un spectateur du live : « ${question} »` }],
+      messages: [{ role: 'user', content: utilisateur }],
     }),
     signal: AbortSignal.timeout(7000),
   });
@@ -47,9 +51,25 @@ async function demander(question) {
   const j = await r.json();
   const t = (j.content || []).filter((b) => b.type === 'text').map((b) => b.text).join(' ').trim();
   if (!t) throw new Error('vide');
-  let sortie = t.slice(0, 900);
+  return t.slice(0, 900);
+}
+
+async function demander(question, pseudo) {
+  const mentionKaislo = peutMentionnerKaislo(question, depuisMention);
+  const systeme = construireSysteme({ ...connaissances, faq: base, mentionKaislo });
+  const qui = pseudo ? `@${pseudo}` : 'un spectateur';
+  const t = await appeler(systeme, `Échanges récents :\n${formaterMemoire(memoire)}\n\nQuestion de ${qui} : « ${question} »`);
+  let sortie = t;
   if (!mentionKaislo) sortie = retirerKaislo(sortie);
   depuisMention = /kaislo/i.test(sortie) ? 0 : depuisMention + 1;
+  retenir(qui, question); retenir('Kaï', sortie);
+  return sortie;
+}
+
+async function produireSegment(sujet) {
+  const systeme = construireSysteme({ ...connaissances, faq: base, mentionKaislo: false });
+  const sortie = retirerKaislo(await appeler(systeme, promptSegment({ sujet, memoire })));
+  retenir('Kaï (propos)', sortie);
   return sortie;
 }
 
@@ -99,8 +119,8 @@ const serveur = http.createServer(async (req, res) => {
   if (req.method === 'POST' && req.url === '/api/repondre') {
     let corps = '';
     for await (const c of req) { corps += c; if (corps.length > 4000) break; }
-    let question = '';
-    try { question = String(JSON.parse(corps).question || '').trim().slice(0, 300); } catch {}
+    let question = '', pseudo = null;
+    try { const o = JSON.parse(corps); question = String(o.question || '').trim().slice(0, 300); pseudo = nettoyerPseudo(o.pseudo); } catch {}
     res.setHeader('content-type', 'application/json; charset=utf-8');
     const maintenant = Date.now();
     compteur.fenetre = compteur.fenetre.filter((t) => maintenant - t < 60000);
@@ -109,10 +129,30 @@ const serveur = http.createServer(async (req, res) => {
     }
     compteur.session++; compteur.fenetre.push(maintenant);
     try {
-      const reponse = await demander(question);
+      const reponse = await demander(question, pseudo);
       res.writeHead(200); return res.end(JSON.stringify({ reponse }));
     } catch (e) {
       console.error('IA indisponible :', e.message);
+      res.writeHead(204); return res.end();
+    }
+  }
+  if (req.method === 'POST' && req.url === '/api/segment') {
+    let corps = '';
+    for await (const c of req) { corps += c; if (corps.length > 2000) break; }
+    let sujet = '';
+    try { sujet = String(JSON.parse(corps).sujet || '').trim().slice(0, 120); } catch {}
+    res.setHeader('content-type', 'application/json; charset=utf-8');
+    const maintenant = Date.now();
+    segmentsMinute = segmentsMinute.filter((t) => maintenant - t < 60000);
+    if (!sujet || !CLE || segmentsSession >= MAX_SEGMENTS || segmentsMinute.length >= MAX_SEGMENTS_PAR_MINUTE) {
+      res.writeHead(204); return res.end();
+    }
+    segmentsSession++; segmentsMinute.push(maintenant);
+    try {
+      const texte = await produireSegment(sujet);
+      res.writeHead(200); return res.end(JSON.stringify({ texte }));
+    } catch (e) {
+      console.error('Propos indisponible :', e.message);
       res.writeHead(204); return res.end();
     }
   }
