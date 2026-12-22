@@ -73,3 +73,8 @@ Sinon la capture montre le navigateur (onglets, adresse 127.0.0.1) aux spectateu
 - **Voix :** sur Edge, une voix française « naturelle / en ligne » est choisie par défaut. Menu pour en changer (choix mémorisé).
 - **Bouche et regard :** la bouche suit les mots quand le navigateur fournit les limites de mots, sinon elle bat en continu. Kaï lève les yeux quand il réfléchit.
 - **Coût :** un appel pour chaque propos et chaque réponse. Plafonds : 6 propos par minute et 250 par session (`MAX_SEGMENTS_PAR_MINUTE`, `MAX_SEGMENTS`), plus ceux des réponses. Pour un modèle plus fin : `MODELE_IA=claude-sonnet-5-5` (plus cher). À vérifier dans la console après un essai.
+
+## Accueil parlé, remerciements et barre d'état
+- **Accueil parlé :** les nouveaux venus sont salués à voix haute, jusqu'à 3 noms à la fois, au plus toutes les 12 secondes, en interrompant le propos en cours entre deux phrases. Chaque pseudo n'est salué qu'une fois par session. Bouton **Simuler une arrivée** pour tester sans lecteur.
+- **Abonnements et partages** du live : remerciement par pseudo (en plus des cadeaux).
+- **Barre d'état** (en bas, avec les commandes) : « IA : n propos, m réponses » ou l'erreur renvoyée, et « Chat TikTok : connecté / non connecté ». Si elle affiche une erreur ou « pas de clé », Kaï retombe sur ses textes prévus : c'est ce qui donne l'impression de boucle. Recopie-moi ce message en cas de problème.

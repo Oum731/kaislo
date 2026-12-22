@@ -30,6 +30,7 @@ let depuisMention = 3; // réponses données depuis la dernière mention de Kais
 
 const compteur = { session: 0, fenetre: [] };
 let segmentsSession = 0, segmentsMinute = [];
+const etat = { segmentsOk: 0, segmentsKo: 0, reponsesOk: 0, reponsesKo: 0, erreur: null, ping: 0 }; // pour l'affichage de contrôle
 
 const memoire = []; // derniers échanges et propos : { qui, texte }
 const retenir = (qui, texte) => { memoire.push({ qui, texte: texte.slice(0, 220) }); while (memoire.length > 10) memoire.shift(); };
@@ -91,6 +92,7 @@ const serveur = http.createServer(async (req, res) => {
     for await (const c of req) { corps += c; if (corps.length > 4000) break; }
     let brut = {};
     try { brut = JSON.parse(corps); } catch {}
+    if (brut.type === 'ping') { etat.ping = Date.now(); res.writeHead(204); return res.end(); }
     const e = traduire(brut.type, brut);
     if (!e) { res.writeHead(204); return res.end(); }
     const cle = `${e.type}|${e.pseudo}|${e.texte ?? ''}`;
@@ -100,6 +102,10 @@ const serveur = http.createServer(async (req, res) => {
     evenements.push({ id: prochainId++, ...e });
     if (evenements.length > 80) evenements.shift();
     res.writeHead(200); return res.end(JSON.stringify({ ok: true }));
+  }
+  if (req.method === 'GET' && req.url.split('?')[0] === '/api/etat') {
+    res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' });
+    return res.end(JSON.stringify({ cle: !!CLE, modele: MODELE, ...etat, chat: Date.now() - etat.ping < 60000 }));
   }
   if (req.method === 'GET' && req.url.split('?')[0] === '/api/veille') {
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' });
@@ -130,8 +136,10 @@ const serveur = http.createServer(async (req, res) => {
     compteur.session++; compteur.fenetre.push(maintenant);
     try {
       const reponse = await demander(question, pseudo);
+      etat.reponsesOk++;
       res.writeHead(200); return res.end(JSON.stringify({ reponse }));
     } catch (e) {
+      etat.reponsesKo++; etat.erreur = e.message;
       console.error('IA indisponible :', e.message);
       res.writeHead(204); return res.end();
     }
@@ -150,8 +158,10 @@ const serveur = http.createServer(async (req, res) => {
     segmentsSession++; segmentsMinute.push(maintenant);
     try {
       const texte = await produireSegment(sujet);
+      etat.segmentsOk++;
       res.writeHead(200); return res.end(JSON.stringify({ texte }));
     } catch (e) {
+      etat.segmentsKo++; etat.erreur = e.message;
       console.error('Propos indisponible :', e.message);
       res.writeHead(204); return res.end();
     }

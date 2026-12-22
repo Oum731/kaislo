@@ -230,3 +230,36 @@ test('Kaï 2 : sans clé, pas de propos improvisé (la page prend ses textes pr�
     assert.equal(r.status, 204);
   } finally { p.kill(); }
 });
+
+// --- Accueil parlé, remerciements d'abonnement et de partage, état de contrôle ---
+test('abonnements et partages sont relayés ; le ping et /api/etat montrent si le chat TikTok est connecté', async () => {
+  assert.equal(traduire('abonne', { pseudo: 'adda' }).type, 'abonne');
+  assert.equal(traduire('partage', { pseudo: 'lea.k' }).type, 'partage');
+  assert.equal(traduire('abonne', { pseudo: '😀' }), null);
+  const { p, port } = await lancer({ ANTHROPIC_API_KEY: '' });
+  const url = `http://127.0.0.1:${port}`;
+  const post = (o) => fetch(`${url}/api/evenement`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) }).then((r) => r.status);
+  try {
+    let e = await (await fetch(`${url}/api/etat`)).json();
+    assert.equal(e.chat, false); assert.equal(e.cle, false);
+    assert.equal(await post({ type: 'ping' }), 204);
+    e = await (await fetch(`${url}/api/etat`)).json();
+    assert.equal(e.chat, true);
+    assert.equal(await post({ type: 'abonne', pseudo: 'adda' }), 200);
+    const j = await (await fetch(`${url}/api/evenements?apres=0`)).json();
+    assert.deepEqual(j.evenements.map((x) => x.type), ['abonne']);
+  } finally { p.kill(); }
+});
+
+test('le serveur compte les erreurs de l\'IA et les montre dans /api/etat', async () => {
+  const faux = http.createServer((req, res) => { res.writeHead(400); res.end('{}'); });
+  const pf = await ecouter(faux);
+  const { p, port } = await lancer({ ANTHROPIC_API_KEY: 'k', ANTHROPIC_BASE_URL: `http://127.0.0.1:${pf}` });
+  const url = `http://127.0.0.1:${port}`;
+  try {
+    const r = await fetch(`${url}/api/segment`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sujet: 'x' }) });
+    assert.equal(r.status, 204);
+    const e = await (await fetch(`${url}/api/etat`)).json();
+    assert.equal(e.segmentsKo, 1); assert.equal(e.segmentsOk, 0); assert.match(e.erreur, /api 400/);
+  } finally { p.kill(); faux.close(); }
+});
