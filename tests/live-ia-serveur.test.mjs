@@ -6,7 +6,7 @@ import { spawn } from 'node:child_process';
 function ecouter(srv) { return new Promise((ok) => srv.listen(0, '127.0.0.1', () => ok(srv.address().port))); }
 async function lancer(env) {
   const port = 20000 + Math.floor(Math.random() * 20000);
-  const p = spawn('node', ['docs/live-ia/serveur.mjs'], { env: { ...process.env, PORT: String(port), ...env } });
+  const p = spawn('node', ['docs/live-ia/serveur.mjs'], { env: { ...process.env, PORT: String(port), JOURNAL: 'non', ...env } });
   await new Promise((ok) => p.stdout.on('data', ok));
   return { p, port };
 }
@@ -338,4 +338,65 @@ test('la question reçoit l\'ambiance, la file d\'attente et ce que Kaï sait d�
     assert.match(vus[1], /Ce que tu sais déjà de @madara_92/);
     assert.match(vus[1], /Comment financer mon projet/);
   } finally { p.kill(); faux.close(); }
+});
+
+// --- Journal du live ---
+import os from 'node:os';
+import path from 'node:path';
+
+test('le journal écrit événements, réponses, relances, textes et erreurs, sans jamais la clé, et se lit sur /api/journal', async () => {
+  const fichier = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'journal-')), 'journal-live.log');
+  const faux = http.createServer((req, res) => {
+    let c = ''; req.on('data', (d) => (c += d)); req.on('end', () => {
+      const m = JSON.parse(c).messages[0].content;
+      if (/Tu ouvres le live/.test(m)) { res.writeHead(400); return res.end('{}'); }
+      res.setHeader('content-type', 'application/json');
+      res.end(JSON.stringify({ content: [{ type: 'text', text: 'Texte généré.' }] }));
+    });
+  });
+  const pf = await ecouter(faux);
+  const { p, port } = await lancer({ ANTHROPIC_API_KEY: 'sk-ant-SECRET-123', ANTHROPIC_BASE_URL: `http://127.0.0.1:${pf}`, JOURNAL_FICHIER: fichier, JOURNAL: 'oui' });
+  const url = `http://127.0.0.1:${port}`;
+  const post = (chemin, o) => fetch(url + chemin, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) });
+  try {
+    await post('/api/evenement', { type: 'ping' });
+    await post('/api/evenement', { type: 'chat', pseudo: 'madara_92', texte: 'Comment financer mon projet ?' });
+    await post('/api/evenement', { type: 'chat', pseudo: 'spam', texte: 'va sur http://exemple.com' });
+    await post('/api/evenement', { type: 'cadeau', pseudo: 'adda', cadeau: 'Rose', nombre: 5 });
+    await post('/api/repondre', { question: 'Comment financer mon projet ?', pseudo: 'madara_92' });
+    await post('/api/relance', { secondes: 30 });
+    await post('/api/dire', { type: 'ouverture' }); // erreur 400 simulée
+    await post('/api/journal', { type: 'dit', detail: 'Bonjour à tous' });
+    await post('/api/journal', { type: 'inconnu', detail: 'ignoré' });
+    const t = await (await fetch(`${url}/api/journal`)).text();
+    for (const attendu of [/clé présente/, /lecteur TikTok connecté/, /chat\s+\| @madara_92 : Comment financer/, /ignoré\s+\| chat spam/, /cadeau\s+\| @adda.*cadeau Rose x5/, /réponse\s+\| @madara_92/, /relance\s+\| Texte généré/, /ERREUR IA\s+\| ouverture : api 400/, /Kaï dit\s+\| Bonjour à tous/]) assert.match(t, attendu);
+    assert.doesNotMatch(t, /ignoré\s+\| inconnu/);
+    assert.doesNotMatch(t, /SECRET/); // la clé n'apparaît jamais
+    assert.doesNotMatch(fs.readFileSync(fichier, 'utf8'), /SECRET/);
+  } finally { p.kill(); faux.close(); }
+});
+
+// --- Robustesse : une requête étrange ne doit jamais arrêter le live ---
+test('le serveur survit aux corps JSON inattendus sur toutes les routes', async () => {
+  const { p, port } = await lancer({ ANTHROPIC_API_KEY: '' });
+  const url = `http://127.0.0.1:${port}`;
+  try {
+    const corps = ['null', '[]', '"x"', 'true', '123', '{bad json', '{"type":null}', '{"type":"chat","texte":{"a":1},"pseudo":[1]}',
+      '{"question":null,"pseudo":{}}', '{"type":"cadeau","nombre":"abc","cadeau":{}}', '{"contexte":null,"type":"accueil"}', '{"contexte":{"noms":"abc"},"type":"accueil"}'];
+    for (const chemin of ['/api/evenement', '/api/repondre', '/api/relance', '/api/dire', '/api/journal']) {
+      for (const b of corps) await fetch(url + chemin, { method: 'POST', headers: { 'content-type': 'application/json' }, body: b });
+    }
+    for (const chemin of ['/api/evenements?apres=abc', '/api/etat', '/api/veille', '/api/journal', '//', '/inconnu%']) {
+      await fetch(url + chemin).catch(() => {});
+    }
+    const e = await fetch(`${url}/api/etat`);
+    assert.equal(e.status, 200); // toujours vivant
+  } finally { p.kill(); }
+});
+
+test('la consigne interdit d\'inventer ce que les spectateurs auraient dit ou une cause technique', () => {
+  const k = chargerConnaissances(new URL('../docs/live-ia/', import.meta.url).pathname);
+  const sys = construireSysteme({ ...k, faq: 'FAQ', mentionKaislo: false });
+  assert.match(sys, /N'invente jamais ce qu'un spectateur t'aurait dit/);
+  assert.match(sys, /dis que tu ne sais pas pourquoi/);
 });

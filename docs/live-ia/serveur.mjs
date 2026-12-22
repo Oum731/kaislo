@@ -28,6 +28,17 @@ const base = faq.map((f) => `- ${f[1]} → ${f[2]}${f[4] ? ' (Kaislo : ' + f[4] 
 const connaissances = chargerConnaissances(dossier);
 let depuisMention = 3; // réponses données depuis la dernière mention de Kaislo (3 = autorisé dès que la question s'y prête)
 
+// Journal du live (aucune clé n'y est jamais écrite) : fichier texte à m'envoyer pour diagnostiquer un problème.
+const JOURNAL = process.env.JOURNAL_FICHIER || path.join(dossier, 'journal-live.log');
+const JOURNAL_ACTIF = process.env.JOURNAL !== 'non';
+const un = (t, n = 300) => String(t ?? '').replace(/\s+/g, ' ').slice(0, n);
+function noter(type, detail = '') {
+  if (!JOURNAL_ACTIF) return;
+  try {
+    if (fs.existsSync(JOURNAL) && fs.statSync(JOURNAL).size > 2_000_000) fs.renameSync(JOURNAL, JOURNAL.replace(/\.log$/, '') + '.ancien.log');
+    fs.appendFileSync(JOURNAL, `${new Date().toISOString().replace('T', ' ').slice(0, 19)} | ${type.padEnd(9)} | ${un(detail)}\n`);
+  } catch { /* le journal ne doit jamais faire tomber le live */ }
+}
 const compteur = { session: 0, fenetre: [] };
 let relancesSession = 0, relancesMinute = [];
 let ditsSession = 0, ditsMinute = [];
@@ -110,7 +121,7 @@ const recents = new Map(); // pseudo+texte -> instant, pour ignorer les doublons
 const posts = [];
 const local = (req) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
 
-const serveur = http.createServer(async (req, res) => {
+async function traiter(req, res) {
   if (req.method === 'POST' && req.url === '/api/evenement') {
     res.setHeader('content-type', 'application/json; charset=utf-8');
     const now = Date.now();
@@ -121,12 +132,14 @@ const serveur = http.createServer(async (req, res) => {
     for await (const c of req) { corps += c; if (corps.length > 4000) break; }
     let brut = {};
     try { brut = JSON.parse(corps); } catch {}
-    if (brut.type === 'ping') { etat.ping = Date.now(); res.writeHead(204); return res.end(); }
+    if (!brut || typeof brut !== 'object' || Array.isArray(brut)) brut = {};
+    if (brut.type === 'ping') { if (Date.now() - etat.ping > 60000) noter('chat', 'lecteur TikTok connecté'); etat.ping = Date.now(); res.writeHead(204); return res.end(); }
     const e = traduire(brut.type, brut);
-    if (!e) { res.writeHead(204); return res.end(); }
+    if (!e) { noter('ignoré', `${un(brut.type, 20)} ${un(brut.pseudo, 30)} : message filtré (lien, commande, trop court…)`); res.writeHead(204); return res.end(); }
     const cle = `${e.type}|${e.pseudo}|${e.texte ?? ''}`;
     for (const [k, t] of recents) if (now - t > 30000) recents.delete(k);
-    if (e.type !== 'cadeau' && recents.has(cle)) { res.writeHead(204); return res.end(); }
+    if (e.type !== 'cadeau' && recents.has(cle)) { noter('ignoré', `${e.type} ${e.pseudo} : doublon`); res.writeHead(204); return res.end(); }
+    noter(e.type, `@${e.pseudo ?? '?'}${e.texte ? ' : ' + e.texte : ''}${e.cadeau ? ' | cadeau ' + e.cadeau + ' x' + e.nombre : ''}`);
     recents.set(cle, now);
     if (!live.debut) live.debut = now;
     if (e.type === 'chat') live.messages.push({ t: now, pseudo: e.pseudo });
@@ -135,6 +148,26 @@ const serveur = http.createServer(async (req, res) => {
     evenements.push({ id: prochainId++, ...e });
     if (evenements.length > 80) evenements.shift();
     res.writeHead(200); return res.end(JSON.stringify({ ok: true }));
+  }
+  if (req.method === 'POST' && req.url === '/api/journal') {
+    let corps = '';
+    for await (const c of req) { corps += c; if (corps.length > 2000) break; }
+    if (local(req)) {
+      try {
+        const o = JSON.parse(corps);
+        if (['dit', 'repli', 'page'].includes(o.type)) noter(o.type === 'dit' ? 'Kaï dit' : o.type, o.detail);
+      } catch {}
+    }
+    res.writeHead(204); return res.end();
+  }
+  if (req.method === 'GET' && req.url.split('?')[0] === '/api/journal') {
+    if (!local(req)) { res.writeHead(403); return res.end(); }
+    let texte = '';
+    try { texte = fs.readFileSync(JOURNAL, 'utf8').split('\n').slice(-400).join('\n'); } catch { texte = '(journal vide)'; }
+    const entete = `Journal du live IA (400 dernières lignes) | IA : ${CLE ? 'clé présente' : 'PAS DE CLÉ'} | modèle ${MODELE}\n` +
+      `Compteurs : réponses ${etat.reponsesOk} ok / ${etat.reponsesKo} erreurs, relances ${etat.relancesOk}/${etat.relancesKo}, textes ${etat.ditsOk}/${etat.ditsKo}, dernière erreur : ${etat.erreur ?? 'aucune'}, chat TikTok : ${Date.now() - etat.ping < 60000 ? 'connecté' : 'non connecté'}\n\n`;
+    res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
+    return res.end(entete + texte);
   }
   if (req.method === 'GET' && req.url.split('?')[0] === '/api/etat') {
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' });
@@ -164,15 +197,16 @@ const serveur = http.createServer(async (req, res) => {
     const maintenant = Date.now();
     compteur.fenetre = compteur.fenetre.filter((t) => maintenant - t < 60000);
     if (!question || !CLE || compteur.session >= MAX_PAR_SESSION || compteur.fenetre.length >= MAX_PAR_MINUTE) {
+      if (question) noter('plafond', !CLE ? 'pas de clé : réponse refusée' : 'limite de réponses atteinte');
       res.writeHead(204); return res.end();
     }
     compteur.session++; compteur.fenetre.push(maintenant);
     try {
       const reponse = await demander(question, pseudo, attente);
-      etat.reponsesOk++;
+      etat.reponsesOk++; noter('réponse', `@${pseudo ?? '?'} : ${question} -> ${reponse}`);
       res.writeHead(200); return res.end(JSON.stringify({ reponse }));
     } catch (e) {
-      etat.reponsesKo++; etat.erreur = e.message;
+      etat.reponsesKo++; etat.erreur = e.message; noter('ERREUR IA', `réponse : ${e.message}`);
       console.error('IA indisponible :', e.message);
       res.writeHead(204); return res.end();
     }
@@ -186,15 +220,16 @@ const serveur = http.createServer(async (req, res) => {
     const maintenant = Date.now();
     relancesMinute = relancesMinute.filter((t) => maintenant - t < 60000);
     if (!CLE || relancesSession >= MAX_RELANCES || relancesMinute.length >= MAX_RELANCES_PAR_MINUTE) {
+      noter('plafond', !CLE ? 'pas de clé : relance refusée' : 'limite de relances atteinte');
       res.writeHead(204); return res.end();
     }
     relancesSession++; relancesMinute.push(maintenant);
     try {
       const texte = await produireRelance(secondes, 0);
-      etat.relancesOk++;
+      etat.relancesOk++; noter('relance', texte);
       res.writeHead(200); return res.end(JSON.stringify({ texte }));
     } catch (e) {
-      etat.relancesKo++; etat.erreur = e.message;
+      etat.relancesKo++; etat.erreur = e.message; noter('ERREUR IA', `relance : ${e.message}`);
       console.error('Relance indisponible :', e.message);
       res.writeHead(204); return res.end();
     }
@@ -217,22 +252,35 @@ const serveur = http.createServer(async (req, res) => {
     const maintenant = Date.now();
     ditsMinute = ditsMinute.filter((t) => maintenant - t < 60000);
     if (!TYPES_DIT.includes(type) || !CLE || ditsSession >= MAX_DITS || ditsMinute.length >= MAX_DITS_PAR_MINUTE) {
+      noter('plafond', !CLE ? `pas de clé : ${un(type, 20)} refusé` : 'limite de textes atteinte ou type inconnu');
       res.writeHead(204); return res.end();
     }
     ditsSession++; ditsMinute.push(maintenant);
     try {
       const texte = await produireDit(type, contexte);
-      etat.ditsOk++;
+      etat.ditsOk++; noter('dit', `${type} : ${texte}`);
       res.writeHead(200); return res.end(JSON.stringify({ texte }));
     } catch (e) {
-      etat.ditsKo++; etat.erreur = e.message;
+      etat.ditsKo++; etat.erreur = e.message; noter('ERREUR IA', `${type} : ${e.message}`);
       console.error('Texte indisponible :', e.message);
       res.writeHead(204); return res.end();
     }
   }
   res.writeHead(404); res.end();
+}
+
+// Une requête mal formée ou une erreur imprévue ne doit jamais arrêter le live : on journalise et on continue.
+const serveur = http.createServer((req, res) => {
+  traiter(req, res).catch((e) => {
+    noter('ERREUR SERVEUR', `${req.method} ${un(req.url, 60)} : ${e.message}`);
+    console.error('Erreur serveur :', e.message);
+    try { if (!res.headersSent) res.writeHead(500); res.end(); } catch {}
+  });
 });
+process.on('uncaughtException', (e) => { noter('ERREUR SERVEUR', `imprévue : ${e.message}`); console.error('Erreur imprévue :', e.message); });
+process.on('unhandledRejection', (e) => { noter('ERREUR SERVEUR', `promesse : ${e?.message ?? e}`); console.error('Promesse rejetée :', e?.message ?? e); });
 
 serveur.listen(PORT, '127.0.0.1', () => {
+  noter('démarrage', `serveur prêt, IA ${CLE ? 'activée' : 'SANS CLÉ'}, modèle ${MODELE}`);
   console.log(`Live IA : http://127.0.0.1:${PORT}/  (${CLE ? 'IA activée, modèle ' + MODELE : 'sans clé : réponses prévues seulement'})`);
 });

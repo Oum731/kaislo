@@ -144,7 +144,7 @@ body.diffusion.cache-curseur{cursor:none}
 <div class="bas" id="ctl">
  <button id="go">Démarrer</button><button id="stop" style="background:#fff">Arrêter</button>
  <label>Vitesse <select id="vit"><option value="1">normale</option><option value="6" selected>test ×6</option></select></label>
- <input type="text" id="msg" placeholder="Comme un commentaire du chat, ex. : comment calculer ma marge ?"><select id="voix" title="Voix de Kaï" hidden></select><button id="env">Envoyer</button><button id="cad" style="background:#fff" title="Simule un cadeau reçu">Simuler un cadeau</button><button id="arr" style="background:#fff" title="Simule l'arrivée d'un spectateur">Simuler une arrivée</button><span id="etat" title="État de l'IA et du chat TikTok"></span>
+ <input type="text" id="msg" placeholder="Comme un commentaire du chat, ex. : comment calculer ma marge ?"><select id="voix" title="Voix de Kaï" hidden></select><button id="env">Envoyer</button><button id="cad" style="background:#fff" title="Simule un cadeau reçu">Simuler un cadeau</button><button id="arr" style="background:#fff" title="Simule l'arrivée d'un spectateur">Simuler une arrivée</button><a href="/api/journal" target="_blank" style="color:#fff;font-size:12px" title="Journal du live à copier et m'envoyer">Journal</a><span id="etat" title="État de l'IA et du chat TikTok"></span>
  <small>H : masquer cette barre</small>
 </div>
 <div id="diff" hidden><div class="ecran" id="ecran">
@@ -225,12 +225,13 @@ function bloc(titre,texte,grand){return{titre,texte,grand:grand||''}}
 // Repli MINIMAL, utilisé seulement si l'IA est indisponible :
 const REPLI={ouverture:'Bonjour, je suis Kaï, une intelligence artificielle. Posez vos questions dans le chat.',cloture:'Merci à tous, à bientôt.',
  accueil:n=>'Bienvenue '+n+' !',cadeau:(p,c)=>'Merci '+(p||'')+' !',abonne:p=>'Merci '+p+' !',partage:p=>'Merci '+p+' !'};
+function noter(type,detail){if(location.protocol==='file:')return;fetch('/api/journal',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({type,detail:String(detail).slice(0,300)})}).catch(()=>{})}
 async function texteIA(type,contexte){
  if(location.protocol==='file:')return null;
  try{const c=new AbortController();const to=setTimeout(()=>c.abort(),8000);
   const r=await fetch('/api/dire',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({type,contexte:contexte||{}}),signal:c.signal});clearTimeout(to);
   if(r.ok){const j=await r.json();if(j&&j.texte)return j.texte}}catch(e){}
- return null}
+ noter('repli','texte IA indisponible : '+type);return null}
 // ====== Réponses aux commentaires (aucune IA externe : mots-clés + garde-fous) ======
 const INTERDITS=/impôt|impot|taxe|fiscal|tva|avocat|juridique|procès/i;
 const INVEST=/invest|bourse|crypto|placement|action|épargne|epargne/i;
@@ -252,7 +253,7 @@ async function repondreIA(q,pseudo){ // renvoie {t, ia}
   const r=await fetch('/api/repondre',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({question:q,pseudo:pseudo||null,attente:file.length}),signal:c.signal});clearTimeout(to);
   if(r.ok){const j=await r.json();if(j&&j.reponse)return{t:j.reponse,ia:true}}
  }catch(e){}
- return{t:repondre(q),ia:false};
+ noter('repli','réponse par mots-clés (IA indisponible)');return{t:repondre(q),ia:false};
 }
 // ====== Quand le chat se tait : une courte question pour relancer le dialogue (jamais de monologue) ======
 // Repli si l'IA ne répond pas : chaque relance n'est dite qu'une fois, puis Kaï attend en silence.
@@ -270,6 +271,7 @@ async function relanceIA(secondes){
  if(location.protocol!=='file:'){try{const c=new AbortController();const to=setTimeout(()=>c.abort(),8000);
   const r=await fetch('/api/relance',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({secondes}),signal:c.signal});clearTimeout(to);
   if(r.ok){const j=await r.json();if(j&&j.texte)return j.texte}}catch(e){}}
+ noter('repli','relance de secours (IA indisponible)');
  const libre=RELANCES.filter(x=>!relancesDites.has(x));if(!libre.length)return null;
  const t=libre[Math.floor(Math.random()*libre.length)];relancesDites.add(t);return t}
 const pause=ms=>new Promise(r=>setTimeout(r,ms/(+$('vit').value>1?3:1)));
@@ -294,7 +296,7 @@ function direPhrase(t){return new Promise(ok=>{
  // bouche calée sur les mots quand le navigateur donne les limites de mots, sinon battement continu
  u.onboundary=()=>{document.body.classList.add('sync','mot');clearTimeout(window.__mot);window.__mot=setTimeout(()=>document.body.classList.remove('mot'),140)};
  speechSynthesis.speak(u)})}
-async function dire(texte,interruptible){
+async function dire(texte,interruptible){noter('dit',texte);
  const cb=document.body.classList;cb.add('parle');cb.remove('sync','mot');
  $('sous').textContent=texte===$('texte').textContent?'':texte;
  const phrases=texte.match(/[^.!?…]+[.!?…]*\s*/g)||[texte];
