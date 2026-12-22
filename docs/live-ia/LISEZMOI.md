@@ -98,3 +98,8 @@ Sinon la capture montre le navigateur (onglets, adresse 127.0.0.1) aux spectateu
 - Une requête mal formée ou une erreur imprévue ne fait plus tomber le serveur : elle est écrite dans le journal (« ERREUR SERVEUR ») et le live continue.
 - `lancer-live.bat` redémarre le serveur tout seul 3 secondes après un arrêt inattendu. Si la barre d'état affiche « Serveur injoignable », regarde d'abord la fenêtre noire du serveur : elle doit dire pourquoi. S'il n'y a plus de fenêtre, relance `lancer-live.bat`.
 - Kaï ne doit pas inventer ce qu'un spectateur a dit ni la cause d'un problème technique : devant un reproche, il s'excuse et relance.
+
+## Si la barre d'état dit « Serveur injoignable »
+1. Double-clique sur `diagnostic.bat` : il vérifie Node, les fichiers, le port 8780, la réponse du serveur et les dernières lignes du journal (aucune clé). Copie son texte pour demander de l'aide.
+2. Sinon, ferme toutes les fenêtres noires, ouvre PowerShell dans le dossier du projet et lance à la main `node docs/live-ia/serveur.mjs`. Il doit afficher « Live IA : http://127.0.0.1:8780/ ». Une erreur « EADDRINUSE » veut dire qu'un autre serveur occupe déjà le port : ferme-le (Gestionnaire des tâches, processus « Node.js ») ou lance `$env:PORT=8781` puis ouvre `http://127.0.0.1:8781/`.
+3. Si des fichiers manquent, re-télécharge le ZIP dans un **nouveau** dossier plutôt que de mettre à jour par-dessus.
