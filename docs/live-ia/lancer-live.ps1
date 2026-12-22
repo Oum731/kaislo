@@ -9,6 +9,8 @@ function Lire-Secret($invite) {
   $s = Read-Host $invite -AsSecureString
   return [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
 }
+$maj = Read-Host "Mettre a jour le live depuis GitHub avant de lancer ? (O/N)"
+if ($maj -match '^[oOyY]') { & "$PSScriptRoot\mettre-a-jour.ps1" }
 $env:ANTHROPIC_API_KEY = Lire-Secret "Colle ta cle API Claude (elle ne s'affiche pas)"
 
 $compte = Read-Host "Compte TikTok dont lire le chat, sans @ (laisse vide pour le chat manuel)"
