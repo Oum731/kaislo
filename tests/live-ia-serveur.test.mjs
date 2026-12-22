@@ -375,3 +375,28 @@ test('le journal écrit événements, réponses, relances, textes et erreurs, sa
     assert.doesNotMatch(fs.readFileSync(fichier, 'utf8'), /SECRET/);
   } finally { p.kill(); faux.close(); }
 });
+
+// --- Robustesse : une requête étrange ne doit jamais arrêter le live ---
+test('le serveur survit aux corps JSON inattendus sur toutes les routes', async () => {
+  const { p, port } = await lancer({ ANTHROPIC_API_KEY: '' });
+  const url = `http://127.0.0.1:${port}`;
+  try {
+    const corps = ['null', '[]', '"x"', 'true', '123', '{bad json', '{"type":null}', '{"type":"chat","texte":{"a":1},"pseudo":[1]}',
+      '{"question":null,"pseudo":{}}', '{"type":"cadeau","nombre":"abc","cadeau":{}}', '{"contexte":null,"type":"accueil"}', '{"contexte":{"noms":"abc"},"type":"accueil"}'];
+    for (const chemin of ['/api/evenement', '/api/repondre', '/api/relance', '/api/dire', '/api/journal']) {
+      for (const b of corps) await fetch(url + chemin, { method: 'POST', headers: { 'content-type': 'application/json' }, body: b });
+    }
+    for (const chemin of ['/api/evenements?apres=abc', '/api/etat', '/api/veille', '/api/journal', '//', '/inconnu%']) {
+      await fetch(url + chemin).catch(() => {});
+    }
+    const e = await fetch(`${url}/api/etat`);
+    assert.equal(e.status, 200); // toujours vivant
+  } finally { p.kill(); }
+});
+
+test('la consigne interdit d\'inventer ce que les spectateurs auraient dit ou une cause technique', () => {
+  const k = chargerConnaissances(new URL('../docs/live-ia/', import.meta.url).pathname);
+  const sys = construireSysteme({ ...k, faq: 'FAQ', mentionKaislo: false });
+  assert.match(sys, /N'invente jamais ce qu'un spectateur t'aurait dit/);
+  assert.match(sys, /dis que tu ne sais pas pourquoi/);
+});

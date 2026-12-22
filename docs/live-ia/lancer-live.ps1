@@ -37,4 +37,10 @@ Start-Job -ArgumentList $adresse, $vertical {
   }
   if (-not $ouvert) { Start-Process $u }
 } | Out-Null
-node docs/live-ia/serveur.mjs
+# Si le serveur s'arrête de lui-même, il redémarre après 3 secondes (Ctrl + C pour tout arrêter).
+while ($true) {
+  node docs/live-ia/serveur.mjs
+  if ($LASTEXITCODE -eq 0) { break }
+  Write-Host "Le serveur s'est arrêté (code $LASTEXITCODE). Redémarrage dans 3 secondes..."
+  Start-Sleep -Seconds 3
+}

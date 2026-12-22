@@ -121,7 +121,7 @@ const recents = new Map(); // pseudo+texte -> instant, pour ignorer les doublons
 const posts = [];
 const local = (req) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
 
-const serveur = http.createServer(async (req, res) => {
+async function traiter(req, res) {
   if (req.method === 'POST' && req.url === '/api/evenement') {
     res.setHeader('content-type', 'application/json; charset=utf-8');
     const now = Date.now();
@@ -132,6 +132,7 @@ const serveur = http.createServer(async (req, res) => {
     for await (const c of req) { corps += c; if (corps.length > 4000) break; }
     let brut = {};
     try { brut = JSON.parse(corps); } catch {}
+    if (!brut || typeof brut !== 'object' || Array.isArray(brut)) brut = {};
     if (brut.type === 'ping') { if (Date.now() - etat.ping > 60000) noter('chat', 'lecteur TikTok connecté'); etat.ping = Date.now(); res.writeHead(204); return res.end(); }
     const e = traduire(brut.type, brut);
     if (!e) { noter('ignoré', `${un(brut.type, 20)} ${un(brut.pseudo, 30)} : message filtré (lien, commande, trop court…)`); res.writeHead(204); return res.end(); }
@@ -266,7 +267,18 @@ const serveur = http.createServer(async (req, res) => {
     }
   }
   res.writeHead(404); res.end();
+}
+
+// Une requête mal formée ou une erreur imprévue ne doit jamais arrêter le live : on journalise et on continue.
+const serveur = http.createServer((req, res) => {
+  traiter(req, res).catch((e) => {
+    noter('ERREUR SERVEUR', `${req.method} ${un(req.url, 60)} : ${e.message}`);
+    console.error('Erreur serveur :', e.message);
+    try { if (!res.headersSent) res.writeHead(500); res.end(); } catch {}
+  });
 });
+process.on('uncaughtException', (e) => { noter('ERREUR SERVEUR', `imprévue : ${e.message}`); console.error('Erreur imprévue :', e.message); });
+process.on('unhandledRejection', (e) => { noter('ERREUR SERVEUR', `promesse : ${e?.message ?? e}`); console.error('Promesse rejetée :', e?.message ?? e); });
 
 serveur.listen(PORT, '127.0.0.1', () => {
   noter('démarrage', `serveur prêt, IA ${CLE ? 'activée' : 'SANS CLÉ'}, modèle ${MODELE}`);
