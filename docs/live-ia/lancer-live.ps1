@@ -25,5 +25,16 @@ if ($compte) {
 $vertical = Read-Host "Mode diffusion vertical pour TikTok LIVE Studio mobile ? (O/N)"
 $adresse = "http://127.0.0.1:8780/"
 if ($vertical -match '^[oOyY]') { $adresse = $adresse + "?diffusion=1" }
-Start-Job -ArgumentList $adresse { param($u) Start-Sleep -Seconds 2; Start-Process $u } | Out-Null
+# En mode vertical, la page s'ouvre en fenêtre d'application (sans onglets ni barre d'adresse), en forme de téléphone.
+Start-Job -ArgumentList $adresse, $vertical {
+  param($u, $v)
+  Start-Sleep -Seconds 2
+  $ouvert = $false
+  if ($v -match '^[oOyY]') {
+    foreach ($nav in 'msedge', 'chrome') {
+      try { Start-Process $nav -ArgumentList "--app=$u", "--window-size=540,1000" -ErrorAction Stop; $ouvert = $true; break } catch {}
+    }
+  }
+  if (-not $ouvert) { Start-Process $u }
+} | Out-Null
 node docs/live-ia/serveur.mjs
