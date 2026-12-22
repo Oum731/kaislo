@@ -88,3 +88,8 @@ Sinon la capture montre le navigateur (onglets, adresse 127.0.0.1) aux spectateu
 - **Honnête sur sa nature :** l'ouverture annonce toujours qu'il est une IA (le serveur l'ajoute si le modèle l'oublie).
 - **Repli minimal :** si l'IA est indisponible (pas de clé, erreur), la page n'utilise que 6 phrases très courtes (« Bienvenue X ! », « Merci X ! »…). La barre d'état indique alors le problème.
 - **Coût :** chaque événement est un appel (plafonds : 20 textes par minute et 400 par session, `MAX_DITS_PAR_MINUTE`, `MAX_DITS`). À vérifier dans la console après un essai.
+
+## Journal du live (pour diagnostiquer)
+- Le serveur écrit `docs/live-ia/journal-live.log` (ignoré par git, 2 Mo maximum puis archivé en `.ancien.log`) : démarrage, arrivées, commentaires reçus ou filtrés, cadeaux, ce que l'IA répond, relances, textes dits, **erreurs de l'IA**, plafonds atteints et tous les cas où la page utilise son repli. **Aucune clé n'y est jamais écrite.**
+- Pour me l'envoyer : ouvre le lien **Journal** dans la barre du bas (ou `http://127.0.0.1:8780/api/journal`), copie le texte, colle-le dans la conversation. Il contient les pseudos et commentaires des spectateurs : relis-le avant de l'envoyer.
+- Désactiver : variable `JOURNAL=non`.
