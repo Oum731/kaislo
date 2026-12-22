@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { traduire, nettoyerPseudo } from './evenements.mjs';
-import { chargerConnaissances, construireSysteme, peutMentionnerKaislo, retirerKaislo, formaterMemoire, promptSegment } from './cerveau.mjs';
+import { chargerConnaissances, construireSysteme, peutMentionnerKaislo, retirerKaislo, formaterMemoire, promptRelance } from './cerveau.mjs';
 
 const dossier = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8780);
@@ -16,8 +16,8 @@ const BASE = process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com';
 const MODELE = process.env.MODELE_IA || 'claude-haiku-5-5';
 const MAX_PAR_MINUTE = Number(process.env.MAX_PAR_MINUTE || 12);
 const MAX_PAR_SESSION = Number(process.env.MAX_PAR_SESSION || 300);
-const MAX_SEGMENTS = Number(process.env.MAX_SEGMENTS || 250); // propos improvisés par session
-const MAX_SEGMENTS_PAR_MINUTE = Number(process.env.MAX_SEGMENTS_PAR_MINUTE || 6);
+const MAX_RELANCES = Number(process.env.MAX_RELANCES || 80); // relances par session
+const MAX_RELANCES_PAR_MINUTE = Number(process.env.MAX_RELANCES_PAR_MINUTE || 3);
 
 // Réponses vérifiées, extraites de scene.html : l'IA doit s'y tenir.
 const html = fs.readFileSync(path.join(dossier, 'scene.html'), 'utf8');
@@ -29,8 +29,8 @@ const connaissances = chargerConnaissances(dossier);
 let depuisMention = 3; // réponses données depuis la dernière mention de Kaislo (3 = autorisé dès que la question s'y prête)
 
 const compteur = { session: 0, fenetre: [] };
-let segmentsSession = 0, segmentsMinute = [];
-const etat = { segmentsOk: 0, segmentsKo: 0, reponsesOk: 0, reponsesKo: 0, erreur: null, ping: 0 }; // pour l'affichage de contrôle
+let relancesSession = 0, relancesMinute = [];
+const etat = { relancesOk: 0, relancesKo: 0, reponsesOk: 0, reponsesKo: 0, erreur: null, ping: 0 }; // pour l'affichage de contrôle
 
 const memoire = []; // derniers échanges et propos : { qui, texte }
 const retenir = (qui, texte) => { memoire.push({ qui, texte: texte.slice(0, 220) }); while (memoire.length > 10) memoire.shift(); };
@@ -67,10 +67,10 @@ async function demander(question, pseudo) {
   return sortie;
 }
 
-async function produireSegment(sujet) {
+async function produireRelance(secondes) {
   const systeme = construireSysteme({ ...connaissances, faq: base, mentionKaislo: false });
-  const sortie = retirerKaislo(await appeler(systeme, promptSegment({ sujet, memoire })));
-  retenir('Kaï (propos)', sortie);
+  const sortie = retirerKaislo(await appeler(systeme, promptRelance({ secondes, memoire })));
+  retenir('Kaï (relance)', sortie);
   return sortie;
 }
 
@@ -144,25 +144,25 @@ const serveur = http.createServer(async (req, res) => {
       res.writeHead(204); return res.end();
     }
   }
-  if (req.method === 'POST' && req.url === '/api/segment') {
+  if (req.method === 'POST' && req.url === '/api/relance') {
     let corps = '';
     for await (const c of req) { corps += c; if (corps.length > 2000) break; }
-    let sujet = '';
-    try { sujet = String(JSON.parse(corps).sujet || '').trim().slice(0, 120); } catch {}
+    let secondes = 30;
+    try { secondes = Math.min(600, Math.max(5, Number(JSON.parse(corps).secondes) || 30)); } catch {}
     res.setHeader('content-type', 'application/json; charset=utf-8');
     const maintenant = Date.now();
-    segmentsMinute = segmentsMinute.filter((t) => maintenant - t < 60000);
-    if (!sujet || !CLE || segmentsSession >= MAX_SEGMENTS || segmentsMinute.length >= MAX_SEGMENTS_PAR_MINUTE) {
+    relancesMinute = relancesMinute.filter((t) => maintenant - t < 60000);
+    if (!CLE || relancesSession >= MAX_RELANCES || relancesMinute.length >= MAX_RELANCES_PAR_MINUTE) {
       res.writeHead(204); return res.end();
     }
-    segmentsSession++; segmentsMinute.push(maintenant);
+    relancesSession++; relancesMinute.push(maintenant);
     try {
-      const texte = await produireSegment(sujet);
-      etat.segmentsOk++;
+      const texte = await produireRelance(secondes);
+      etat.relancesOk++;
       res.writeHead(200); return res.end(JSON.stringify({ texte }));
     } catch (e) {
-      etat.segmentsKo++; etat.erreur = e.message;
-      console.error('Propos indisponible :', e.message);
+      etat.relancesKo++; etat.erreur = e.message;
+      console.error('Relance indisponible :', e.message);
       res.writeHead(204); return res.end();
     }
   }

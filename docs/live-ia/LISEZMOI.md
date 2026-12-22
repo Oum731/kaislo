@@ -66,15 +66,17 @@ Double-clique sur `docs/live-ia/mettre-a-jour.bat` : il télécharge la dernièr
 ## Fenêtre propre pour la capture (sans onglets ni barre d'adresse)
 Sinon la capture montre le navigateur (onglets, adresse 127.0.0.1) aux spectateurs. `lancer-live.bat` ouvre le mode vertical en **fenêtre d'application** (Edge ou Chrome, `--app`, 540 x 1000). À la main : `msedge --app="http://127.0.0.1:8780/?diffusion=1" --window-size=540,1000`. Dans TikTok LIVE Studio, capture cette fenêtre en **Affichage mobile** (vertical) et recadre la source pour qu'elle remplisse l'écran.
 
-## Kaï 2 : plus vivant
-- **Propos improvisés :** quand personne n'écrit, l'IA invente un court propos sur le sujet du jour (entrepreneuriat, innovation d'après la veille, histoire drôle, investissement général, gestion), sans répéter. Une préparation en avance évite les silences. Si l'IA ne répond pas, la page retombe sur les textes prévus.
-- **Mémoire et personnalité :** Kaï garde les 10 derniers échanges, rebondit dessus, appelle les spectateurs par leur pseudo.
-- **Réponses rapides :** il parle une phrase à la fois et s'interrompt entre deux phrases quand une question arrive.
-- **Voix :** sur Edge, une voix française « naturelle / en ligne » est choisie par défaut. Menu pour en changer (choix mémorisé).
-- **Bouche et regard :** la bouche suit les mots quand le navigateur fournit les limites de mots, sinon elle bat en continu. Kaï lève les yeux quand il réfléchit.
-- **Coût :** un appel pour chaque propos et chaque réponse. Plafonds : 6 propos par minute et 250 par session (`MAX_SEGMENTS_PAR_MINUTE`, `MAX_SEGMENTS`), plus ceux des réponses. Pour un modèle plus fin : `MODELE_IA=claude-sonnet-5-5` (plus cher). À vérifier dans la console après un essai.
+## Un vrai dialogue (plus de lecture en boucle)
+- **Sujet du live :** « ton projet, ton argent, ton avenir ». Les spectateurs posent **n'importe quelle question** ; Kaï répond d'abord directement, puis ramène doucement vers leurs projets et relance souvent par une courte question. Pas de monologue, pas de liste de conseils, pas d'histoires ni d'astuces écrites d'avance.
+- **Ouverture :** deux phrases pour expliquer le format, puis Kaï attend le chat.
+- **Quand le chat se tait :** après 35 secondes sans message, l'IA pose UNE courte question ouverte au chat (liée à ce qui s'est dit). Si l'IA ne répond pas, une des 7 relances de repli est dite une seule fois chacune, puis Kaï reste silencieux plutôt que de répéter. Plafonds : 3 relances par minute, 80 par session (`MAX_RELANCES_PAR_MINUTE`, `MAX_RELANCES`).
+- **Mémoire et personnalité :** les 10 derniers échanges sont gardés, les spectateurs sont appelés par leur pseudo.
+- **Réponses rapides :** une phrase à la fois, interruption entre deux phrases quand une question arrive.
+- **Voix :** sur Edge, voix française « naturelle / en ligne » par défaut, menu pour changer. **Bouche et regard :** bouche sur les mots si le navigateur les signale ; Kaï lève les yeux quand il réfléchit.
+- **Sécurité :** Kaï refuse les conseils médicaux, juridiques ou fiscaux précis, la politique et la religion polémiques, le contenu sexuel, la haine, la violence. Investissement : notions générales seulement, jamais de conseil personnalisé.
+- **Coût :** un appel par réponse et par relance. À vérifier dans la console après un essai.
 
 ## Accueil parlé, remerciements et barre d'état
 - **Accueil parlé :** les nouveaux venus sont salués à voix haute, jusqu'à 3 noms à la fois, au plus toutes les 12 secondes, en interrompant le propos en cours entre deux phrases. Chaque pseudo n'est salué qu'une fois par session. Bouton **Simuler une arrivée** pour tester sans lecteur.
 - **Abonnements et partages** du live : remerciement par pseudo (en plus des cadeaux).
-- **Barre d'état** (en bas, avec les commandes) : « IA : n propos, m réponses » ou l'erreur renvoyée, et « Chat TikTok : connecté / non connecté ». Si elle affiche une erreur ou « pas de clé », Kaï retombe sur ses textes prévus : c'est ce qui donne l'impression de boucle. Recopie-moi ce message en cas de problème.
+- **Barre d'état** (en bas, avec les commandes) : « IA : m réponses, n relances » ou l'erreur renvoyée, et « Chat TikTok : connecté / non connecté ». Si elle affiche une erreur ou « pas de clé », Kaï retombe sur ses textes prévus : c'est ce qui donne l'impression de boucle. Recopie-moi ce message en cas de problème.
