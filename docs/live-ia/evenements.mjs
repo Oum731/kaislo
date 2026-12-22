@@ -19,6 +19,7 @@ export function traduire(type, brut) {
   const pseudo = nettoyerPseudo(brut?.pseudo);
   if (type === 'membre') return pseudo ? { type, pseudo } : null;
   if (type === 'cadeau') return { type, pseudo };
+  if (type === 'abonne' || type === 'partage') return pseudo ? { type, pseudo } : null;
   if (type !== 'chat') return null;
   const texte = nettoyerTexte(brut?.texte);
   if (texte.length < 3) return null; // « ok », emojis seuls, etc.

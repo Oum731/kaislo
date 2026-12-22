@@ -23,12 +23,16 @@ async function connecter() {
   c.on(WebcastEvent.CHAT, (d) => envoyer({ type: 'chat', pseudo: pseudoDe(d), texte: d?.comment }));
   c.on(WebcastEvent.MEMBER, (d) => envoyer({ type: 'membre', pseudo: pseudoDe(d) }));
   c.on(WebcastEvent.GIFT, (d) => envoyer({ type: 'cadeau', pseudo: pseudoDe(d) }));
+  c.on(WebcastEvent.FOLLOW, (d) => envoyer({ type: 'abonne', pseudo: pseudoDe(d) }));
+  c.on(WebcastEvent.SHARE, (d) => envoyer({ type: 'partage', pseudo: pseudoDe(d) }));
   c.on(WebcastEvent.STREAM_END, () => { console.log('Le live est terminé.'); process.exit(0); });
   c.on(ControlEvent.DISCONNECTED, () => reessayer('Déconnecté'));
   c.on(ControlEvent.ERROR, (e) => console.error('Erreur :', e?.message ?? e));
   try {
     const etat = await c.connect();
     essais = 0;
+    setInterval(() => envoyer({ type: 'ping' }), 20000); // la page affiche « chat TikTok connecté »
+    envoyer({ type: 'ping' });
     console.log(`Connecté au live de @${compte} (salle ${etat.roomId}). Les commentaires arrivent dans la page.`);
   } catch (e) {
     reessayer(`Connexion impossible : ${e?.message ?? e}`);

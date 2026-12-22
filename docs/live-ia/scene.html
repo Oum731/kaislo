@@ -54,6 +54,7 @@ body.sync.parle.mot .bouche{transform:scaleY(1)}
 .accueil{position:absolute;left:32px;top:10px;background:var(--jaune);color:var(--encre);border-radius:99px;padding:8px 18px;font-weight:800;font-size:15px;box-shadow:0 6px 18px rgba(0,0,0,.3);z-index:2;transition:opacity .3s}
 .accueil[hidden]{display:none}
 .scene{position:relative}
+#etat{font-size:12px;opacity:.9;margin-left:auto;max-width:48ch}
 @media (max-width:760px){.scene{grid-template-columns:1fr}.perso svg{height:34vh}.bulle:before{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 
@@ -143,7 +144,7 @@ body.diffusion.cache-curseur{cursor:none}
 <div class="bas" id="ctl">
  <button id="go">Démarrer</button><button id="stop" style="background:#fff">Arrêter</button>
  <label>Vitesse <select id="vit"><option value="1">normale</option><option value="6" selected>test ×6</option></select></label>
- <input type="text" id="msg" placeholder="Comme un commentaire du chat, ex. : comment calculer ma marge ?"><select id="voix" title="Voix de Kaï" hidden></select><button id="env">Envoyer</button><button id="cad" style="background:#fff" title="Simule un cadeau reçu">Simuler un cadeau</button>
+ <input type="text" id="msg" placeholder="Comme un commentaire du chat, ex. : comment calculer ma marge ?"><select id="voix" title="Voix de Kaï" hidden></select><button id="env">Envoyer</button><button id="cad" style="background:#fff" title="Simule un cadeau reçu">Simuler un cadeau</button><button id="arr" style="background:#fff" title="Simule l'arrivée d'un spectateur">Simuler une arrivée</button><span id="etat" title="État de l'IA et du chat TikTok"></span>
  <small>H : masquer cette barre</small>
 </div>
 <div id="diff" hidden><div class="ecran" id="ecran">
@@ -372,7 +373,7 @@ async function dire(texte,interruptible){
  $('sous').textContent=texte===$('texte').textContent?'':texte;
  const phrases=texte.match(/[^.!?…]+[.!?…]*\s*/g)||[texte];
  for(const ph of phrases){if(!ph.trim())continue;await direPhrase(ph.trim());
-  if(interruptible&&file.some(e=>!e.cadeau))break} // une question attend : on arrête le propos
+  if(interruptible&&(file.length||accueils.length&&Date.now()-dernierSalut>=12000))break} // une question attend : on arrête le propos
  cb.remove('parle','sync','mot')}
 function montrer(b){document.body.classList.toggle('salue',/^(Bienvenue|Merci|Rendez-vous|Créez)/.test(b.titre));$('sous').textContent='';$('titre').textContent=b.titre;$('grand').textContent=b.grand;$('texte').textContent=b.texte}
 // ====== Boucle principale ======
@@ -395,8 +396,18 @@ function majFile(){const att=file.filter(e=>!e.cadeau);const ul=$('fileListe');u
  $('filePanel').hidden=!att.length;$('scene').classList.toggle('avec-file',att.length>0)}
 function ajouter(e){file.push(e);if(file.length>20)file.splice(file.findIndex(x=>x.cadeau)>=0?file.findIndex(x=>x.cadeau):0,1);majFile()}
 let tAccueil=0;function afficherAccueil(p){const a=$('accueil');if(Date.now()-tAccueil<4000)return;tAccueil=Date.now();a.textContent='Bienvenue @'+p+' \u{1F44B}';a.hidden=false;setTimeout(()=>{a.hidden=true},4000)}
-async function traiterFile(){while(file.length&&actif){const e=file.shift();majFile();
+// Accueil parlé : les nouveaux venus sont salués ensemble (jusqu'à 3 noms), au plus toutes les 12 secondes.
+const accueils=[];const dejaSalues=new Set();let dernierSalut=0,nSalut=0;
+const SALUTS=['Bienvenue {n} ! Installez-vous, et posez vos questions dans le chat.','Salut {n}, content de vous voir ! Dites-moi ce qui vous amène.','Bienvenue à {n} ! Ici on parle d\u2019entrepreneuriat et d\u2019innovation, écrivez ce que vous voulez.','Ah, {n} nous rejoint ! Bienvenue, n\u2019hésitez pas à poser une question.'];
+function accueillir(p){if(!p||dejaSalues.has(p))return;dejaSalues.add(p);accueils.push(p);afficherAccueil(p)}
+async function saluer(){if(!accueils.length||!actif||Date.now()-dernierSalut<12000)return;
+ const noms=accueils.splice(0,3).map(voixPseudo);const liste=noms.length>1?noms.slice(0,-1).join(', ')+' et '+noms[noms.length-1]:noms[0];
+ const t=SALUTS[nSalut++%SALUTS.length].replace('{n}',liste);dernierSalut=Date.now();
  const av={titre:$('titre').textContent,grand:$('grand').textContent,texte:$('texte').textContent};
+ montrer({titre:'Bienvenue',texte:t,grand:''});await dire(t);montrer(av)}
+async function traiterFile(){await saluer();while(file.length&&actif){const e=file.shift();majFile();
+ const av={titre:$('titre').textContent,grand:$('grand').textContent,texte:$('texte').textContent};
+ if(e.merci){const t=(e.merci==='abonne'?'Merci '+voixPseudo(e.pseudo)+' pour l\u2019abonnement, ça fait vraiment plaisir !':'Merci '+voixPseudo(e.pseudo)+' d\u2019avoir partagé le live !');montrer({titre:'Merci',texte:t,grand:''});await dire(t);montrer(av);continue}
  if(e.cadeau){const m=(e.pseudo?'Merci '+voixPseudo(e.pseudo)+' pour le cadeau. ':'')+MERCI_CADEAU[nMerci++%MERCI_CADEAU.length];montrer({titre:'Merci',texte:m,grand:''});await dire(m);montrer(av);continue}
  const r=(e.pseudo?voixPseudo(e.pseudo)+', ':'')+MERCI_Q[nMerci++%MERCI_Q.length]+' '+await (async()=>{document.body.classList.add('pense');try{return await repondreIA(e.q,e.pseudo)}finally{document.body.classList.remove('pense')}})();
  montrer({titre:e.pseudo?'Kaï répond à @'+e.pseudo:'Question du chat',texte:'« '+e.q+' »',grand:''});await dire(r);montrer(av)}}
@@ -404,14 +415,19 @@ async function traiterFile(){while(file.length&&actif){const e=file.shift();majF
 let dernierId=0;
 async function sonder(){if(location.protocol==='file:')return;try{const r=await fetch('/api/evenements?apres='+dernierId);if(!r.ok)return;const j=await r.json();
  for(const e of j.evenements){dernierId=e.id;if(!actif)continue;
-  if(e.type==='chat')ajouter({q:e.texte,pseudo:e.pseudo});else if(e.type==='membre')afficherAccueil(e.pseudo);else if(e.type==='cadeau')ajouter({cadeau:1,pseudo:e.pseudo})}}catch(x){}}
+  if(e.type==='chat')ajouter({q:e.texte,pseudo:e.pseudo});else if(e.type==='membre')accueillir(e.pseudo);else if(e.type==='cadeau')ajouter({cadeau:1,pseudo:e.pseudo});else if(e.type==='abonne'||e.type==='partage')ajouter({merci:e.type,pseudo:e.pseudo})}}catch(x){}}
 setInterval(sonder,1500);
+async function majEtat(){if(location.protocol==='file:'){$('etat').textContent='Page ouverte sans serveur : textes prévus';return}
+ try{const j=await (await fetch('/api/etat')).json();const ia=!j.cle?'IA : pas de clé (textes prévus)':(j.segmentsKo||j.reponsesKo)&&!(j.segmentsOk||j.reponsesOk)?'IA : en erreur ('+(j.erreur||'?')+')':'IA : '+j.segmentsOk+' propos, '+j.reponsesOk+' réponses'+(j.erreur?' (dernière erreur : '+j.erreur+')':'');
+  $('etat').textContent=ia+' · Chat TikTok : '+(j.chat?'connecté':'non connecté')}catch(e){$('etat').textContent='Serveur injoignable'}}
+setInterval(majEtat,4000);majEtat();
 $('go').onclick=()=>{if(!actif){speechSynthesis.cancel();lancer()}};
 $('stop').onclick=()=>{actif=false;prefetch=null;file.length=0;majFile();speechSynthesis.cancel();$('sous').textContent='';document.body.classList.remove('parle','salue')};
 document.addEventListener('keydown',e=>{if((e.key==='h'||e.key==='H')&&document.activeElement!==$('msg'))$('ctl').classList.toggle('cache')});
 function envoyer(){const v=$('msg').value.trim();if(v){ajouter({q:v,pseudo:null});$('msg').value=''}}
-$('env').onclick=envoyer;$('cad').onclick=()=>ajouter({cadeau:1,pseudo:null});$('msg').addEventListener('keydown',e=>{if(e.key==='Enter')envoyer()});
-window.__live={ENTREPRENEURIAT,INVESTISSEMENT,repondre,ajouter,sonder,PLAN,MERCI_Q,MERCI_CADEAU,suivant,BLAGUES,ASTUCES,DEFIS,INVITATIONS};
+$('env').onclick=envoyer;$('cad').onclick=()=>ajouter({cadeau:1,pseudo:null});
+$('arr').onclick=()=>accueillir('visiteur'+Math.floor(Math.random()*90+10));$('msg').addEventListener('keydown',e=>{if(e.key==='Enter')envoyer()});
+window.__live={accueillir,saluer,ENTREPRENEURIAT,INVESTISSEMENT,repondre,ajouter,sonder,PLAN,MERCI_Q,MERCI_CADEAU,suivant,BLAGUES,ASTUCES,DEFIS,INVITATIONS};
 
 // ====== Mode diffusion : copie l'état de la page vers la scène verticale ======
 if(new URLSearchParams(location.search).get('diffusion')==='1'){
