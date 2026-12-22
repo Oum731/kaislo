@@ -1,0 +1,9 @@
+{
+  "name": "live-ia-kaislo",
+  "private": true,
+  "type": "module",
+  "description": "Outil privé : lecteur de chat TikTok facultatif (bibliothèque non officielle, licence AGPL-3.0)",
+  "dependencies": {
+    "tiktok-live-connector": "2.6.0"
+  }
+}

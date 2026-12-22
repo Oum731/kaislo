@@ -75,3 +75,37 @@ test('une invitation par type de compte, dans l\'ordre des pastilles', () => {
   assert.deepEqual(pastilles, invit.map((i) => i[0]));
   assert.match(invit[2][1], /Casablanca/); // la commande n'est ouverte qu'à Casablanca
 });
+
+// --- Chat TikTok : nettoyage et relais des événements ---
+import { traduire, nettoyerPseudo } from '../docs/live-ia/evenements.mjs';
+
+test('le chat est nettoyé : liens, commandes, messages trop courts et pseudos étranges sont écartés', () => {
+  assert.equal(traduire('chat', { pseudo: 'madara_92', texte: 'Comment fixer mon prix ?' }).pseudo, 'madara_92');
+  assert.equal(traduire('chat', { pseudo: 'a', texte: 'ok' }), null);
+  assert.equal(traduire('chat', { pseudo: 'a', texte: 'va sur https://exemple.com' }), null);
+  assert.equal(traduire('chat', { pseudo: 'a', texte: 'achète sur monsite.com tout de suite' }), null);
+  assert.equal(traduire('chat', { pseudo: 'a', texte: '!commande test' }), null);
+  assert.equal(traduire('inconnu', { pseudo: 'a', texte: 'bonjour tout le monde' }), null);
+  assert.equal(nettoyerPseudo('<script>x</script>'), 'scriptxscript');
+  assert.equal(nettoyerPseudo('😀😀'), null);
+  const long = traduire('chat', { pseudo: 'a', texte: 'x'.repeat(900) + ' fin' });
+  assert.ok(long.texte.length <= 300);
+  assert.doesNotMatch(traduire('chat', { pseudo: 'a', texte: 'bonjour <b>le</b> monde\u0007' }).texte, /[<>\u0007]/);
+});
+
+test('le serveur relaie les événements, ignore les doublons et les rejets', async () => {
+  const { p, port } = await lancer({ ANTHROPIC_API_KEY: '' });
+  const url = `http://127.0.0.1:${port}`;
+  const post = (o) => fetch(`${url}/api/evenement`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) }).then((r) => r.status);
+  try {
+    assert.equal(await post({ type: 'chat', pseudo: 'lea.k', texte: 'Mon stock part trop vite' }), 200);
+    assert.equal(await post({ type: 'chat', pseudo: 'lea.k', texte: 'Mon stock part trop vite' }), 204); // doublon
+    assert.equal(await post({ type: 'chat', pseudo: 'spam', texte: 'viens sur www.exemple.com' }), 204); // lien
+    assert.equal(await post({ type: 'membre', pseudo: 'ibra' }), 200);
+    assert.equal(await post({ type: 'cadeau', pseudo: 'sam' }), 200);
+    const j = await (await fetch(`${url}/api/evenements?apres=0`)).json();
+    assert.deepEqual(j.evenements.map((e) => e.type), ['chat', 'membre', 'cadeau']);
+    const suite = await (await fetch(`${url}/api/evenements?apres=${j.evenements[1].id}`)).json();
+    assert.deepEqual(suite.evenements.map((e) => e.type), ['cadeau']);
+  } finally { p.kill(); }
+});

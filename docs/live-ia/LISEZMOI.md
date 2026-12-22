@@ -40,3 +40,13 @@ Puis ouvrir http://127.0.0.1:8780/ (Node 18 ou plus récent).
 
 ## Lancement en un double-clic (Windows)
 Double-clique sur `docs/live-ia/lancer-live.bat` : il demande la clé API (masquée), ouvre la page et démarre le serveur. Ferme la fenêtre pour tout arrêter. Non testé sur Windows par l'auteur : en cas d'erreur, utiliser les commandes manuelles ci-dessus.
+
+## Lecture du vrai chat TikTok (facultative, non officielle)
+`lecteur-chat.mjs` envoie les commentaires, les arrivées et les cadeaux du live au serveur local. Kaï répond alors à des pseudos (« Kaï répond à @pseudo »), une file d'attente s'affiche et les nouveaux venus sont accueillis.
+
+- **Risques :** la bibliothèque `tiktok-live-connector` (licence AGPL-3.0) est non officielle, faite par rétro-ingénierie. Elle peut cesser de marcher sans prévenir, et TikTok peut la juger contraire à ses conditions d'utilisation (risque pour le compte).
+- **Installation :** `npm install --prefix docs/live-ia` (ou laisse `lancer-live.bat` le faire).
+- **Lancement :** `lancer-live.bat` demande ta clé Claude, puis le compte TikTok (sans @) et, facultativement, une clé Euler Stream (palier gratuit). Sans compte indiqué, le chat reste manuel.
+- **Manuel :** `TIKTOK_COMPTE=nom node docs/live-ia/lecteur-chat.mjs` (clé Euler : `EULER_API_KEY`). Le live doit être démarré avant.
+- **Filtres :** les messages avec lien, les commandes (`!` ou `/`), les messages de moins de 3 caractères et les doublons de moins de 30 s sont ignorés ; les textes sont limités à 300 caractères.
+- **Non testé contre TikTok** par l'auteur : seul le relais local (serveur et page) est testé. Si la connexion échoue 5 fois, le lecteur s'arrête et le live continue en chat manuel.
