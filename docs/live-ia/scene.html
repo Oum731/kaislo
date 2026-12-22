@@ -221,10 +221,16 @@ const FAQ=[
 ];
 // ====== Déroulé : chaque étape = suite de blocs {titre, grand, texte}, lus à voix haute ======
 function bloc(titre,texte,grand){return{titre,texte,grand:grand||''}}
-const PLAN=[
- {min:0,blocs:[bloc('Bienvenue','Bonjour, je suis Kaï, une intelligence artificielle. Ici, on parle de votre projet, de votre argent et de votre avenir.'),bloc('Bienvenue','Posez-moi n\u2019importe quelle question dans le chat : lancer une activité, financer un projet, un métier, une technologie. Je vous réponds, et on en discute.')]},
- {min:38,blocs:[bloc('Merci','Merci d\u2019avoir discuté avec moi jusqu\u2019au bout. Si vous voulez soutenir ce live, vous pouvez envoyer un cadeau, merci. À très bientôt.')]}
-];
+// Tout ce que Kaï dit est généré par l'IA à partir de ce qui se passe dans le live.
+// Repli MINIMAL, utilisé seulement si l'IA est indisponible :
+const REPLI={ouverture:'Bonjour, je suis Kaï, une intelligence artificielle. Posez vos questions dans le chat.',cloture:'Merci à tous, à bientôt.',
+ accueil:n=>'Bienvenue '+n+' !',cadeau:(p,c)=>'Merci '+(p||'')+' !',abonne:p=>'Merci '+p+' !',partage:p=>'Merci '+p+' !'};
+async function texteIA(type,contexte){
+ if(location.protocol==='file:')return null;
+ try{const c=new AbortController();const to=setTimeout(()=>c.abort(),8000);
+  const r=await fetch('/api/dire',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({type,contexte:contexte||{}}),signal:c.signal});clearTimeout(to);
+  if(r.ok){const j=await r.json();if(j&&j.texte)return j.texte}}catch(e){}
+ return null}
 // ====== Réponses aux commentaires (aucune IA externe : mots-clés + garde-fous) ======
 const INTERDITS=/impôt|impot|taxe|fiscal|tva|avocat|juridique|procès/i;
 const INVEST=/invest|bourse|crypto|placement|action|épargne|epargne/i;
@@ -243,7 +249,7 @@ function repondre(txt){
 async function repondreIA(q,pseudo){ // renvoie {t, ia}
  if(location.protocol==='file:')return{t:repondre(q),ia:false};
  try{const c=new AbortController();const to=setTimeout(()=>c.abort(),8000);
-  const r=await fetch('/api/repondre',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({question:q,pseudo:pseudo||null}),signal:c.signal});clearTimeout(to);
+  const r=await fetch('/api/repondre',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({question:q,pseudo:pseudo||null,attente:file.length}),signal:c.signal});clearTimeout(to);
   if(r.ok){const j=await r.json();if(j&&j.reponse)return{t:j.reponse,ia:true}}
  }catch(e){}
  return{t:repondre(q),ia:false};
@@ -300,18 +306,15 @@ function montrer(b){document.body.classList.toggle('salue',/^(Bienvenue|Merci|Re
 let actif=false,t0=0,file=[];
 function horloge(){const s=Math.floor((Date.now()-t0)/1000*(+$('vit').value));$('temps').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');return s/60}
 async function lancer(){actif=true;derniereActivite=Date.now();t0=Date.now();const iv=setInterval(()=>{if(!actif)clearInterval(iv);else horloge()},500);
- for(let i=0;i<PLAN.length&&actif;i++){
-  const e=PLAN[i];const fin=i+1<PLAN.length?PLAN[i+1].min:41;
-  for(const b of e.blocs){if(!actif)return;montrer(b);await dire(b.texte);await traiterFile()}
-  while(actif&&horloge()<fin){await traiterFile();if(!actif)break;
-   if(Date.now()-derniereActivite>delaiRelance()){const t=await relanceIA(Math.round((Date.now()-derniereActivite)/1000));derniereActivite=Date.now();
-    if(t){montrer(bloc('Kaï',t));await dire(t,true);derniereActivite=Date.now()}}
-   await new Promise(r=>setTimeout(r,400))}
- }
+ document.body.classList.add('pense');const ouv=(await texteIA('ouverture'))||REPLI.ouverture;document.body.classList.remove('pense');
+ if(actif){montrer(bloc('Bienvenue',ouv));await dire(ouv)}
+ while(actif&&horloge()<38){await traiterFile();if(!actif)break;
+  if(Date.now()-derniereActivite>delaiRelance()){const t=await relanceIA(Math.round((Date.now()-derniereActivite)/1000));derniereActivite=Date.now();
+   if(t){montrer(bloc('Kaï',t));await dire(t,true);derniereActivite=Date.now()}}
+  await new Promise(r=>setTimeout(r,400))}
+ if(actif){const c=(await texteIA('cloture'))||REPLI.cloture;montrer(bloc('Merci',c));await dire(c)}
  actif=false;document.body.classList.remove('parle','salue');$('texte').textContent='Fin du test.';
 }
-const MERCI_CADEAU=['Merci beaucoup pour le cadeau, c\u2019est gentil. Je continue avec votre question.','Merci pour le soutien, ça fait plaisir. On enchaîne.'];
-let nMerci=0;
 const voixPseudo=p=>(p||'').replace(/[._-]+/g,' ').replace(/\d+/g,'').trim()||'cher spectateur';
 function majFile(){const att=file.filter(e=>!e.cadeau);const ul=$('fileListe');ul.innerHTML='';
  att.slice(0,3).forEach(e=>{const li=document.createElement('li');const b=document.createElement('b');b.textContent=e.pseudo?'@'+e.pseudo:'Chat';const sp=document.createElement('span');sp.textContent=e.q;li.append(b,sp);ul.appendChild(li)});
@@ -319,18 +322,17 @@ function majFile(){const att=file.filter(e=>!e.cadeau);const ul=$('fileListe');u
 function ajouter(e){file.push(e);if(file.length>20)file.splice(file.findIndex(x=>x.cadeau)>=0?file.findIndex(x=>x.cadeau):0,1);majFile()}
 let tAccueil=0;function afficherAccueil(p){const a=$('accueil');if(Date.now()-tAccueil<4000)return;tAccueil=Date.now();a.textContent='Bienvenue @'+p+' \u{1F44B}';a.hidden=false;setTimeout(()=>{a.hidden=true},4000)}
 // Accueil parlé : les nouveaux venus sont salués ensemble (jusqu'à 3 noms), au plus toutes les 12 secondes.
-const accueils=[];const dejaSalues=new Set();let dernierSalut=0,nSalut=0;
-const SALUTS=['Bienvenue {n} ! Installez-vous, et posez vos questions dans le chat.','Salut {n}, content de vous voir ! Dites-moi ce qui vous amène.','Bienvenue à {n} ! Ici on parle d\u2019entrepreneuriat et d\u2019innovation, écrivez ce que vous voulez.','Ah, {n} nous rejoint ! Bienvenue, n\u2019hésitez pas à poser une question.'];
+const accueils=[];const dejaSalues=new Set();let dernierSalut=0;
 function accueillir(p){if(!p||dejaSalues.has(p))return;dejaSalues.add(p);accueils.push(p);afficherAccueil(p)}
 async function saluer(){if(!accueils.length||!actif||Date.now()-dernierSalut<12000)return;
  const noms=accueils.splice(0,3).map(voixPseudo);const liste=noms.length>1?noms.slice(0,-1).join(', ')+' et '+noms[noms.length-1]:noms[0];
- const t=SALUTS[nSalut++%SALUTS.length].replace('{n}',liste);dernierSalut=Date.now();
+ dernierSalut=Date.now();const t=(await texteIA('accueil',{noms}))||REPLI.accueil(liste);
  const av={titre:$('titre').textContent,grand:$('grand').textContent,texte:$('texte').textContent};
  montrer({titre:'Bienvenue',texte:t,grand:''});await dire(t);montrer(av)}
 async function traiterFile(){await saluer();while(file.length&&actif){const e=file.shift();majFile();
  const av={titre:$('titre').textContent,grand:$('grand').textContent,texte:$('texte').textContent};
- if(e.merci){const t=(e.merci==='abonne'?'Merci '+voixPseudo(e.pseudo)+' pour l\u2019abonnement, ça fait vraiment plaisir !':'Merci '+voixPseudo(e.pseudo)+' d\u2019avoir partagé le live !');montrer({titre:'Merci',texte:t,grand:''});await dire(t);montrer(av);continue}
- if(e.cadeau){const m=(e.pseudo?'Merci '+voixPseudo(e.pseudo)+' pour le cadeau. ':'')+MERCI_CADEAU[nMerci++%MERCI_CADEAU.length];montrer({titre:'Merci',texte:m,grand:''});await dire(m);montrer(av);continue}
+ if(e.merci){const t=(await texteIA(e.merci,{pseudo:voixPseudo(e.pseudo)}))||REPLI[e.merci](voixPseudo(e.pseudo));montrer({titre:'Merci',texte:t,grand:''});await dire(t);montrer(av);continue}
+ if(e.cadeau){const t=(await texteIA('cadeau',{pseudo:e.pseudo?voixPseudo(e.pseudo):null,cadeau:e.nomCadeau,nombre:e.nombre}))||REPLI.cadeau(e.pseudo?voixPseudo(e.pseudo):'',e.nomCadeau);montrer({titre:'Merci',texte:t,grand:''});await dire(t);montrer(av);continue}
  const rr=await (async()=>{document.body.classList.add('pense');try{return await repondreIA(e.q,e.pseudo)}finally{document.body.classList.remove('pense')}})();
  const r=(rr.ia||!e.pseudo?'':voixPseudo(e.pseudo)+', ')+rr.t;derniereActivite=Date.now();
  montrer({titre:e.pseudo?'Kaï répond à @'+e.pseudo:'Question du chat',texte:'« '+e.q+' »',grand:''});await dire(r);montrer(av)}}
@@ -338,7 +340,7 @@ async function traiterFile(){await saluer();while(file.length&&actif){const e=fi
 let dernierId=0;
 async function sonder(){if(location.protocol==='file:')return;try{const r=await fetch('/api/evenements?apres='+dernierId);if(!r.ok)return;const j=await r.json();
  for(const e of j.evenements){dernierId=e.id;if(!actif)continue;
-  if(e.type==='chat'){derniereActivite=Date.now();ajouter({q:e.texte,pseudo:e.pseudo})}else if(e.type==='membre')accueillir(e.pseudo);else if(e.type==='cadeau')ajouter({cadeau:1,pseudo:e.pseudo});else if(e.type==='abonne'||e.type==='partage')ajouter({merci:e.type,pseudo:e.pseudo})}}catch(x){}}
+  if(e.type==='chat'){derniereActivite=Date.now();ajouter({q:e.texte,pseudo:e.pseudo})}else if(e.type==='membre')accueillir(e.pseudo);else if(e.type==='cadeau')ajouter({cadeau:1,pseudo:e.pseudo,nomCadeau:e.cadeau,nombre:e.nombre});else if(e.type==='abonne'||e.type==='partage')ajouter({merci:e.type,pseudo:e.pseudo})}}catch(x){}}
 setInterval(sonder,1500);
 async function majEtat(){if(location.protocol==='file:'){$('etat').textContent='Page ouverte sans serveur : textes prévus';return}
  try{const j=await (await fetch('/api/etat')).json();const ia=!j.cle?'IA : pas de clé (textes prévus)':(j.relancesKo||j.reponsesKo)&&!(j.relancesOk||j.reponsesOk)?'IA : en erreur ('+(j.erreur||'?')+')':'IA : '+j.reponsesOk+' réponses, '+j.relancesOk+' relances'+(j.erreur?' (dernière erreur : '+j.erreur+')':'');
@@ -350,7 +352,7 @@ document.addEventListener('keydown',e=>{if((e.key==='h'||e.key==='H')&&document.
 function envoyer(){const v=$('msg').value.trim();if(v){ajouter({q:v,pseudo:null});$('msg').value=''}}
 $('env').onclick=envoyer;$('cad').onclick=()=>ajouter({cadeau:1,pseudo:null});
 $('arr').onclick=()=>accueillir('visiteur'+Math.floor(Math.random()*90+10));$('msg').addEventListener('keydown',e=>{if(e.key==='Enter')envoyer()});
-window.__live={accueillir,saluer,RELANCES,repondre,ajouter,sonder,PLAN,MERCI_CADEAU};
+window.__live={accueillir,saluer,RELANCES,repondre,ajouter,sonder,REPLI};
 
 // ====== Mode diffusion : copie l'état de la page vers la scène verticale ======
 if(new URLSearchParams(location.search).get('diffusion')==='1'){

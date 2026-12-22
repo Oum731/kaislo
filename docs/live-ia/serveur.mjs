@@ -6,8 +6,8 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { traduire, nettoyerPseudo } from './evenements.mjs';
-import { chargerConnaissances, construireSysteme, peutMentionnerKaislo, retirerKaislo, formaterMemoire, promptRelance } from './cerveau.mjs';
+import { traduire, nettoyerPseudo, nettoyerTexte } from './evenements.mjs';
+import { chargerConnaissances, construireSysteme, peutMentionnerKaislo, retirerKaislo, formaterMemoire, promptRelance, promptDit, TYPES_DIT, decrireLive } from './cerveau.mjs';
 
 const dossier = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8780);
@@ -30,8 +30,25 @@ let depuisMention = 3; // réponses données depuis la dernière mention de Kais
 
 const compteur = { session: 0, fenetre: [] };
 let relancesSession = 0, relancesMinute = [];
-const etat = { relancesOk: 0, relancesKo: 0, reponsesOk: 0, reponsesKo: 0, erreur: null, ping: 0 }; // pour l'affichage de contrôle
+let ditsSession = 0, ditsMinute = [];
+const MAX_DITS = Number(process.env.MAX_DITS || 400);
+const MAX_DITS_PAR_MINUTE = Number(process.env.MAX_DITS_PAR_MINUTE || 20);
+const etat = { relancesOk: 0, relancesKo: 0, ditsOk: 0, ditsKo: 0, reponsesOk: 0, reponsesKo: 0, erreur: null, ping: 0 }; // pour l'affichage de contrôle
 
+// État du live observé par le serveur : sert à décrire l'ambiance à l'IA (jamais l'heure, seulement la durée et le rythme).
+const live = { debut: null, messages: [], arrivees: [], cadeaux: [], parSpectateur: new Map() };
+function contexteLive(attente = 0) {
+  const now = Date.now();
+  live.messages = live.messages.filter((m) => now - m.t < 600000);
+  live.arrivees = live.arrivees.filter((t) => now - t < 120000);
+  live.cadeaux = live.cadeaux.filter((c) => now - c.t < 300000).slice(-4);
+  const actifs = [...new Set(live.messages.map((m) => m.pseudo).filter(Boolean))].slice(-8);
+  return decrireLive({
+    dureeMin: live.debut ? Math.round((now - live.debut) / 60000) : null,
+    actifs, messagesParMin: live.messages.filter((m) => now - m.t < 60000).length,
+    arrivees2min: live.arrivees.length, cadeaux: live.cadeaux, attente: Math.min(99, Math.max(0, Math.floor(Number(attente) || 0))),
+  });
+}
 const memoire = []; // derniers échanges et propos : { qui, texte }
 const retenir = (qui, texte) => { memoire.push({ qui, texte: texte.slice(0, 220) }); while (memoire.length > 10) memoire.shift(); };
 
@@ -55,23 +72,35 @@ async function appeler(systeme, utilisateur) {
   return t.slice(0, 900);
 }
 
-async function demander(question, pseudo) {
+async function demander(question, pseudo, attente) {
   const mentionKaislo = peutMentionnerKaislo(question, depuisMention);
   const systeme = construireSysteme({ ...connaissances, faq: base, mentionKaislo });
   const qui = pseudo ? `@${pseudo}` : 'un spectateur';
-  const t = await appeler(systeme, `Échanges récents :\n${formaterMemoire(memoire)}\n\nQuestion de ${qui} : « ${question} »`);
+  const connu = pseudo && live.parSpectateur.get(pseudo);
+  const t = await appeler(systeme, `Contexte du live en ce moment :\n${contexteLive(attente)}\n\nÉchanges récents :\n${formaterMemoire(memoire)}\n${connu ? `\nCe que tu sais déjà de ${qui} : ${connu}\n` : ''}\nQuestion de ${qui} : « ${question} »`);
   let sortie = t;
   if (!mentionKaislo) sortie = retirerKaislo(sortie);
   depuisMention = /kaislo/i.test(sortie) ? 0 : depuisMention + 1;
   retenir(qui, question); retenir('Kaï', sortie);
+  if (pseudo) { live.parSpectateur.set(pseudo, `a demandé « ${question.slice(0, 120)} » et tu as répondu « ${sortie.slice(0, 160)} »`); if (live.parSpectateur.size > 200) live.parSpectateur.delete(live.parSpectateur.keys().next().value); }
   return sortie;
 }
 
-async function produireRelance(secondes) {
+async function produireRelance(secondes, attente) {
   const systeme = construireSysteme({ ...connaissances, faq: base, mentionKaislo: false });
-  const sortie = retirerKaislo(await appeler(systeme, promptRelance({ secondes, memoire })));
+  const sortie = retirerKaislo(await appeler(systeme, promptRelance({ secondes, memoire, contexte: contexteLive(attente) })));
   retenir('Kaï (relance)', sortie);
   return sortie;
+}
+
+async function produireDit(type, contexte) {
+  if (type === 'ouverture' && !live.debut) live.debut = Date.now();
+  const systeme = construireSysteme({ ...connaissances, faq: base, mentionKaislo: false });
+  let texte = retirerKaislo(await appeler(systeme, promptDit({ type, contexte, memoire, ambiance: contexteLive(0) })));
+  // L'ouverture dit toujours que Kaï est une IA, même si le modèle l'oublie.
+  if (type === 'ouverture' && !/intelligence artificielle|\bIA\b/i.test(texte)) texte = `Je suis Kaï, une intelligence artificielle. ${texte}`;
+  retenir('Kaï', texte);
+  return texte;
 }
 
 // Événements du chat (envoyés par lecteur-chat.mjs ou par la page), lus par la page toutes les 1,5 s
@@ -99,6 +128,10 @@ const serveur = http.createServer(async (req, res) => {
     for (const [k, t] of recents) if (now - t > 30000) recents.delete(k);
     if (e.type !== 'cadeau' && recents.has(cle)) { res.writeHead(204); return res.end(); }
     recents.set(cle, now);
+    if (!live.debut) live.debut = now;
+    if (e.type === 'chat') live.messages.push({ t: now, pseudo: e.pseudo });
+    else if (e.type === 'membre') live.arrivees.push(now);
+    else if (e.type === 'cadeau') live.cadeaux.push({ t: now, pseudo: e.pseudo, cadeau: e.cadeau });
     evenements.push({ id: prochainId++, ...e });
     if (evenements.length > 80) evenements.shift();
     res.writeHead(200); return res.end(JSON.stringify({ ok: true }));
@@ -125,8 +158,8 @@ const serveur = http.createServer(async (req, res) => {
   if (req.method === 'POST' && req.url === '/api/repondre') {
     let corps = '';
     for await (const c of req) { corps += c; if (corps.length > 4000) break; }
-    let question = '', pseudo = null;
-    try { const o = JSON.parse(corps); question = String(o.question || '').trim().slice(0, 300); pseudo = nettoyerPseudo(o.pseudo); } catch {}
+    let question = '', pseudo = null, attente = 0;
+    try { const o = JSON.parse(corps); question = String(o.question || '').trim().slice(0, 300); pseudo = nettoyerPseudo(o.pseudo); attente = o.attente; } catch {}
     res.setHeader('content-type', 'application/json; charset=utf-8');
     const maintenant = Date.now();
     compteur.fenetre = compteur.fenetre.filter((t) => maintenant - t < 60000);
@@ -135,7 +168,7 @@ const serveur = http.createServer(async (req, res) => {
     }
     compteur.session++; compteur.fenetre.push(maintenant);
     try {
-      const reponse = await demander(question, pseudo);
+      const reponse = await demander(question, pseudo, attente);
       etat.reponsesOk++;
       res.writeHead(200); return res.end(JSON.stringify({ reponse }));
     } catch (e) {
@@ -157,12 +190,43 @@ const serveur = http.createServer(async (req, res) => {
     }
     relancesSession++; relancesMinute.push(maintenant);
     try {
-      const texte = await produireRelance(secondes);
+      const texte = await produireRelance(secondes, 0);
       etat.relancesOk++;
       res.writeHead(200); return res.end(JSON.stringify({ texte }));
     } catch (e) {
       etat.relancesKo++; etat.erreur = e.message;
       console.error('Relance indisponible :', e.message);
+      res.writeHead(204); return res.end();
+    }
+  }
+  if (req.method === 'POST' && req.url === '/api/dire') {
+    let corps = '';
+    for await (const c of req) { corps += c; if (corps.length > 2000) break; }
+    let type = '', contexte = {};
+    try {
+      const o = JSON.parse(corps); type = String(o.type || '');
+      const c = o.contexte || {};
+      contexte = {
+        noms: (Array.isArray(c.noms) ? c.noms : []).slice(0, 3).map((n) => nettoyerTexte(n, 30)).filter(Boolean),
+        pseudo: nettoyerTexte(c.pseudo, 30) || null,
+        cadeau: nettoyerTexte(c.cadeau, 40) || null,
+        nombre: Math.min(999, Math.max(1, Math.floor(Number(c.nombre) || 1))),
+      };
+    } catch {}
+    res.setHeader('content-type', 'application/json; charset=utf-8');
+    const maintenant = Date.now();
+    ditsMinute = ditsMinute.filter((t) => maintenant - t < 60000);
+    if (!TYPES_DIT.includes(type) || !CLE || ditsSession >= MAX_DITS || ditsMinute.length >= MAX_DITS_PAR_MINUTE) {
+      res.writeHead(204); return res.end();
+    }
+    ditsSession++; ditsMinute.push(maintenant);
+    try {
+      const texte = await produireDit(type, contexte);
+      etat.ditsOk++;
+      res.writeHead(200); return res.end(JSON.stringify({ texte }));
+    } catch (e) {
+      etat.ditsKo++; etat.erreur = e.message;
+      console.error('Texte indisponible :', e.message);
       res.writeHead(204); return res.end();
     }
   }

@@ -80,3 +80,11 @@ Sinon la capture montre le navigateur (onglets, adresse 127.0.0.1) aux spectateu
 - **Accueil parlé :** les nouveaux venus sont salués à voix haute, jusqu'à 3 noms à la fois, au plus toutes les 12 secondes, en interrompant le propos en cours entre deux phrases. Chaque pseudo n'est salué qu'une fois par session. Bouton **Simuler une arrivée** pour tester sans lecteur.
 - **Abonnements et partages** du live : remerciement par pseudo (en plus des cadeaux).
 - **Barre d'état** (en bas, avec les commandes) : « IA : m réponses, n relances » ou l'erreur renvoyée, et « Chat TikTok : connecté / non connecté ». Si elle affiche une erreur ou « pas de clé », Kaï retombe sur ses textes prévus : c'est ce qui donne l'impression de boucle. Recopie-moi ce message en cas de problème.
+
+## Système dynamique : rien n'est écrit en dur
+- **Tout ce que Kaï dit est généré par l'IA** à partir de ce qui se passe : ouverture, accueil des nouveaux (par leurs noms), remerciements pour cadeaux (avec le nom du cadeau et le nombre), abonnements, partages, relances, réponses, clôture. Aucune formule d'accueil ni de remerciement n'est écrite à l'avance.
+- **Il improvise selon l'environnement :** à chaque appel, l'IA reçoit le contexte du live : durée, ambiance du chat (calme, animée, très animée), qui a écrit récemment, arrivées, cadeaux récents, nombre de questions en attente. Si c'est animé, il répond court et vite ; si c'est calme, il relance. Il se souvient de ce que chaque spectateur lui a dit.
+- **Jamais l'heure :** il ne dit pas matin ou soir, le public est partout dans le monde.
+- **Honnête sur sa nature :** l'ouverture annonce toujours qu'il est une IA (le serveur l'ajoute si le modèle l'oublie).
+- **Repli minimal :** si l'IA est indisponible (pas de clé, erreur), la page n'utilise que 6 phrases très courtes (« Bienvenue X ! », « Merci X ! »…). La barre d'état indique alors le problème.
+- **Coût :** chaque événement est un appel (plafonds : 20 textes par minute et 400 par session, `MAX_DITS_PAR_MINUTE`, `MAX_DITS`). À vérifier dans la console après un essai.

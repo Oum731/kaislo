@@ -22,7 +22,7 @@ async function connecter() {
   const c = new TikTokLiveConnection(compte, options);
   c.on(WebcastEvent.CHAT, (d) => envoyer({ type: 'chat', pseudo: pseudoDe(d), texte: d?.comment }));
   c.on(WebcastEvent.MEMBER, (d) => envoyer({ type: 'membre', pseudo: pseudoDe(d) }));
-  c.on(WebcastEvent.GIFT, (d) => envoyer({ type: 'cadeau', pseudo: pseudoDe(d) }));
+  c.on(WebcastEvent.GIFT, (d) => envoyer({ type: 'cadeau', pseudo: pseudoDe(d), cadeau: d?.giftDetails?.giftName ?? d?.giftName ?? null, nombre: d?.repeatCount ?? 1 }));
   c.on(WebcastEvent.FOLLOW, (d) => envoyer({ type: 'abonne', pseudo: pseudoDe(d) }));
   c.on(WebcastEvent.SHARE, (d) => envoyer({ type: 'partage', pseudo: pseudoDe(d) }));
   c.on(WebcastEvent.STREAM_END, () => { console.log('Le live est terminé.'); process.exit(0); });
