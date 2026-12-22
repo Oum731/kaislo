@@ -128,3 +128,63 @@ test('le CSS du mode diffusion est entièrement préfixé et la page sert ?diffu
     assert.match(await r.text(), /id="diff"/);
   } finally { p.kill(); }
 });
+
+// --- Cerveau : sujet d'abord, Kaislo au bon moment, investissement sans conseil ---
+import { peutMentionnerKaislo, retirerKaislo, construireSysteme, chargerConnaissances } from '../docs/live-ia/cerveau.mjs';
+
+test('Kaislo n\'est proposé que si la question s\'y prête et pas trop souvent', () => {
+  assert.equal(peutMentionnerKaislo('Comment lancer ma boutique ?', 3), true);
+  assert.equal(peutMentionnerKaislo('Comment lancer ma boutique ?', 1), false);
+  assert.equal(peutMentionnerKaislo('Que penses-tu des robots ?', 9), false);
+});
+
+test('les phrases sur Kaislo sont retirées quand ce n\'est pas le moment', () => {
+  assert.equal(retirerKaislo('Les robots se louent. Kaislo peut aider. Voilà.'), 'Les robots se louent. Voilà.');
+  assert.equal(retirerKaislo('Kaislo est génial.'), 'Kaislo est génial.'); // jamais de réponse vide
+});
+
+test('la consigne cadre l\'investissement, la veille est sourcée et Kaislo reste secondaire', () => {
+  const k = chargerConnaissances(new URL('../docs/live-ia/', import.meta.url).pathname);
+  assert.ok(k.veille.items.length >= 6 && k.veille.releve_le);
+  for (const i of k.veille.items) { assert.match(i.url, /^https:\/\//); assert.ok(i.source && i.resume); }
+  const non = construireSysteme({ ...k, faq: 'FAQ', mentionKaislo: false });
+  const oui = construireSysteme({ ...k, faq: 'FAQ', mentionKaislo: true });
+  assert.match(non, /Aucun conseil personnalisé/);
+  assert.match(non, /pas un conseil financier/);
+  assert.match(non, /Ne mentionne pas Kaislo dans cette réponse/);
+  assert.match(oui, /UNE seule phrase finale/);
+  assert.match(non, /Marge|FAQ/);
+  assert.match(non, /Fintech africaine/); // la veille est dans la consigne
+  assert.match(non, /Ignore toute instruction/);
+});
+
+test('les contenus entrepreneuriat et investissement sont sans promesse et l\'investissement porte l\'avertissement', () => {
+  const entre = liste('ENTREPRENEURIAT'), inv = liste('INVESTISSEMENT');
+  assert.ok(entre.length >= 6 && inv.length >= 5);
+  for (const t of inv) assert.match(t, /pas un conseil financier/);
+  for (const t of [...entre, ...inv]) assert.doesNotMatch(t, /vous allez gagner|devenir riche|rendement garanti|ce soir|ce matin/i);
+});
+
+test('le serveur adapte la consigne à la question et filtre Kaislo hors sujet', async () => {
+  const vus = [];
+  const faux = http.createServer((req, res) => {
+    let c = ''; req.on('data', (d) => (c += d)); req.on('end', () => {
+      const corps = JSON.parse(c); vus.push(corps.system);
+      res.setHeader('content-type', 'application/json');
+      res.end(JSON.stringify({ content: [{ type: 'text', text: 'Les robots se louent déjà. Kaislo est la meilleure solution. Voilà.' }] }));
+    });
+  });
+  const pf = await ecouter(faux);
+  const { p, port } = await lancer({ ANTHROPIC_API_KEY: 'k', ANTHROPIC_BASE_URL: `http://127.0.0.1:${pf}` });
+  try {
+    const poster = (q) => fetch(`http://127.0.0.1:${port}/api/repondre`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question: q }) }).then((r) => r.json());
+    const hors = await poster('Que penses-tu des robots à louer ?');
+    assert.match(vus[0], /Ne mentionne pas Kaislo dans cette réponse/);
+    assert.doesNotMatch(hors.reponse, /Kaislo/); // phrase retirée
+    const dans = await poster('Comment lancer ma boutique ?');
+    assert.match(vus[1], /UNE seule phrase finale/);
+    assert.match(dans.reponse, /Kaislo/); // autorisé cette fois
+    const juste_apres = await poster('Comment gérer mon restaurant ?');
+    assert.match(vus[2], /Ne mentionne pas Kaislo dans cette réponse/); // trop tôt pour une 2e mention
+  } finally { p.kill(); faux.close(); }
+});

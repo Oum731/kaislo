@@ -232,11 +232,13 @@ const PLAN=[
  {min:35,blocs:[bloc('À retenir','Trois idées : connaissez votre marge, suivez votre stock, séparez votre argent.'),bloc('Merci','Merci d\u2019avoir suivi ce live jusqu\u2019au bout. Le lien de l\u2019essai gratuit de quinze jours est dans la bio. Si vous voulez soutenir ce live, vous pouvez envoyer un cadeau, merci. À très bientôt.')]}
 ];
 // ====== Réponses aux commentaires (aucune IA externe : mots-clés + garde-fous) ======
-const INTERDITS=/impôt|impot|taxe|fiscal|tva|avocat|juridique|procès|prêt|pret|crédit bancaire|bourse|crypto|invest/i;
+const INTERDITS=/impôt|impot|taxe|fiscal|tva|avocat|juridique|procès/i;
+const INVEST=/invest|bourse|crypto|placement|action|épargne|epargne/i;
 const GAIN=/combien.*(gagner|gagne)|devenir riche|garanti/i;
 function repondre(txt){
  const t=txt.toLowerCase();
  if(INTERDITS.test(t))return 'Cette question demande un professionnel : comptable, juriste ou conseiller. Je ne peux pas vous répondre sérieusement ici.';
+ if(INVEST.test(t))return 'Je peux parler d\u2019investissement en général, mais je ne donne pas de conseil financier. Règles de base : diversifiez, n\u2019investissez que ce que vous pouvez perdre, et méfiez-vous des promesses de gains faciles. Pour votre situation, voyez un professionnel agréé.';
  if(GAIN.test(t))return 'Je ne peux pas promettre de gains. Je peux seulement vous aider à calculer votre marge et à suivre vos chiffres.';
  let best=null,score=0;
  for(const f of FAQ){let s=0;for(const mot of (f[0]+' '+f[1]).toLowerCase().split(/[^a-zàâçéèêëîïôûùüÿœ]+/).filter(w=>w.length>3)){if(t.includes(mot))s++}
@@ -286,6 +288,25 @@ const DEFIS=[
 'Petit sondage : qu\u2019est-ce qui vous donne le plus de mal, le stock, les prix ou la caisse ? Écrivez un mot.',
 'Écrivez votre question de gestion dans le chat, restaurant ou boutique, je réponds en direct.'
 ];
+const ENTREPRENEURIAT=[
+'Pour lancer une activité, commencez petit : un produit, un quartier, un premier client. Vous apprendrez plus en vendant qu\u2019en préparant pendant des mois.',
+'Avant de vous lancer, posez-vous une question : quel problème est-ce que je résous, et qui est prêt à payer pour ça ?',
+'Un bon indicateur pour une idée : pouvez-vous trouver trois personnes qui vous disent « je l\u2019achèterais » avant de dépenser quoi que ce soit ?',
+'Beaucoup de commerces ne ferment pas faute de clients, mais faute de trésorerie. Gardez toujours de quoi tenir quelques semaines.',
+'Votre premier prix est une hypothèse. Testez-le, observez la réaction des clients, ajustez.',
+'Un associé, un mentor, un autre commerçant qui a déjà fait le chemin : demander conseil coûte moins cher que de refaire seul les mêmes erreurs.',
+'Question pour le chat : si vous deviez lancer un commerce demain, ce serait quoi, et dans quelle ville ?'
+];
+const INVESTISSEMENT=[
+'Notion d\u2019investissement : la diversification. Ne mettre qu\u2019un seul produit dans son panier, c\u2019est tout perdre si ce produit tombe. Ce n\u2019est pas un conseil financier.',
+'Notion d\u2019investissement : n\u2019investissez que ce que vous pouvez vous permettre de perdre, et jamais l\u2019argent du loyer ou de la boutique. Ce n\u2019est pas un conseil financier.',
+'Notion d\u2019investissement : méfiez-vous de toute promesse de rendement élevé et sans risque. Quand c\u2019est trop beau, c\u2019est souvent une arnaque. Ce n\u2019est pas un conseil financier.',
+'Notion d\u2019investissement : les frais comptent. De petits frais chaque année grignotent le résultat sur le long terme. Ce n\u2019est pas un conseil financier.',
+'Notion d\u2019investissement : comprenez ce que vous achetez avant d\u2019acheter. Si on ne peut pas vous l\u2019expliquer simplement, passez votre chemin. Ce n\u2019est pas un conseil financier.',
+'Notion d\u2019investissement : le temps joue pour vous. Un horizon long permet de traverser les mauvaises périodes. Pour votre situation, voyez un professionnel agréé. Ce n\u2019est pas un conseil financier.'
+];
+let INNOVATIONS=[];
+if(location.protocol!=='file:')fetch('/api/veille').then(r=>r.ok?r.json():null).then(v=>{if(v&&v.items)INNOVATIONS=v.items.map(i=>'Innovation du jour, d\u2019après des articles récents : '+i.resume+' Source : '+i.source+'. Ce sont des tendances annoncées, pas des certitudes.')}).catch(()=>{});
 const INVITATIONS=[
 ['Restaurant','Vous avez un restaurant ? Créez votre compte restaurant sur Kaislo : caisse, stock et boutique en ligne. Le lien est en bio.'],
 ['Commerce','Vous tenez une boutique ? Créez votre compte commerce pour suivre vos ventes et votre stock. Le lien est en bio.'],
@@ -294,13 +315,17 @@ const INVITATIONS=[
 ['Livreur','Vous êtes livreur ? Créez votre compte livreur pour livrer les commandes des restaurants et des commerces. Le lien est en bio.']
 ];
 function melanger(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-const sacs={b:[],a:[],d:[]};let rang=0,iInv=0;
+const sacs={b:[],a:[],d:[],e:[],v:[],n:[]};let rang=0,iInv=0;
 function tirer(k,src){if(!sacs[k].length)sacs[k]=melanger(src);return sacs[k].pop()}
-// Rotation : histoire, astuce, histoire, défi, invitation à un compte (chacun son tour), etc.
-function suivant(){const t=rang++%5;
- if(t===0||t===2)return{bloc:bloc('Histoire du jour',tirer('b',BLAGUES)),chip:-1};
- if(t===1)return{bloc:bloc('Astuce',tirer('a',ASTUCES)),chip:-1};
- if(t===3)return{bloc:bloc('Défi du chat',tirer('d',DEFIS)),chip:-1};
+// Rotation : le sujet d'abord (innovation, entrepreneuriat, investissement), l'humour, les astuces, et une invitation à créer un compte seulement 1 fois sur 8.
+const CYCLE=['b','n','a','e','d','n','v','inv'];
+function suivant(){const t=CYCLE[rang++%CYCLE.length];
+ if(t==='b')return{bloc:bloc('Histoire du jour',tirer('b',BLAGUES)),chip:-1};
+ if(t==='a')return{bloc:bloc('Astuce',tirer('a',ASTUCES)),chip:-1};
+ if(t==='d')return{bloc:bloc('Défi du chat',tirer('d',DEFIS)),chip:-1};
+ if(t==='e')return{bloc:bloc('Entrepreneuriat',tirer('e',ENTREPRENEURIAT)),chip:-1};
+ if(t==='v')return{bloc:bloc('Investissement',tirer('v',INVESTISSEMENT)),chip:-1};
+ if(t==='n')return INNOVATIONS.length?{bloc:bloc('Innovation',tirer('n',INNOVATIONS)),chip:-1}:{bloc:bloc('Astuce',tirer('a',ASTUCES)),chip:-1};
  const k=iInv++%INVITATIONS.length;return{bloc:bloc('Créez votre compte',INVITATIONS[k][1]),chip:k}}
 function surligner(k){document.querySelectorAll('.puce').forEach(p=>p.classList.toggle('on',+p.dataset.c===k))}
 const pause=ms=>new Promise(r=>setTimeout(r,ms/(+$('vit').value>1?3:1)));
@@ -347,7 +372,7 @@ $('stop').onclick=()=>{actif=false;file.length=0;majFile();speechSynthesis.cance
 document.addEventListener('keydown',e=>{if((e.key==='h'||e.key==='H')&&document.activeElement!==$('msg'))$('ctl').classList.toggle('cache')});
 function envoyer(){const v=$('msg').value.trim();if(v){ajouter({q:v,pseudo:null});$('msg').value=''}}
 $('env').onclick=envoyer;$('cad').onclick=()=>ajouter({cadeau:1,pseudo:null});$('msg').addEventListener('keydown',e=>{if(e.key==='Enter')envoyer()});
-window.__live={repondre,ajouter,sonder,PLAN,MERCI_Q,MERCI_CADEAU,suivant,BLAGUES,ASTUCES,DEFIS,INVITATIONS};
+window.__live={ENTREPRENEURIAT,INVESTISSEMENT,repondre,ajouter,sonder,PLAN,MERCI_Q,MERCI_CADEAU,suivant,BLAGUES,ASTUCES,DEFIS,INVITATIONS};
 
 // ====== Mode diffusion : copie l'état de la page vers la scène verticale ======
 if(new URLSearchParams(location.search).get('diffusion')==='1'){

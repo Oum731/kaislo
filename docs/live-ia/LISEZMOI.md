@@ -53,3 +53,9 @@ Double-clique sur `docs/live-ia/lancer-live.bat` : il demande la clé API (masqu
 
 ## Mode diffusion vertical (9:16)
 Ouvre `http://127.0.0.1:8780/?diffusion=1` : une scène verticale (marché Kaislo, Kaï au centre, bannière de file d'attente, bannière des comptes à créer, sous-titres) remplit la fenêtre, avec des bandes sombres si la fenêtre n'est pas en 9:16. Pour une capture propre dans TikTok LIVE Studio (affichage mobile), donne à la fenêtre du navigateur une forme de téléphone (haute et étroite). Clique sur **Démarrer**, puis **H** masque la barre de commandes ; **H** la rappelle. La mention « Animé par une IA » reste affichée.
+
+## Cerveau : sujet d'abord, Kaislo au bon moment
+- **Sujet de conversation :** entrepreneuriat, innovation technologique (veille) et notions générales d'investissement. Kaislo n'est pas le sujet.
+- **Kaislo :** l'IA ne le mentionne que si la question porte sur lancer ou gérer une activité, au plus une fois toutes les 4 réponses, en une seule phrase finale. Sinon, les phrases qui parlent de Kaislo sont retirées de la réponse. Les faits autorisés sont dans `connaissances/kaislo.md`. Dans le déroulé, une invitation à créer un compte ne revient qu'une fois sur 8 blocs.
+- **Investissement :** éducation générale seulement. Aucun conseil personnalisé, aucune recommandation d'un produit, d'une action ou d'une crypto, aucune promesse de rendement, avertissement « ce n'est pas un conseil financier ».
+- **Veille « tech innovante » :** `connaissances/veille.json` contient des tendances relevées par recherche web le 22 décembre 2026, avec leurs sources. Ce sont des analyses et des prévisions, présentées comme « d'après des articles récents ». Ce n'est pas un accès aux données de Google. Pour la mettre à jour, il faut refaire une recherche et remplacer le fichier.

@@ -1,0 +1,60 @@
+{
+  "releve_le": "2026-12-22",
+  "avertissement": "Tendances relevées dans des articles récents par recherche web. Ce sont des prévisions et des analyses, pas des faits mesurés. À présenter comme « d'après des articles récents », jamais comme une certitude, et à rafraîchir régulièrement.",
+  "items": [
+    {
+      "sujet": "Fintech africaine",
+      "resume": "Une analyse de fin d'année avance que l'application fintech isolée devient dépassée : la réussite viendrait d'entreprises discrètes qui construisent les « tuyaux » de paiement pour l'agriculture, la logistique et le commerce.",
+      "source": "TechCabal",
+      "url": "https://techcabal.com/2025/12/22/2026-will-force-african-tech-to-grow-up/"
+    },
+    {
+      "sujet": "Financement en Afrique",
+      "resume": "Selon une étude de Partech citée dans un essai, la fintech reste la plus grande catégorie de startups en Afrique en 2025, avec environ un quart du capital-risque levé sur le continent.",
+      "source": "Essai de Gullit VC citant Partech Africa",
+      "url": "https://techeconomy.ng/the-future-of-african-innovation-an-intersection-of-fintech-and-ai"
+    },
+    {
+      "sujet": "Fintech et intelligence artificielle",
+      "resume": "Les auteurs s'attendent à ce que les prochaines startups marquantes combinent l'infrastructure de paiement numérique et des outils d'IA pour aider à décider.",
+      "source": "Essai de Gullit VC",
+      "url": "https://techeconomy.ng/the-future-of-african-innovation-an-intersection-of-fintech-and-ai"
+    },
+    {
+      "sujet": "Paiements entre pays",
+      "resume": "Une liste de startups à suivre en 2026 cite des jeunes pousses qui utilisent des monnaies numériques stables pour faciliter les paiements entre pays africains, un problème de longue date.",
+      "source": "Techpoint Africa",
+      "url": "https://techpoint.africa/insight/20-african-startups-to-watch-in-2026/"
+    },
+    {
+      "sujet": "IA et service client",
+      "resume": "Parmi les startups à suivre, une jeune pousse kényane propose un service client piloté par l'IA, un usage accessible aux petites entreprises.",
+      "source": "Techpoint Africa",
+      "url": "https://techpoint.africa/insight/20-african-startups-to-watch-in-2026/"
+    },
+    {
+      "sujet": "Agents d'IA",
+      "resume": "Les analyses 2026 décrivent un passage des simples chatbots à des agents qui exécutent des tâches entières. Les mêmes sources précisent que la généralisation demande encore de meilleurs contrôles, de la gouvernance et de la sécurité.",
+      "source": "Forrester, TechTarget",
+      "url": "https://www.forrester.com/blogs/forresters-top-10-emerging-technologies-for-2026-beyond-chat"
+    },
+    {
+      "sujet": "Petits modèles d'IA",
+      "resume": "Un article du magazine Entrepreneur défend que la tendance 2026 est celle des petits modèles de langage, moins chers et plus faciles à faire tourner, ce qui ouvre l'IA aux petites structures.",
+      "source": "Entrepreneur",
+      "url": "https://www.entrepreneur.com/science-technology/5-business-technology-trends-leaders-cant-ignore-in-2026/501940"
+    },
+    {
+      "sujet": "Robots à louer",
+      "resume": "Le même article avance que les robots proposés à la location pourraient réduire les tâches manuelles lourdes dans le commerce ou la production, car l'accès serait le vrai changement pour les petites entreprises. Les chiffres d'adoption restent minces.",
+      "source": "Entrepreneur",
+      "url": "https://www.entrepreneur.com/science-technology/5-business-technology-trends-leaders-cant-ignore-in-2026/501940"
+    },
+    {
+      "sujet": "Cybersécurité des petites entreprises",
+      "resume": "Selon le même article, 81 % des petites entreprises interrogées auraient subi une atteinte à la sécurité ou aux données au cours de l'année passée. C'est un chiffre de sondage, à citer avec prudence.",
+      "source": "Entrepreneur",
+      "url": "https://www.entrepreneur.com/science-technology/5-business-technology-trends-leaders-cant-ignore-in-2026/501940"
+    }
+  ]
+}
