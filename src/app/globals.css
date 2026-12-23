@@ -2328,3 +2328,12 @@ button.tb-tr { cursor: pointer; }
   .site-entete .btn, .site-entete a.btn { min-height: 44px; }
   .site .liens-activites a { display: inline-flex; align-items: center; min-height: 44px; margin-right: 12px; }
 }
+
+/* Accueil client sur téléphone : la recherche passe sur sa propre ligne, pleine largeur, sous le logo et les icônes
+   (avant, elle était écrasée à quelques lettres entre le logo et quatre boutons). */
+@media (max-width: 639px) {
+  .site-entete .site-largeur:has(.acc-haut) { flex-wrap: wrap; height: auto; padding-top: 8px; padding-bottom: 10px; row-gap: 8px; }
+  .site-entete .acc-haut { display: contents; }
+  .site-entete .acc-haut .acc-recherche { order: 5; flex: 1 1 100%; }
+  .site-entete .acc-haut .acc-recherche + .acc-rond, .site-entete .acc-haut .acc-recherche + .acc-compte { margin-left: auto; }
+}
