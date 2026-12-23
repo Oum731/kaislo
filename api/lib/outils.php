@@ -42,6 +42,7 @@ const DUREE_ESSAI_JOURS = 15;
 const DUREE_JETON_JOURS = 90;   // un appareil reste connecté 90 jours sans utilisation
 const ESSAIS_AVANT_BLOCAGE = 5; // codes faux autorisés…
 const MINUTES_BLOCAGE = 15;     // …avant un blocage de 15 minutes
+const MINUTES_OUBLI_ECHECS = 60; // sans nouvel échec pendant 1 heure, le compteur repart de zéro (d'anciennes erreurs ne s'additionnent pas)
 
 // Erreur « prévue » : renvoyée telle quelle à l'application (message en français)
 class ErreurApi extends Exception
@@ -143,8 +144,9 @@ function verifierBlocage(string $cle): void
 // Renvoie true si cet échec déclenche le blocage
 function noterEchec(string $cle, int $limite = ESSAIS_AVANT_BLOCAGE): bool
 {
-    $ligne = requete('SELECT echecs FROM tentatives WHERE cle = ?', [$cle])->fetch();
-    $echecs = ($ligne['echecs'] ?? 0) + 1;
+    $ligne = requete('SELECT echecs, modifie_le FROM tentatives WHERE cle = ?', [$cle])->fetch();
+    $anciens = $ligne && ($ligne['modifie_le'] ?? '') !== '' && $ligne['modifie_le'] < maintenant(-MINUTES_OUBLI_ECHECS * 60);
+    $echecs = ($anciens ? 0 : ($ligne['echecs'] ?? 0)) + 1;
     $bloque = $echecs >= $limite ? maintenant(MINUTES_BLOCAGE * 60) : null;
     if ($bloque) $echecs = 0; // nouveau cycle après le blocage
     if ($ligne) requete('UPDATE tentatives SET echecs = ?, bloque_jusqua = ?, modifie_le = ? WHERE cle = ?', [$echecs, $bloque, maintenant(), $cle]);
