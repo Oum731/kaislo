@@ -60,10 +60,23 @@ export default function ReglagesRapides() {
     envoyer({ [cle]: commande[cle] }, { commande });
   };
   const horaires = resumeHoraires(b.horaires);
+  const enPause = !!b.pauseJusqua && new Date(b.pauseJusqua) > new Date();
+  // Réouverture : demain 4 h du matin, heure de l'appareil du gérant (un service qui finit après minuit reste couvert)
+  const demain4h = () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(4, 0, 0, 0); return d; };
+  const fermerAujourdhui = () => envoyer({ pauseJusqua: demain4h().toISOString() }, { pauseJusqua: demain4h().toISOString() });
+  const rouvrir = () => envoyer({ pauseJusqua: null }, { pauseJusqua: null });
 
   return (
     <section className="carte pile reglages-rapides" aria-label={tr('Réglages rapides de la boutique en ligne')} style={{ maxWidth: 720 }}>
       <b>{tr('Boutique en ligne : réglages rapides')}</b>
+      {enPause ? (
+        <div className="alerte ligne espace" role="status">
+          <span>{tr('Boutique fermée : plus de commande jusqu’à {0}.', [new Date(b.pauseJusqua).toLocaleString(localeIntl(), { weekday: 'long', hour: '2-digit', minute: '2-digit' })])}</span>
+          <button type="button" className="btn petit" disabled={occupe} onClick={rouvrir}>{tr('Rouvrir maintenant')}</button>
+        </div>
+      ) : (
+        <button type="button" className="btn secondaire bloc" disabled={occupe} onClick={() => { if (confirm(tr('Fermer la boutique pour aujourd’hui ? Les clients ne pourront plus commander jusqu’à demain matin (vous pouvez rouvrir à tout moment).'))) fermerAujourdhui(); }}>{tr('Fermer pour aujourd’hui')}</button>
+      )}
       <div className="pile" style={{ gap: 6 }}>
         <span className="petit muet" id="rr-delai">{tr('Délai de préparation')}</span>
         <div className="acc-puces-rapides" role="group" aria-labelledby="rr-delai" style={{ margin: 0 }}>

@@ -1,6 +1,12 @@
 // Dictionnaire français → anglais (britannique). Clé = texte français tel qu'écrit dans tr('…').
 // Un texte absent reste en français : `npm run i18n` liste les manques.
 export const EN = {
+  "Cette boutique ne prend plus de commande pour le moment. Elle rouvre {0}.": "This shop is no longer taking orders for now. It reopens {0}.",
+  "Fermé pour aujourd’hui": "Closed for today",
+  "Boutique fermée : plus de commande jusqu’à {0}.": "Shop closed: no more orders until {0}.",
+  "Rouvrir maintenant": "Reopen now",
+  "Fermer la boutique pour aujourd’hui ? Les clients ne pourront plus commander jusqu’à demain matin (vous pouvez rouvrir à tout moment).": "Close the shop for today? Customers won't be able to order until tomorrow morning (you can reopen at any time).",
+  "Fermer pour aujourd’hui": "Close for today",
   "Enregistré.": "Saved.",
   "Impossible d’enregistrer pour le moment.": "Unable to save right now.",
   "Gardez au moins un mode (livraison ou retrait). Pour tout couper, désactivez la boutique dans Compte → Boutique en ligne.": "Keep at least one mode (delivery or pickup). To switch everything off, deactivate the shop in Account → Online shop.",

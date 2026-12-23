@@ -207,7 +207,7 @@ input, select, textarea { font: inherit; color: inherit; }
 
 /* Messages en ligne */
 .astuce { background: var(--safran-clair); color: #5f3f0c; border: 1px solid #f0dcb4; border-radius: var(--rayon-petit); padding: 10px 12px; font-size: 13.5px; }
-.alerte { background: var(--rouge-clair); color: var(--rouge); border: 1px solid #efcfc8; border-radius: var(--rayon-petit); padding: 10px 12px; font-size: 13.5px; font-weight: 500; }
+.alerte { background: var(--rouge-clair); color: #9c3626; /* rouge plus foncé : contraste AA sur le fond rosé */ border: 1px solid #efcfc8; border-radius: var(--rayon-petit); padding: 10px 12px; font-size: 13.5px; font-weight: 500; }
 .info-verte { background: var(--ok-clair); color: var(--ok); border: 1px solid #cfe2d7; border-radius: var(--rayon-petit); padding: 10px 12px; font-weight: 600; }
 
 .vide { text-align: center; padding: 40px 20px; color: var(--encre-3); }
