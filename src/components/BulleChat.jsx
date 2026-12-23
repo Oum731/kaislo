@@ -6,7 +6,7 @@
 //    l'équipe répond par WhatsApp ou par e-mail
 //  - version sans serveur (GitHub Pages) : le message part sur WhatsApp
 // ------------------------------------------------------------
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { API_ACTIVE, appelApi } from '@/lib/api';
 import { CONTACT_EMAIL, CONTACT_WHATSAPP } from '@/config';
@@ -53,48 +53,71 @@ export default function BulleChat({ messagerie = null, nonLus = 0, position = 's
   );
 }
 
-// Formulaire des visiteurs (pas de compte) : l'équipe répond par WhatsApp ou e-mail
+// Formulaire des visiteurs (pas de compte) : après le premier message, la discussion reste ouverte (fil + zone de réponse).
+// L'assistant répond tout de suite ; l'équipe Kaislo reçoit chaque message et répond par WhatsApp ou e-mail.
+const CLE_FIL = 'kaislo-chat-visiteur';
+function lireFil() {
+  try { const v = JSON.parse(sessionStorage.getItem(CLE_FIL) || 'null'); return v && Array.isArray(v.fil) ? v : null; } catch { return null; }
+}
+
 function FormulaireContact() {
   const page = usePathname();
-  const [f, setF] = useState({ nom: '', contact: '', texte: '', siteWeb: '' });
-  const [echanges, setEchanges] = useState([]); // conversation en cours avec l'assistant (gardée seulement dans cette page)
-  const [etat, setEtat] = useState({ envoi: false, envoye: false, erreur: '', reponse: '' });
+  const [f, setF] = useState(() => { const v = lireFil(); return { nom: v?.nom || '', contact: v?.contact || '', texte: '', siteWeb: '' }; });
+  const [fil, setFil] = useState(() => lireFil()?.fil || []); // [{ auteur: 'moi' | 'assistant' | 'note', texte }]
+  const [etat, setEtat] = useState({ envoi: false, erreur: '' });
   const maj = (c) => (e) => setF({ ...f, [c]: e.target.value });
+  const commence = fil.length > 0;
   const pret = f.nom.trim() && f.contact.trim() && f.texte.trim();
+  const bas = useRef(null);
+  useEffect(() => { try { sessionStorage.setItem(CLE_FIL, JSON.stringify({ nom: f.nom, contact: f.contact, fil: fil.slice(-30) })); } catch { /* navigation privée : la discussion reste seulement dans cette page */ } }, [fil, f.nom, f.contact]);
+  useEffect(() => { bas.current?.scrollIntoView?.({ block: 'end' }); }, [fil, etat.envoi]);
+  // Les 4 derniers échanges (question + réponse de l'assistant), renvoyés pour qu'il garde le fil de la conversation
+  const echanges = () => {
+    const sortie = [];
+    fil.forEach((m, i) => { if (m.auteur === 'assistant' && fil[i - 1]?.auteur === 'moi') sortie.push({ texte: fil[i - 1].texte, reponse: m.texte }); });
+    return sortie.slice(-4);
+  };
+  const note = (humain) => tr('L’équipe Kaislo vous répond {0}, en général dans la journée.', [f.contact.includes('@') ? tr('par e-mail') : tr('sur WhatsApp')]);
 
   const envoyer = async (e) => {
     e.preventDefault();
     if (!pret || etat.envoi) return;
+    const texte = f.texte.trim();
     // Version sans serveur : le message part directement sur WhatsApp
     if (!API_ACTIVE) {
-      const texte = `Bonjour, je suis ${f.nom.trim()} (${f.contact.trim()}).\n\n${f.texte.trim()}`;
-      window.open('https://wa.me/' + CONTACT_WHATSAPP + '?text=' + encodeURIComponent(texte), '_blank', 'noopener');
-      return setEtat({ envoi: false, envoye: true, erreur: '' });
+      const t = `Bonjour, je suis ${f.nom.trim()} (${f.contact.trim()}).\n\n${texte}`;
+      window.open('https://wa.me/' + CONTACT_WHATSAPP + '?text=' + encodeURIComponent(t), '_blank', 'noopener');
+      setFil((x) => [...x, { auteur: 'moi', texte }, { auteur: 'note', texte: note() }]);
+      return setF({ ...f, texte: '' });
     }
-    setEtat({ envoi: true, envoye: false, erreur: '' });
+    setEtat({ envoi: true, erreur: '' });
     try {
-      const rep = await appelApi('POST', '/contact', { ...f, page, echanges });
-      if (rep?.reponse) setEchanges((x) => [...x, { texte: f.texte.trim(), reponse: rep.reponse }].slice(-4));
-      setEtat({ envoi: false, envoye: true, erreur: '', reponse: rep?.reponse || '' });
+      const rep = await appelApi('POST', '/contact', { ...f, texte, page, echanges: echanges() });
+      setFil((x) => [...x, { auteur: 'moi', texte }, ...(rep?.reponse ? [{ auteur: 'assistant', texte: rep.reponse }] : []), ...(!rep?.reponse || rep.humain ? [{ auteur: 'note', texte: note() }] : [])]);
+      setF({ ...f, texte: '' });
+      setEtat({ envoi: false, erreur: '' });
     } catch (err) {
-      setEtat({ envoi: false, envoye: false, erreur: err.horsLigne ? tr('Pas de connexion internet : réessayez, ou écrivez-nous sur WhatsApp.') : err.message });
+      setEtat({ envoi: false, erreur: err.horsLigne ? tr('Pas de connexion internet : réessayez, ou écrivez-nous sur WhatsApp.') : err.message });
     }
   };
 
-  if (etat.envoye) {
+  if (commence) {
     return (
-      <div className="pile centre" style={{ padding: 20 }}>
-        <span className="chat-ok"><Icone nom="ok" /></span>
-        <b>{tr('Merci {0} !', [f.nom.trim()])}</b>
-        {etat.reponse && (
-          <div className="pile" style={{ textAlign: 'left' }}>
-            <p className="bulle equipe" style={{ maxWidth: '100%', whiteSpace: 'pre-wrap' }}><span style={{ color: 'inherit', marginTop: 0 }}>{etat.reponse}</span></p>
-            <p className="tres-petit muet">{tr('Réponse automatique de l’assistant Kaislo.')}</p>
-          </div>
-        )}
-        <p className="petit muet">{tr('Votre message est bien parti. L’équipe Kaislo vous répond {0}, en général dans la journée.', [f.contact.includes('@') ? 'par e-mail' : 'sur WhatsApp'])}</p>
-        <button className="btn secondaire petit" onClick={() => { setF({ ...f, texte: '' }); setEtat({ envoi: false, envoye: false, erreur: '' }); }}>{tr('Écrire un autre message')}</button>
-      </div>
+      <form className="pile" style={{ padding: 14 }} onSubmit={envoyer}>
+        {fil.map((m, i) => m.auteur === 'note'
+          ? <p key={i} className="tres-petit muet centre">{m.texte}</p>
+          : (
+            <div key={i} className="pile" style={{ gap: 2 }}>
+              <p className={'bulle ' + (m.auteur === 'moi' ? 'moi' : 'equipe')} style={{ maxWidth: '90%', whiteSpace: 'pre-wrap' }}><span style={{ color: 'inherit', marginTop: 0 }}>{m.texte}</span></p>
+              {m.auteur === 'assistant' && <span className="tres-petit muet">{tr('Réponse automatique de l’assistant Kaislo.')}</span>}
+            </div>
+          ))}
+        {etat.envoi && <p className="tres-petit muet">{tr('L’assistant écrit…')}</p>}
+        <label className="champ"><span>{tr('Votre message')}</span><ZoneMessage valeur={f.texte} surChanger={(v) => setF((x) => ({ ...x, texte: v }))} /></label>
+        {etat.erreur && <p className="alerte">{etat.erreur}</p>}
+        <button className="btn bloc" disabled={!f.texte.trim() || etat.envoi}>{etat.envoi ? tr('Envoi…') : tr('Envoyer')}</button>
+        <span ref={bas} />
+      </form>
     );
   }
   return (
