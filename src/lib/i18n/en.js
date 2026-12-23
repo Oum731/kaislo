@@ -1,6 +1,15 @@
 // Dictionnaire français → anglais (britannique). Clé = texte français tel qu'écrit dans tr('…').
 // Un texte absent reste en français : `npm run i18n` liste les manques.
 export const EN = {
+  "Messages clients": "Customer messages",
+  "Aide et contact": "Help and contact",
+  "Prêt à vendre : {0} sur {1}": "Ready to sell: {0} of {1}",
+  "Réduire": "Collapse",
+  "Prochaine étape : {0}": "Next step: {0}",
+  "Au quotidien": "Every day",
+  "Ma boutique en ligne": "My online shop",
+  "Messages": "Messages",
+  "Réglages et aide": "Settings and help",
   "← Étape précédente": "← Previous step",
   "Étape 1 sur 3": "Step 1 of 3",
   "Discuter avec l’équipe Kaislo": "Chat with the Kaislo team",

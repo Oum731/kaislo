@@ -4,7 +4,7 @@
 // crédit en cours, graphique, alertes de stock, classements.
 // ------------------------------------------------------------
 import { stockDe } from '@/lib/donnees/stock.js';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useKaislo } from '@/store/kaislo';
 import { calculerStats, LIBELLES_PERIODE } from '@/lib/donnees/statistiques';
 import { totalCreditEnCours } from '@/lib/donnees/credit';
@@ -23,8 +23,23 @@ import { estServeur } from '@/lib/donnees/synchro';
 import { CONTACT_WHATSAPP } from '@/config';
 import { tr, tt } from '@/lib/i18n';
 
+// Mode sombre seulement si le téléphone ou l'ordinateur est réglé en sombre (sinon même thème clair que Vendre et Cuisine)
+function usePrefereSombre() {
+  const [sombre, setSombre] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia?.('(prefers-color-scheme: dark)');
+    if (!m) return undefined;
+    setSombre(m.matches);
+    const maj = (e) => setSombre(e.matches);
+    m.addEventListener?.('change', maj);
+    return () => m.removeEventListener?.('change', maj);
+  }, []);
+  return sombre;
+}
+
 export default function Accueil() {
   const s = useKaislo();
+  const sombre = usePrefereSombre();
   const { d } = s;
   const [periode, setPeriode] = useState(() => {
     // Tôt le matin, aucune vente aujourd'hui : on montre la semaine
@@ -48,17 +63,19 @@ export default function Accueil() {
   const journeeEnCours = journees.find((j) => !j.fermeLe);
   const gerant = s.utilisateur.role === 'gerant';
   const peutArticles = s.peut('peutGererProduits');
+  const commandesATraiter = estServeur(d) && !s.estDemoActuel() && (s.commandesLigneEnCours?.nb || 0) > 0;
   const barresRecentes = st.barres.slice(-12);
   const maxRecent = Math.max(1, ...barresRecentes.map((b) => b.valeur));
 
   return (
     <>
       <EnTete surTitre={formatJourLong(new Date()) + ' · ' + d.commerce.nom} titre={tr('Bonjour, {0}', [prenom])} avecLogo />
-      <div className="contenu tb-sombre">
+      <div className={'contenu' + (sombre ? ' tb-sombre' : '')}>
         <BandeauSuppression />
         <BandeauAbonnement />
         <BandeauFacture />
-        <PremiersPas />
+        {/* Une commande en ligne à traiter passe avant tout le reste */}
+        {commandesATraiter && <div style={{ maxWidth: 720, marginBottom: 16 }}><CommandesEnLigne /></div>}
         <InvitationAvis />
         {gerant && !s.estDemoActuel() && estServeur(d) && Date.now() - new Date(d.commerce.creeLe || Date.now()).getTime() > 7 * 86400000 && <InviteAvisKaislo jeton={s.jetonServeur()} surOuvrir={() => s.ouvrir('avisKaislo')} />}
         <div className="ligne" style={{ maxWidth: 620, gap: 8 }}>
@@ -67,9 +84,6 @@ export default function Accueil() {
           </div>
           {s.utilisateur.role === 'gerant' && <button className="btn secondaire" onClick={() => s.ouvrir('rapport', { periode })} aria-label={tr('Exporter le rapport (Excel, PDF)')} style={{ flex: 'none' }}><Icone nom="carnet" /> <span className="masque-etroit">{tr('Exporter')}</span></button>}
         </div>
-
-        <BarreRecherche valeur={recherche} surChanger={setRecherche} />
-        <Rayons choix={rayon} surChoisir={setRayon} />
 
         <div className="grille-ecran deux" style={{ marginTop: 16 }}>
           {/* Colonne principale */}
@@ -118,13 +132,15 @@ export default function Accueil() {
               )}
             </div>
 
+            <PremiersPas />
+
             {/* Graphique */}
             <div className="carte">
               <h3>{tr('Évolution des ventes')}</h3>
               <p className="info-barre">
                 {barre !== null ? <>{st.barres[barre].long} : <b className="chiffre">{s.prix(st.barres[barre].valeur)}</b></> : <span className="muet">{tr('Touchez une barre pour voir le détail')}</span>}
               </p>
-              <div className={`graphique ${barre !== null ? 'selection' : ''}`} role="img" aria-label={tr('Ventes {0}', [lib.titre])}>
+              <div className={`graphique ${barre !== null ? 'selection' : ''}`} role="group" aria-label={tr('Ventes {0}', [lib.titre])}>
                 {st.barres.map((b, i) => (
                   <button key={periode + i} className={`col ${barre === i ? 'active' : ''}`} onClick={() => setBarre(barre === i ? null : i)} onMouseEnter={() => setBarre(i)} aria-label={b.long + ' : ' + s.prix(b.valeur)}>
                     <div className="barre" style={{ height: (b.valeur ? Math.max(2, (b.valeur / max) * 100) : 0) + '%' }} />
@@ -134,6 +150,8 @@ export default function Accueil() {
               <div className="axe">{st.barres.map((b, i) => <span key={i}>{etiquette(i) ? b.label : ''}</span>)}</div>
             </div>
 
+            <BarreRecherche valeur={recherche} surChanger={setRecherche} />
+            <Rayons choix={rayon} surChoisir={setRayon} />
             <Populaires st={st} categorie={rayon} recherche={recherche} />
             <RapportCommandes recherche={recherche} />
           </div>
@@ -154,7 +172,7 @@ export default function Accueil() {
                 <button type="button" className="btn secondaire" onClick={() => s.allerA('livreurs')}><Icone nom="plus" taille="sm" /> {tr('Gérer mes livreurs')}</button>
               </div>
             )}
-            <CommandesEnLigne />
+            {!commandesATraiter && <CommandesEnLigne />}
             {stockBas.length > 0 && (
               <div className="carte">
                 <div className="ligne"><Icone nom="alerte" style={{ color: 'var(--rouge)' }} /><h3 className="grandit">{tr('Stock bas')}</h3><span className="badge rouge">{stockBas.length}</span></div>
@@ -303,6 +321,7 @@ function BandeauAbonnement() {
 function PremiersPas() {
   const s = useKaislo();
   const { d } = s;
+  const [ouvert, setOuvert] = useState(false);
   if (s.estDemoActuel()) return null;
   const pas = [
     { fait: d.produits.length > 0, titre: tr('Ajoutez vos produits'), texte: tr('Un par un, ou tous d’un coup depuis Excel'), action: () => s.allerA('produits') },
@@ -312,11 +331,16 @@ function PremiersPas() {
     { fait: d.ventes.length > 0, titre: tr('Faites votre première vente'), texte: tr('Depuis l’écran Vendre'), action: () => s.allerA('caisse') },
   ];
   if (pas.every((p) => p.fait)) return null;
+  const faits = pas.filter((p) => p.fait).length;
+  const prochain = pas.find((p) => !p.fait);
   return (
-    <div className="carte premiers-pas" style={{ marginBottom: 16, maxWidth: 720 }}>
-      <h3>{tr('Bienvenue sur Kaislo')}</h3>
-      <p className="petit muet" style={{ marginTop: 4 }}>{tr('{0} étapes pour être prêt à vendre :', [pas.length])}</p>
-      {pas.map((p, i) => (
+    <div className="carte premiers-pas" style={{ maxWidth: 720 }}>
+      <button type="button" className="premiers-pas-ligne" onClick={() => setOuvert(!ouvert)} aria-expanded={ouvert}>
+        <span className="ligne espace"><b>{tr('Prêt à vendre : {0} sur {1}', [faits, pas.length])}</b><span className="lien">{ouvert ? tr('Réduire') : tr('Continuer')}</span></span>
+        <span className="premiers-pas-barre" aria-hidden="true"><i style={{ width: (faits / pas.length) * 100 + '%' }} /></span>
+        {!ouvert && <span className="tres-petit muet">{tr('Prochaine étape : {0}', [prochain.titre])}</span>}
+      </button>
+      {ouvert && pas.map((p, i) => (
         <button key={i} className={`pas ${p.fait ? 'fait' : ''}`} onClick={p.action}>
           <span className="pas-num">{p.fait ? <Icone nom="ok" taille="sm" /> : i + 1}</span>
           <span className="grandit"><b>{p.titre}</b><span className="tres-petit muet bloc-texte">{p.texte}</span></span>

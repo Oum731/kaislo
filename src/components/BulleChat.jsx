@@ -21,6 +21,12 @@ import { tr } from '@/lib/i18n';
 export default function BulleChat({ messagerie = null, nonLus = 0, position = 'site' }) {
   const [ouvert, setOuvert] = useState(false);
   const classe = position === 'app' ? ' chat-dans-app' : '';
+  // Le « ? » de l'en-tête de l'application ouvre la discussion (la bulle flottante est masquée sur téléphone)
+  useEffect(() => {
+    const ouvrir = () => setOuvert(true);
+    window.addEventListener('kaislo-ouvrir-chat', ouvrir);
+    return () => window.removeEventListener('kaislo-ouvrir-chat', ouvrir);
+  }, []);
   // Échap ferme le panneau
   useEffect(() => {
     if (!ouvert) return;
