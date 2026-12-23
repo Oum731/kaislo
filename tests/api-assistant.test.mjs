@@ -121,3 +121,7 @@ test('sans clé, l’assistant est éteint et le site marche comme avant', async
   assert.equal(r.reponse, null);
   assert.equal(appels.length, n);
 });
+
+test('une longue discussion depuis la même adresse n’est pas coupée : 12 messages de suite passent', async () => {
+  for (let i = 1; i <= 12; i++) assert.equal((await api('POST', '/contact', visiteur('Message numéro ' + i), '10.0.0.9')).statut, 201, 'message ' + i);
+});
