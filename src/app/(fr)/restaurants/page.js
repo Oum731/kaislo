@@ -42,8 +42,8 @@ export default function Page() {
             <p className="boutons">
               <Link prefetch={false} href={LIEN_INSCRIPTION} className="btn grand">Ouvrir mon restaurant, 15 jours gratuits</Link>
             </p>
-            <video controls playsInline preload="none" poster="/videos/commande-universelle.webp" style={{ width: '100%', borderRadius: 16, margin: '8px 0 24px', background: '#0e6b2f' }} aria-label="La commande en 40 secondes : du client au livreur">
-              <source src="/videos/commande-universelle.mp4" type="video/mp4" />
+            <video controls playsInline preload="none" poster="/restaurants/commande-universelle.webp" style={{ width: '100%', borderRadius: 16, margin: '8px 0 24px', background: '#0e6b2f' }} aria-label="La commande en 40 secondes : du client au livreur">
+              <source src="/restaurants/commande-universelle.mp4" type="video/mp4" />
             </video>
             <h2>Comment ça marche</h2>
             <ol>
