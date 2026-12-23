@@ -26,6 +26,7 @@ import { FeuilleParrainage } from './FeuilleParrainage';
 import { FeuilleVirement } from './FeuilleVirement';
 import { FeuilleBoutique, FeuilleCommandesEnLigne, FeuilleCodesPromo, FeuilleAvisKaislo } from './FeuillesBoutique';
 import { FeuilleMesLivreurs } from './FeuillesLivreurs';
+import { FeuilleDemarrage } from './FeuilleDemarrage';
 
 const FEUILLES = {
   rapport: FeuilleRapport,
@@ -69,6 +70,7 @@ const FEUILLES = {
   ajustement: FeuilleAjustement,
   compte: FeuilleCompte,
   menu: FeuilleMenu,
+  demarrage: FeuilleDemarrage,
   biometrie: FeuilleBiometrie,
   commerces: FeuilleCommerces,
   ajoutCommerce: FeuilleAjoutCommerce,
