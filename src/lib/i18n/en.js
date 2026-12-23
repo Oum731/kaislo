@@ -1,6 +1,10 @@
 // Dictionnaire français → anglais (britannique). Clé = texte français tel qu'écrit dans tr('…').
 // Un texte absent reste en français : `npm run i18n` liste les manques.
 export const EN = {
+  "Ouvert maintenant": "Open now",
+  "Retrait": "Pickup",
+  "Filtres rapides": "Quick filters",
+  "Retirer les filtres": "Remove filters",
   "Visiteur": "Visitor",
   "Prévenez-moi quand une boutique ouvre à {0}{1}.": "Let me know when a shop opens in {0}{1}.",
   "Kaislo arrive dans de nouvelles villes. Dites-nous où vous êtes : nous vous prévenons dès qu’une boutique ouvre près de chez vous.": "Kaislo is coming to new cities. Tell us where you are: we'll let you know as soon as a shop opens near you.",

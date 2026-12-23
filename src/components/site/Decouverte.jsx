@@ -22,7 +22,7 @@ import Boutique from '@/components/site/Boutique';
 import CompteClient, { CommandesClient } from '@/components/site/CompteClient';
 import { useCompteClient, actualiserCompte, basculerFavori, basculerFavoriProduit, estProduitFavori, lireCompte as lireCompteLocal } from '@/lib/compte-client';
 import { noterRecherche, noterVu } from '@/lib/historique-client';
-import { useTexteRecherche, useOuvertureCompte, useFiltres, fixerFiltres, useOuverturePanier, useOuvertureSuivi, useRetourAccueil } from '@/lib/accueil-etat';
+import { useTexteRecherche, useOuvertureCompte, useFiltres, fixerFiltres, nombreFiltres, reinitialiserFiltres, useOuverturePanier, useOuvertureSuivi, useRetourAccueil } from '@/lib/accueil-etat';
 import LogoLien from '@/components/site/LogoLien';
 import Marque from '@/components/Marque';
 import RailStories from '@/components/site/RailStories';
@@ -205,6 +205,9 @@ export default function Decouverte() {
       if (rayon && categorieAnnuaire(b.type).id !== rayon) return false;
       if (filtres.promo && !b.exemples.some((e) => e.promo != null && e.promo < e.prix)) return false;
       if (filtres.note && !(b.note && b.note.moyenne >= 4)) return false;
+      if (filtres.ouvert && !etatHoraires(b.horaires)?.ouvert) return false; // « ouvert maintenant » : seulement les boutiques dont les horaires sont connus et ouverts
+      if (filtres.livraison && !b.commande?.livre) return false;
+      if (filtres.retrait && !b.commande?.retrait) return false;
       return !q || [b.nom, b.ville, b.quartier, b.description, ...b.exemples.map((e) => e.nom)].some((t) => normalise(t).includes(q));
     }).sort((x, y) => (y.aLaUne ? 1 : 0) - (x.aLaUne ? 1 : 0) || (filtres.tri === 'note' ? (y.note?.moyenne || 0) - (x.note?.moyenne || 0) : (x.distanceKm ?? Infinity) - (y.distanceKm ?? Infinity) || 0)); // par défaut : les plus proches d'abord (la distance n'existe que si le visiteur a donné sa position)
   }, [boutiques, texte, rayon, cible, filtres]);
@@ -344,6 +347,14 @@ export default function Decouverte() {
       </div>
     );
   };
+  const PUCES = [['ouvert', tr('Ouvert maintenant')], ['livraison', tr('Livraison')], ['retrait', tr('Retrait')], ['promo', tr('Promos')], ['note', '★ 4+']];
+  const puces = (
+    <div className="acc-puces-rapides" role="group" aria-label={tr('Filtres rapides')}>
+      {PUCES.map(([cle, libelle]) => (
+        <button key={cle} type="button" className={'acc-puce' + (filtres[cle] ? ' actif' : '')} aria-pressed={!!filtres[cle]} onClick={() => fixerFiltres({ [cle]: !filtres[cle] })}>{libelle}</button>
+      ))}
+    </div>
+  );
   const rangeeRayons = rayonsPresents.length > 1 && (
     <div className="acc-rayons" role="tablist" aria-label={tr('Catégories')}>
       <button type="button" className={'acc-rayon' + (!rayon ? ' actif' : '')} onClick={() => setRayon('')}><span className="acc-rayon-rond"><Icone nom="produits" /></span><span>{tr('Tout')}</span></button>
@@ -361,8 +372,9 @@ export default function Decouverte() {
       <div className="acc">
         {barreHaut}
         <h1 className="acc-titre-ecran">{tr('Commerces')} <span className="muet">({filtrees.length})</span></h1>
+        {puces}
         {rangeeRayons}
-        {!filtrees.length && <p className="acc-rien">{tr('Rien ne correspond à votre recherche.')}</p>}
+        {!filtrees.length && <p className="acc-rien">{tr('Rien ne correspond à votre recherche.')}{nombreFiltres(filtres) > 0 && <> <button type="button" className="lien" onClick={reinitialiserFiltres}>{tr('Retirer les filtres')}</button></>}</p>}
         <div className="acc-liste">{filtrees.map((b) => <CarteBoutique key={b.slug} b={b} ouvrir={ouvrirBoutique} favori={!!compte?.client.favoris.includes(b.slug)} surCoeur={comptes ? coeurBoutique : undefined} />)}</div>
         {villesAvecBoutiques}
       </div>
@@ -399,9 +411,10 @@ export default function Decouverte() {
 
       {comptes && !texte && <CommandezANouveau surOuvrir={(slug) => { setOrigine('accueil'); setCompteOuvert(false); setSuivie(''); setPanierDepart(true); setOuverte(slug); }} />}
 
+      {puces}
       {rangeeRayons}
 
-      {!filtrees.length && <p className="acc-rien">{tr('Rien ne correspond à votre recherche.')}</p>}
+      {!filtrees.length && <p className="acc-rien">{tr('Rien ne correspond à votre recherche.')}{nombreFiltres(filtres) > 0 && <> <button type="button" className="lien" onClick={reinitialiserFiltres}>{tr('Retirer les filtres')}</button></>}</p>}
 
       {menusDuJour.length > 0 && (
         <section className="acc-section">

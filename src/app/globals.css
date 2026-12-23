@@ -2337,3 +2337,9 @@ button.tb-tr { cursor: pointer; }
   .site-entete .acc-haut .acc-recherche { order: 5; flex: 1 1 100%; }
   .site-entete .acc-haut .acc-recherche + .acc-rond, .site-entete .acc-haut .acc-recherche + .acc-compte { margin-left: auto; }
 }
+
+/* Filtres rapides de l'accueil client : une rangée qui défile sur le côté (ouvert maintenant, livraison, retrait, promos, 4 étoiles et plus) */
+.acc-puces-rapides { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 1px 6px; margin: 4px 0 6px; }
+.acc-puces-rapides::-webkit-scrollbar { display: none; }
+.acc-puces-rapides .acc-puce { flex: none; white-space: nowrap; }
+@media (pointer: coarse) { .acc-puces-rapides .acc-puce { min-height: 44px; } }
