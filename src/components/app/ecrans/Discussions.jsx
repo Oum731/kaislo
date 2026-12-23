@@ -34,7 +34,7 @@ export default function Discussions() {
 
   return (
     <>
-      <EnTete surTitre={s.d.commerce.nom} titre={tr('Discussions')} />
+      <EnTete surTitre={s.d.commerce.nom} titre={tr('Messages clients')} />
       <div className="contenu" style={{ maxWidth: 980 }}>
         {!enLigne && <p className="astuce">{tr('Les discussions avec vos clients sont disponibles pour les commerces inscrits en ligne.')}</p>}
         {enLigne && actif === null && liste && <p className="astuce">{tr('Activez votre boutique en ligne (Compte → Boutique en ligne) : vos clients pourront vous écrire en direct depuis sa page, et vous répondrez ici.')}</p>}

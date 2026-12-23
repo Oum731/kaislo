@@ -90,10 +90,10 @@ export function RapportCommandes({ recherche }) {
   return (
     <section className="tb-bloc">
       <div className="ligne espace"><h3>{tr('Rapport des commandes')}</h3><button className="lien" onClick={() => s.allerA('ventes')}>{tr('Tout voir')}</button></div>
-      <div className="tb-table" role="table">
-        <div className="tb-tr tb-th" role="row"><span>{tr('Ticket')}</span><span>{tr('Client')}</span><span>{tr('Date')}</span><span className="tb-droite">{tr('Montant')}</span><span>{tr('Statut')}</span></div>
+      <div className="tb-table">
+        <div className="tb-tr tb-th"><span>{tr('Ticket')}</span><span>{tr('Client')}</span><span>{tr('Date')}</span><span className="tb-droite">{tr('Montant')}</span><span>{tr('Statut')}</span></div>
         {lignes.map((v) => (
-          <button type="button" key={v.id} className="tb-tr" role="row" onClick={() => s.ouvrir('ticket', { vente: v })}>
+          <button type="button" key={v.id} className="tb-tr" onClick={() => s.ouvrir('ticket', { vente: v })}>
             <span>#{v.numero}</span>
             <span className="tronque">{v.clientNom || tr('Client comptoir')}</span>
             <span>{formatDate(v.date).slice(0, 5)} {formatHeure(v.date)}</span>

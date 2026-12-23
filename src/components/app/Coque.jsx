@@ -26,6 +26,7 @@ import Aide, { Messagerie } from './ecrans/Aide';
 import Discussions from './ecrans/Discussions';
 import CommandesLigne from './ecrans/CommandesLigne';
 import BulleChat from '@/components/BulleChat';
+import { ECRANS_SANS_BULLE } from '@/lib/ecrans-sans-bulle';
 import { estServeur } from '@/lib/donnees/synchro';
 import Reglages, { BlocImprimante } from './ecrans/Reglages';
 import Feuilles from './feuilles/Feuilles';
@@ -42,7 +43,7 @@ export function liensMenu(s) {
   if (gerant) liens.push(['accueil', tr('Accueil'), 'accueil']);
   liens.push(['caisse', tr('Vendre'), 'caisse']);
   // Commandes passées sur la boutique en ligne : le gérant et les vendeurs les traitent (pastille : nouvelles commandes)
-  if (estServeur(s.d) && !s.estDemoActuel()) liens.push(['commandes', tr('Commandes en ligne'), 'ventes', s.commandesLigneNouvelles || null]);
+  if (estServeur(s.d) && !s.estDemoActuel()) liens.push(['commandes', tr('Commandes'), 'ventes', s.commandesLigneNouvelles || null]);
   if (s.aTables()) liens.push(['tables', tr('Tables'), 'tables', (s.d.commandes || []).filter((c) => c.lignes.length).length || null]);
   if (s.aTables() || TYPES_RESTAURATION.includes(s.d.commerce.type)) liens.push(['cuisine', tr('Cuisine'), 'cuisine', (s.d.ticketsCuisine || []).filter((t) => t.statut !== 'servi').length || null]);
   liens.push(['ventes', gerant ? tr('Ventes') : tr('Mes ventes'), 'ventes']);
@@ -59,9 +60,9 @@ export function liensMenu(s) {
   // pour que son menu tienne en 5 liens maximum, sans « Plus »
   if (gerant) liens.push(['reglages', tr('Réglages'), 'reglages']);
   // Discussions en direct avec les clients de la boutique en ligne (pastille : messages pas encore lus)
-  if (gerant && estServeur(s.d)) liens.push(['discussions', tr('Discussions'), 'bulles', s.chatsNonLus || null]);
+  if (gerant && estServeur(s.d)) liens.push(['discussions', tr('Messages clients'), 'bulles', s.chatsNonLus || null]);
   // Aide et messagerie avec l'équipe Kaislo (pastille : réponses pas encore lues)
-  liens.push(['aide', tr('Aide'), 'whatsapp', s.messagesNonLus || null]);
+  liens.push(['aide', tr('Aide et contact'), 'aide', s.messagesNonLus || null]);
   return liens;
 }
 
@@ -149,7 +150,7 @@ export default function Coque() {
         <Ecran />
       </main>
       {/* Bulle de discussion : pas sur l'écran de vente ni les tables (boutons de validation en bas), ni sur Aide (messagerie déjà affichée) */}
-      {!['aide', 'caisse', 'tables', 'cuisine', 'discussions'].includes(s.ecran) && (
+      {!ECRANS_SANS_BULLE.includes(s.ecran) && (
         <BulleChat position="app" nonLus={s.messagesNonLus} messagerie={estServeur(s.d) ? <Messagerie /> : null} />
       )}
       <Feuilles />

@@ -4,6 +4,7 @@ import { useKaislo } from '@/store/kaislo';
 import { Avatar, ImageStockee } from '@/components/ui';
 import { estServeur } from '@/lib/donnees/synchro';
 import { tr } from '@/lib/i18n';
+import { ECRANS_SANS_BULLE } from '@/lib/ecrans-sans-bulle';
 
 // Petit indicateur de sauvegarde en ligne (commerces inscrits) : touché, il ouvre le détail dans « Mon compte »
 function PastilleSynchro() {
@@ -36,6 +37,11 @@ export function EnTete({ surTitre, titre, children, avecLogo = false }) {
       </div>
       {children}
       <PastilleSynchro />
+      {estServeur(s.d) && !ECRANS_SANS_BULLE.includes(s.ecran) && (
+        <button type="button" className="bouton-aide-haut seulement-mobile" aria-label={tr('Discuter avec l’équipe Kaislo')} onClick={() => window.dispatchEvent(new Event('kaislo-ouvrir-chat'))}>
+          ?{s.messagesNonLus > 0 ? <span className="pastille-nb">{s.messagesNonLus}</span> : null}
+        </button>
+      )}
       <span className="seulement-mobile">
         <Avatar nom={s.utilisateur.nom} gerant={s.estGerant()} onClick={() => s.ouvrir('compte')} />
       </span>

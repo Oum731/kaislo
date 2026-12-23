@@ -7,7 +7,7 @@ import { tr } from '@/lib/i18n';
 export default function CommandesLigne() {
   return (
     <>
-      <EnTete titre={tr('Commandes en ligne')} />
+      <EnTete titre={tr('Commandes')} />
       <div className="contenu tb-sombre"><CommandesEnLigne limite={30} complet /></div>
     </>
   );

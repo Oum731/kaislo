@@ -927,19 +927,35 @@ export function FeuilleBiometrie() {
 }
 
 // ---------- Menu "Plus" (téléphone) ----------
+// Groupes du menu : les écrans non listés ici vont dans « Au quotidien »
+const GROUPES_MENU = () => [
+  [tr('Au quotidien'), ['tables', 'ventes', 'clients', 'produits', 'stock']],
+  [tr('Ma boutique en ligne'), ['livreurs', 'stories', 'une']],
+  [tr('Messages'), ['discussions']],
+  [tr('Réglages et aide'), ['reglages', 'aide']],
+];
+
 export function FeuilleMenu() {
   const s = useKaislo();
   const liens = liensMenu(s).slice(4);
+  const groupes = GROUPES_MENU().map(([titre, ecrans]) => [titre, liens.filter(([e]) => ecrans.includes(e))]);
+  const classes = new Set(GROUPES_MENU().flatMap(([, e]) => e));
+  groupes[0][1].push(...liens.filter(([e]) => !classes.has(e)));
   return (
     <Feuille titre={tr('Menu')} surFermer={s.fermer}>
-      <div className="tuiles-menu">
-        {liens.map(([ecran, libelle, icone, pastille]) => (
-          <button key={ecran} className={'tuile-menu' + (s.ecran === ecran ? ' actif' : '')} onClick={() => s.allerA(ecran)}>
-            <span className="tuile-menu-icone"><Icone nom={icone} />{pastille ? <i className="tuile-menu-pastille">{pastille}</i> : null}</span>
-            <b>{libelle}</b>
-          </button>
-        ))}
-      </div>
+      {groupes.filter(([, l]) => l.length).map(([titre, l]) => (
+        <section key={titre} aria-label={titre}>
+          <h3 className="titre-groupe-menu">{titre}</h3>
+          <div className="tuiles-menu">
+            {l.map(([ecran, libelle, icone, pastille]) => (
+              <button key={ecran} className={'tuile-menu' + (s.ecran === ecran ? ' actif' : '')} onClick={() => s.allerA(ecran)}>
+                <span className="tuile-menu-icone"><Icone nom={icone} />{pastille ? <i className="tuile-menu-pastille">{pastille}</i> : null}</span>
+                <b>{libelle}</b>
+              </button>
+            ))}
+          </div>
+        </section>
+      ))}
     </Feuille>
   );
 }

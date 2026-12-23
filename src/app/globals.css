@@ -1987,7 +1987,7 @@ button.tb-tr { cursor: pointer; }
 .tb-droite { text-align: right; }
 .tb-badge { font-style: normal; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap; display: inline-block; background: var(--vert-clair); color: var(--vert); }
 .tb-badge.rouge { background: var(--rouge-clair); color: var(--rouge); }
-.tb-badge.safran { background: var(--safran-clair); color: var(--safran); }
+.tb-badge.safran { background: var(--safran-clair); color: var(--safran-fonce); }
 .tb-cmd { display: grid; gap: 6px; padding: 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--bordure); }
 @media (max-width: 560px) {
   .tb-tr { grid-template-columns: 46px minmax(0, 1fr) 1fr 74px; }
@@ -2302,3 +2302,15 @@ button.tb-tr { cursor: pointer; }
 .mt-risque:first-of-type { border-top: 0; }
 .mt-risque-nom { flex: 1; min-width: 0; display: grid; text-align: left; background: none; border: 0; padding: 0; font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) { .mt-paire i, .mt-piste i { animation: none; } }
+
+/* « ? » de l'en-tête (téléphone) : remplace la bulle flottante, qui cachait le contenu */
+.bouton-aide-haut { position: relative; flex: none; width: 36px; height: 36px; border-radius: 50%; border: 2px solid currentColor; background: transparent; color: inherit; font: inherit; font-weight: 800; font-size: 17px; cursor: pointer; display: inline-grid; place-items: center; }
+.bouton-aide-haut .pastille-nb { position: absolute; top: -6px; right: -6px; }
+@media (max-width: 767px) { .chat-bouton.chat-dans-app { display: none !important; } }
+/* Accueil du gérant : « Premiers pas » replié */
+.premiers-pas-ligne { width: 100%; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; display: grid; gap: 8px; }
+.premiers-pas-barre { height: 8px; border-radius: 6px; background: var(--bordure); overflow: hidden; }
+.premiers-pas-barre i { display: block; height: 100%; background: var(--vert); border-radius: 6px; }
+/* Menu « Plus » : groupes */
+.titre-groupe-menu { margin: 14px 0 6px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--encre-2); }
+.titre-groupe-menu:first-child { margin-top: 0; }
