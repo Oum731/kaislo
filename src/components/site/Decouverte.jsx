@@ -14,6 +14,7 @@ const ICONE_RAYON = { restauration: 'cuisine', alimentation: 'caisse', mode: 'ut
 import { chemin } from '@/config';
 import { formatPrix } from '@/lib/utils/format';
 import { PAYS } from '@/lib/donnees/modeles';
+import ImpasseAccueil from '@/components/site/ImpasseAccueil';
 import { trouverPays, choisirPays, lirePaysChoisi, paysDePosition } from '@/lib/pays-visiteur';
 import { CATEGORIES_ANNUAIRE, categorieAnnuaire } from '@/lib/donnees/boutique';
 import { tr, tt, localeIntl } from '@/lib/i18n';
@@ -281,11 +282,11 @@ export default function Decouverte() {
     return (
       <div className="acc">
         {barreHaut}
-        <div className="acc-vide">
-          <span className="acc-vide-icone"><Icone nom="produits" /></span>
-          <h2>{paysActuel && paysActuel.id !== 'XX' ? tr('Pas encore de boutique ici ({0})', [tt(paysActuel.nom)]) : tr('Pas encore de boutique près de vous')}</h2>
-          <Link prefetch={false} className="btn" href="/app/?inscription=1">{tr('Vous êtes commerçant ? Ouvrez votre boutique')}</Link>
-        </div>
+        <ImpasseAccueil
+          titre={paysActuel && paysActuel.id !== 'XX' ? tr('Pas encore de boutique ici ({0})', [tt(paysActuel.nom)]) : tr('Pas encore de boutique près de vous')}
+          paysActuel={paysActuel}
+          disponibles={donnees?.paysDisponibles || {}}
+          surChoisirPays={(id) => { choisirPays(id); setPays(id); }} />
       </div>
     );
   }

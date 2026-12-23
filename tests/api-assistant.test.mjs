@@ -125,3 +125,16 @@ test('sans clé, l’assistant est éteint et le site marche comme avant', async
 test('une longue discussion depuis la même adresse n’est pas coupée : 12 messages de suite passent', async () => {
   for (let i = 1; i <= 12; i++) assert.equal((await api('POST', '/contact', visiteur('Message numéro ' + i), '10.0.0.9')).statut, 201, 'message ' + i);
 });
+
+test('« Prévenez-moi » (accueil sans boutique) : le message part à l’équipe sans réponse automatique, alors qu’un message normal en reçoit une', async () => {
+  serveur.kill(); await attendre(300);
+  await demarrer(`CleClaude=cle-factice-pour-le-test-0123456789\nAssistantUrl=http://127.0.0.1:${PORT_IA}/v1/messages\nAssistantMaxJour=50\n`);
+  comportement = 'ok';
+  const normal = await api('POST', '/contact', visiteur('Une question sur Kaislo'), '10.0.0.21');
+  assert.match(normal.reponse, /sans internet/);
+  const n = appels.length;
+  const r = await api('POST', '/contact', { nom: 'Visiteur', contact: 'lea@exemple.com', texte: 'Prévenez-moi quand une boutique ouvre à Lyon.', page: '/alerte-ville', siteWeb: '' }, '10.0.0.20');
+  assert.equal(r.statut, 201);
+  assert.equal(r.reponse, null);
+  assert.equal(appels.length, n);
+});
