@@ -11,17 +11,10 @@ import { appelApi } from '@/lib/api';
 import { livraisonActive, paiementEnLigneActif } from '@/lib/livraison';
 import { donneesBoutique } from './feuilles/FeuillesBoutique';
 import { estServeur } from '@/lib/donnees/synchro';
-import { localeIntl } from '@/lib/i18n';
-import { tr } from '@/lib/i18n';
+import { localeIntl, tr } from '@/lib/i18n';
+import { lignesHoraires } from '@/lib/horaires';
 
 const DELAIS = [10, 20, 30, 45, 60];
-
-function resumeHoraires(h) {
-  if (!h || !h.jours?.length) return null;
-  const nom = (j) => new Date(2026, 11, 20 + j).toLocaleDateString(localeIntl(), { weekday: 'short' });
-  const tous = h.jours.length === 7;
-  return `${tous ? tr('Tous les jours') : h.jours.map(nom).join(', ')} · ${h.de}–${h.a}`;
-}
 
 export default function ReglagesRapides() {
   const s = useKaislo();
@@ -31,10 +24,13 @@ export default function ReglagesRapides() {
   const [occupe, setOccupe] = useState(false);
   const [message, setMessage] = useState('');
 
+  const charger = () => appelApi('GET', '/boutique', null, s.jetonServeur()).then((r) => setB({ ...r.boutique, accord: !!r.boutique.conditionsAcceptees || !!r.boutique.accord })).catch(() => {});
   useEffect(() => {
-    if (!actif) return;
-    appelApi('GET', '/boutique', null, s.jetonServeur()).then((r) => setB({ ...r.boutique, accord: !!r.boutique.conditionsAcceptees || !!r.boutique.accord })).catch(() => {});
+    if (!actif) return undefined;
+    charger();
     Promise.all([livraisonActive(), paiementEnLigneActif()]).then(([l1, pay]) => setFlags({ l1: !!l1, pay: !!pay }));
+    window.addEventListener('kaislo-boutique-maj', charger); // la feuille des horaires vient d'enregistrer
+    return () => window.removeEventListener('kaislo-boutique-maj', charger);
   }, [actif]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!actif || !b || !b.actif) return null;
@@ -59,7 +55,9 @@ export default function ReglagesRapides() {
     const commande = { ...cmd, [cle]: !cmd[cle] };
     envoyer({ [cle]: commande[cle] }, { commande });
   };
-  const horaires = resumeHoraires(b.horaires);
+  const nomJour = (j) => new Date(2026, 11, 20 + j).toLocaleDateString(localeIntl(), { weekday: 'short' });
+  const lignes = lignesHoraires(b.horaires, nomJour, tr('Tous les jours'));
+  const horaires = lignes.length > 0;
   const enPause = !!b.pauseJusqua && new Date(b.pauseJusqua) > new Date();
   // Réouverture : demain 4 h du matin, heure de l'appareil du gérant (un service qui finit après minuit reste couvert)
   const demain4h = () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(4, 0, 0, 0); return d; };
@@ -93,9 +91,13 @@ export default function ReglagesRapides() {
           </div>
         </div>
       )}
-      <div className="ligne espace">
-        <span className="petit">{horaires ? <><span className="muet">{tr('Horaires')} : </span>{horaires}</> : <span className="muet">{tr('Horaires non renseignés : votre boutique n’apparaît pas dans « Ouvert maintenant ».')}</span>}</span>
-        <button type="button" className="lien" onClick={() => s.ouvrir('boutique')}>{horaires ? tr('Modifier') : tr('Renseigner')}</button>
+      <div className="ligne espace" style={{ alignItems: 'flex-start' }}>
+        <span className="petit">
+          {horaires
+            ? <><span className="muet">{tr('Horaires')} :</span>{lignes.map((l) => <span key={l} className="bloc-texte">{l}</span>)}</>
+            : <span className="muet">{tr('Horaires non renseignés : votre boutique n’apparaît pas dans « Ouvert maintenant ».')}</span>}
+        </span>
+        <button type="button" className="lien" onClick={() => s.ouvrir('horaires')}>{horaires ? tr('Modifier') : tr('Renseigner')}</button>
       </div>
       {message && <p className="tres-petit muet" role="status">{message}</p>}
     </section>

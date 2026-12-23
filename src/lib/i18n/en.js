@@ -1,6 +1,15 @@
 // Dictionnaire français → anglais (britannique). Clé = texte français tel qu'écrit dans tr('…').
 // Un texte absent reste en français : `npm run i18n` liste les manques.
 export const EN = {
+  "Aucun horaire renseigné. Choisissez un modèle, vous pourrez l’ajuster.": "No opening hours set. Pick a template, you can adjust it.",
+  "Tous les jours, en continu": "Every day, non-stop",
+  "Midi et soir": "Lunch and dinner",
+  "Créneau {0}": "Slot {0}",
+  "Choisissez au moins un jour : ce créneau n’est pas enregistré sans jour.": "Choose at least one day: this slot is not saved without a day.",
+  "+ Ajouter un créneau": "+ Add a slot",
+  "Horaires enregistrés": "Opening hours saved",
+  "Horaires d’ouverture": "Opening hours",
+  "Affichés sur la carte de votre boutique : « Ouvert jusqu’à… ». Plusieurs créneaux possibles (midi et soir, week-end).": "Shown on your shop card: \"Open until…\". You can add several slots (lunch and dinner, weekends).",
   "Cette boutique ne prend plus de commande pour le moment. Elle rouvre {0}.": "This shop is no longer taking orders for now. It reopens {0}.",
   "Fermé pour aujourd’hui": "Closed for today",
   "Boutique fermée : plus de commande jusqu’à {0}.": "Shop closed: no more orders until {0}.",
