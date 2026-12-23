@@ -12,6 +12,7 @@ export const EN = {
   "Merci {0} !": "Thank you {0}!",
   "Votre message est bien parti. L’équipe Kaislo vous répond {0}, en général dans la journée.": "Your message has been sent. The Kaislo team will reply {0}, usually within the day.",
   "Écrire un autre message": "Write another message",
+  "Réponse automatique de l’assistant Kaislo.": "Automatic reply from the Kaislo assistant.",
   "Bonjour 👋 Une question sur Kaislo, les tarifs ou l’installation ? Laissez-nous un message.": "Hello 👋 A question about Kaislo, pricing or installation? Leave us a message.",
   "Votre nom": "Your name",
   "Votre WhatsApp ou e-mail": "Your WhatsApp or email",
