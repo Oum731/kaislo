@@ -21,6 +21,7 @@ import { BandeauFacture } from '../feuilles/FeuilleFactures';
 import { etatAbonnement } from '@/lib/donnees/abonnement';
 import { estServeur } from '@/lib/donnees/synchro';
 import { CONTACT_WHATSAPP } from '@/config';
+import { demarrageDejaVu } from '../feuilles/FeuilleDemarrage';
 import { tr, tt } from '@/lib/i18n';
 
 // Mode sombre seulement si le téléphone ou l'ordinateur est réglé en sombre (sinon même thème clair que Vendre et Cuisine)
@@ -40,6 +41,10 @@ function usePrefereSombre() {
 export default function Accueil() {
   const s = useKaislo();
   const sombre = usePrefereSombre();
+  // Premier lancement d'un commerce sans article : on propose la carte de départ (une seule fois par commerce et par appareil)
+  useEffect(() => {
+    if (s.estGerant() && !s.estDemoActuel() && estServeur(s.d) && s.d.produits.length === 0 && !demarrageDejaVu(s.d.commerce.id)) s.ouvrir('demarrage');
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const { d } = s;
   const [periode, setPeriode] = useState(() => {
     // Tôt le matin, aucune vente aujourd'hui : on montre la semaine
@@ -324,7 +329,7 @@ function PremiersPas() {
   const [ouvert, setOuvert] = useState(false);
   if (s.estDemoActuel()) return null;
   const pas = [
-    { fait: d.produits.length > 0, titre: tr('Ajoutez vos produits'), texte: tr('Un par un, ou tous d’un coup depuis Excel'), action: () => s.allerA('produits') },
+    { fait: d.produits.length > 0, titre: tr('Ajoutez vos produits'), texte: tr('Un par un, ou tous d’un coup depuis Excel'), action: () => (d.produits.length ? s.allerA('produits') : s.ouvrir('demarrage')) },
     { fait: !!(d.commerce.logo && d.commerce.adresse), titre: tr('Complétez votre profil'), texte: tr('Logo, adresse et téléphone du commerce'), action: () => s.allerA('reglages') },
     { fait: d.utilisateurs.some((u) => u.role === 'vendeur'), titre: tr('Créez vos vendeurs'), texte: estServeur(d) ? tr('Chacun aura son propre mot de passe') : tr('Chacun aura son propre code PIN'), action: () => s.allerA('reglages') },
     { fait: s.imprimante.connectee, titre: tr('Connectez l’imprimante'), texte: tr('Imprimante thermique Bluetooth'), action: () => s.allerA('reglages') },

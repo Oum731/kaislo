@@ -20,7 +20,7 @@
   --surface-2: #fafaf7;
   --encre: #14211c;
   --encre-2: #4a544f;
-  --encre-3: #6b736e; /* contraste 4,9:1 sur blanc (WCAG AA) */
+  --encre-3: #636b66; /* contraste 5,3:1 sur blanc et 4,9:1 sur le fond crème (WCAG AA) */
   --vert: #05561f;
   --vert-fonce: #04431a;
   --vert-clair: #e6f1e8;
