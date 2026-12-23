@@ -1,0 +1,90 @@
+'use client';
+// ------------------------------------------------------------
+// RÉGLAGES RAPIDES de la boutique en ligne, sur l'accueil du gérant : délai de préparation, livraison / retrait (activer ou couper),
+// et un rappel des horaires (leur modification ouvre la fiche complète). Le serveur remplace toute la fiche à chaque envoi :
+// on renvoie donc l'ensemble des champs (donneesBoutique), seulement avec le changement demandé.
+// Visible pour le gérant d'un commerce en ligne dont la boutique est active.
+// ------------------------------------------------------------
+import { useEffect, useState } from 'react';
+import { useKaislo } from '@/store/kaislo';
+import { appelApi } from '@/lib/api';
+import { livraisonActive, paiementEnLigneActif } from '@/lib/livraison';
+import { donneesBoutique } from './feuilles/FeuillesBoutique';
+import { estServeur } from '@/lib/donnees/synchro';
+import { localeIntl } from '@/lib/i18n';
+import { tr } from '@/lib/i18n';
+
+const DELAIS = [10, 20, 30, 45, 60];
+
+function resumeHoraires(h) {
+  if (!h || !h.jours?.length) return null;
+  const nom = (j) => new Date(2026, 11, 20 + j).toLocaleDateString(localeIntl(), { weekday: 'short' });
+  const tous = h.jours.length === 7;
+  return `${tous ? tr('Tous les jours') : h.jours.map(nom).join(', ')} · ${h.de}–${h.a}`;
+}
+
+export default function ReglagesRapides() {
+  const s = useKaislo();
+  const actif = s.estGerant() && estServeur(s.d) && !s.estDemoActuel();
+  const [b, setB] = useState(null);
+  const [flags, setFlags] = useState({ l1: false, pay: false });
+  const [occupe, setOccupe] = useState(false);
+  const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    if (!actif) return;
+    appelApi('GET', '/boutique', null, s.jetonServeur()).then((r) => setB({ ...r.boutique, accord: !!r.boutique.conditionsAcceptees || !!r.boutique.accord })).catch(() => {});
+    Promise.all([livraisonActive(), paiementEnLigneActif()]).then(([l1, pay]) => setFlags({ l1: !!l1, pay: !!pay }));
+  }, [actif]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!actif || !b || !b.actif) return null;
+
+  const envoyer = async (plus, enLocal) => {
+    setOccupe(true);
+    setMessage('');
+    try {
+      const nouveau = { ...b, ...enLocal };
+      const r = await appelApi('POST', '/boutique', donneesBoutique(nouveau, s.d.commerce, flags, plus), s.jetonServeur());
+      setB({ ...r.boutique, accord: b.accord });
+      setMessage(tr('Enregistré.'));
+    } catch (e) { setMessage(e.message || tr('Impossible d’enregistrer pour le moment.')); }
+    setOccupe(false);
+  };
+  const delai = b.delai || null;
+  const cmd = b.commande;
+  const bascule = (cle) => {
+    if (!cmd) return;
+    const autre = cle === 'livre' ? 'retrait' : 'livre';
+    if (cmd[cle] && !cmd[autre]) return setMessage(tr('Gardez au moins un mode (livraison ou retrait). Pour tout couper, désactivez la boutique dans Compte → Boutique en ligne.'));
+    const commande = { ...cmd, [cle]: !cmd[cle] };
+    envoyer({ [cle]: commande[cle] }, { commande });
+  };
+  const horaires = resumeHoraires(b.horaires);
+
+  return (
+    <section className="carte pile reglages-rapides" aria-label={tr('Réglages rapides de la boutique en ligne')} style={{ maxWidth: 720 }}>
+      <b>{tr('Boutique en ligne : réglages rapides')}</b>
+      <div className="pile" style={{ gap: 6 }}>
+        <span className="petit muet" id="rr-delai">{tr('Délai de préparation')}</span>
+        <div className="acc-puces-rapides" role="group" aria-labelledby="rr-delai" style={{ margin: 0 }}>
+          {DELAIS.map((m) => <button key={m} type="button" className={'acc-puce' + (delai === m ? ' actif' : '')} aria-pressed={delai === m} disabled={occupe} onClick={() => envoyer({ delai: m }, { delai: m })}>{m} min</button>)}
+          <button type="button" className={'acc-puce' + (!delai ? ' actif' : '')} aria-pressed={!delai} disabled={occupe} onClick={() => envoyer({ delai: null }, { delai: null })}>{tr('Aucun')}</button>
+        </div>
+      </div>
+      {cmd && flags.l1 && (
+        <div className="pile" style={{ gap: 6 }}>
+          <span className="petit muet" id="rr-modes">{tr('Prendre les commandes en')}</span>
+          <div className="acc-puces-rapides" role="group" aria-labelledby="rr-modes" style={{ margin: 0 }}>
+            <button type="button" className={'acc-puce' + (cmd.livre ? ' actif' : '')} aria-pressed={!!cmd.livre} disabled={occupe} onClick={() => bascule('livre')}>{tr('Livraison')}</button>
+            <button type="button" className={'acc-puce' + (cmd.retrait ? ' actif' : '')} aria-pressed={!!cmd.retrait} disabled={occupe} onClick={() => bascule('retrait')}>{tr('Retrait')}</button>
+          </div>
+        </div>
+      )}
+      <div className="ligne espace">
+        <span className="petit">{horaires ? <><span className="muet">{tr('Horaires')} : </span>{horaires}</> : <span className="muet">{tr('Horaires non renseignés : votre boutique n’apparaît pas dans « Ouvert maintenant ».')}</span>}</span>
+        <button type="button" className="lien" onClick={() => s.ouvrir('boutique')}>{horaires ? tr('Modifier') : tr('Renseigner')}</button>
+      </div>
+      {message && <p className="tres-petit muet" role="status">{message}</p>}
+    </section>
+  );
+}

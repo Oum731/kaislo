@@ -1,6 +1,17 @@
 // Dictionnaire français → anglais (britannique). Clé = texte français tel qu'écrit dans tr('…').
 // Un texte absent reste en français : `npm run i18n` liste les manques.
 export const EN = {
+  "Enregistré.": "Saved.",
+  "Impossible d’enregistrer pour le moment.": "Unable to save right now.",
+  "Gardez au moins un mode (livraison ou retrait). Pour tout couper, désactivez la boutique dans Compte → Boutique en ligne.": "Keep at least one mode (delivery or pickup). To switch everything off, deactivate the shop in Account → Online shop.",
+  "Réglages rapides de la boutique en ligne": "Online shop quick settings",
+  "Boutique en ligne : réglages rapides": "Online shop: quick settings",
+  "Délai de préparation": "Preparation time",
+  "Aucun": "None",
+  "Prendre les commandes en": "Take orders for",
+  "Horaires non renseignés : votre boutique n’apparaît pas dans « Ouvert maintenant ».": "Opening hours not set: your shop doesn't appear in \"Open now\".",
+  "Renseigner": "Set",
+  "Tous les jours": "Every day",
   "Ouvert maintenant": "Open now",
   "Retrait": "Pickup",
   "Filtres rapides": "Quick filters",

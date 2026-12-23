@@ -22,6 +22,7 @@ import { etatAbonnement } from '@/lib/donnees/abonnement';
 import { estServeur } from '@/lib/donnees/synchro';
 import { CONTACT_WHATSAPP } from '@/config';
 import { demarrageDejaVu } from '../feuilles/FeuilleDemarrage';
+import ReglagesRapides from '../ReglagesRapides';
 import { tr, tt } from '@/lib/i18n';
 
 // Mode sombre seulement si le téléphone ou l'ordinateur est réglé en sombre (sinon même thème clair que Vendre et Cuisine)
@@ -112,6 +113,7 @@ export default function Accueil() {
               {peutArticles && <button onClick={() => s.ouvrir('produit')}><Icone nom="produits" />{tr('Article')}</button>}
             </div>
 
+            {gerant && <ReglagesRapides />}
             {gerant && <CarteDueKaislo />}
             {gerant && <ResumeDuJour />}
 

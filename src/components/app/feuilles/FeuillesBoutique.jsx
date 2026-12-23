@@ -186,6 +186,11 @@ export function FeuilleCodesPromo() {
   );
 }
 
+// Ce qu'on envoie au serveur pour enregistrer la boutique (le serveur remplace tout : toujours envoyer l'ensemble). Partagé avec les réglages rapides de l'accueil.
+export function donneesBoutique(b, commerce, { l1, pay }, plus = {}) {
+  return ({ actif: b.actif, conditionsAcceptees: !!b.accord, publique: b.publique !== false, chat: b.chat !== false, pro: !!b.proActif, slug: b.slug, whatsapp: b.whatsapp, description: b.description, livraison: b.livraison, horaires: b.horaires || null, delai: b.delai || null, localisation: commerce.localisation || null, ...(l1 && b.commande ? { minimumCommande: b.commande.minimumCommande, livre: b.commande.livre, retrait: b.commande.retrait, ...(pay ? { paiementEnLigne: b.commande.paiementEnLigne, reversement: b.commande.reversement } : {}) } : {}), ...plus });
+}
+
 export function FeuilleBoutique() {
   const s = useKaislo();
   const demo = s.estDemoActuel();
@@ -207,7 +212,7 @@ export function FeuilleBoutique() {
 
   const maj = (x) => setB({ ...b, ...x });
   // Ce qu'on envoie au serveur (le lien privé des grossistes : activé ou non ; « regenererPro » : nouvelle clé)
-  const donnees = (plus = {}) => ({ actif: b.actif, conditionsAcceptees: !!b.accord, publique: b.publique !== false, chat: b.chat !== false, pro: !!b.proActif, slug: b.slug, whatsapp: b.whatsapp, description: b.description, livraison: b.livraison, horaires: b.horaires || null, delai: b.delai || null, localisation: s.d.commerce.localisation || null, ...(l1 && b.commande ? { minimumCommande: b.commande.minimumCommande, livre: b.commande.livre, retrait: b.commande.retrait, ...(pay ? { paiementEnLigne: b.commande.paiementEnLigne, reversement: b.commande.reversement } : {}) } : {}), ...plus });
+  const donnees = (plus = {}) => donneesBoutique(b, s.d.commerce, { l1, pay }, plus);
   const changerLienPro = async () => {
     if (!confirm(tr('Changer le lien des grossistes ? L’ancien lien ne marchera plus : il faudra envoyer le nouveau à vos grossistes.'))) return;
     setErreur(''); setOccupe(true);
