@@ -3,7 +3,7 @@
 // pour qu'elle s'ouvre vite, même avec une mauvaise connexion.
 // La version est remplacée automatiquement à chaque construction du site (scripts/version-sw.mjs).
 // ------------------------------------------------------------
-const VERSION = 'kaislo-202612231524'; // v8 : notifications push ; v7 : images, vidéos et icônes toujours à jour (seuls les fichiers /_next/static/ sont gardés tels quels)
+const VERSION = 'kaislo-202612231530'; // v8 : notifications push ; v7 : images, vidéos et icônes toujours à jour (seuls les fichiers /_next/static/ sont gardés tels quels)
 // Dossier du site ("/" sur Hostinger, "/kaislo/" sur GitHub Pages)
 const RACINE = new URL(self.registration.scope).pathname;
 
@@ -45,7 +45,8 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   // Images, icônes, captures… : le réseau d'abord (toujours la dernière version), la copie sans connexion
-  e.respondWith(fetch(e.request).then(enregistrer).catch(() => caches.match(e.request)));
+  // (sans copie non plus : une vraie erreur réseau, jamais « undefined », que le navigateur refuserait de convertir en réponse)
+  e.respondWith(fetch(e.request).then(enregistrer).catch(() => caches.match(e.request).then((r) => r || Response.error())));
 });
 
 // ------------------------------------------------------------
