@@ -654,6 +654,7 @@ function MessagesVisiteurs({ ctx }) {
             <span className="tres-petit muet">{formatDate(c.le)} {formatHeure(c.le)}{c.page ? ' · page ' + c.page : ''}</span>
           </div>
           <p className="petit" style={{ whiteSpace: 'pre-wrap' }}>{c.texte}</p>
+          {c.reponseIa && <p className="astuce" style={{ whiteSpace: 'pre-wrap' }}><b>Réponse automatique de l’assistant :</b> {c.reponseIa}</p>}
           <div className="ligne" style={{ flexWrap: 'wrap' }}>
             <a className="btn secondaire petit" href={lienReponse(c)} target="_blank" rel="noreferrer"><Icone nom={c.contact.includes('@') ? 'carnet' : 'whatsapp'} taille="sm" /> Répondre {c.contact.includes('@') ? 'par e-mail' : 'sur WhatsApp'}</a>
             {c.traiteLe

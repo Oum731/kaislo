@@ -44,6 +44,7 @@ require __DIR__ . '/lib/equipe.php';
 require __DIR__ . '/lib/biometrie.php';
 require __DIR__ . '/lib/messages.php';
 require __DIR__ . '/lib/admin.php';
+require __DIR__ . '/lib/assistant.php';
 require __DIR__ . '/lib/contact.php';
 require __DIR__ . '/lib/avis.php';
 require __DIR__ . '/lib/retours.php';

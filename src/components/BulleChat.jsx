@@ -57,7 +57,7 @@ export default function BulleChat({ messagerie = null, nonLus = 0, position = 's
 function FormulaireContact() {
   const page = usePathname();
   const [f, setF] = useState({ nom: '', contact: '', texte: '', siteWeb: '' });
-  const [etat, setEtat] = useState({ envoi: false, envoye: false, erreur: '' });
+  const [etat, setEtat] = useState({ envoi: false, envoye: false, erreur: '', reponse: '' });
   const maj = (c) => (e) => setF({ ...f, [c]: e.target.value });
   const pret = f.nom.trim() && f.contact.trim() && f.texte.trim();
 
@@ -72,8 +72,8 @@ function FormulaireContact() {
     }
     setEtat({ envoi: true, envoye: false, erreur: '' });
     try {
-      await appelApi('POST', '/contact', { ...f, page });
-      setEtat({ envoi: false, envoye: true, erreur: '' });
+      const rep = await appelApi('POST', '/contact', { ...f, page });
+      setEtat({ envoi: false, envoye: true, erreur: '', reponse: rep?.reponse || '' });
     } catch (err) {
       setEtat({ envoi: false, envoye: false, erreur: err.horsLigne ? tr('Pas de connexion internet : réessayez, ou écrivez-nous sur WhatsApp.') : err.message });
     }
@@ -84,6 +84,12 @@ function FormulaireContact() {
       <div className="pile centre" style={{ padding: 20 }}>
         <span className="chat-ok"><Icone nom="ok" /></span>
         <b>{tr('Merci {0} !', [f.nom.trim()])}</b>
+        {etat.reponse && (
+          <div className="pile" style={{ textAlign: 'left' }}>
+            <p className="bulle equipe" style={{ maxWidth: '100%', whiteSpace: 'pre-wrap' }}><span style={{ color: 'inherit', marginTop: 0 }}>{etat.reponse}</span></p>
+            <p className="tres-petit muet">{tr('Réponse automatique de l’assistant Kaislo.')}</p>
+          </div>
+        )}
         <p className="petit muet">{tr('Votre message est bien parti. L’équipe Kaislo vous répond {0}, en général dans la journée.', [f.contact.includes('@') ? 'par e-mail' : 'sur WhatsApp'])}</p>
         <button className="btn secondaire petit" onClick={() => { setF({ ...f, texte: '' }); setEtat({ envoi: false, envoye: false, erreur: '' }); }}>{tr('Écrire un autre message')}</button>
       </div>
