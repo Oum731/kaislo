@@ -99,13 +99,27 @@ function menuDuJour(?array $b, array $commerce): ?array
 }
 
 /** Horaires d'ouverture enregistrés (JSON) : { de: 'HH:MM', a: 'HH:MM', jours: [1..7] }, ou null. */
+/**
+ * Horaires d'ouverture : un créneau { de, a, jours } (ancien format) ou plusieurs (midi et soir, week-end différent), jusqu'à 4 :
+ * { de, a, jours (premier créneau, pour les anciennes versions de l'application), creneaux: [{ de, a, jours }, …] }.
+ */
 function horairesLus(?string $json): ?array
 {
     $h = $json ? json_decode($json, true) : null;
-    if (!is_array($h) || !preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', (string) ($h['de'] ?? '')) || !preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', (string) ($h['a'] ?? ''))) return null;
-    $jours = array_values(array_unique(array_filter(array_map('intval', (array) ($h['jours'] ?? [])), fn ($j) => $j >= 1 && $j <= 7)));
-    sort($jours);
-    return $jours ? ['de' => $h['de'], 'a' => $h['a'], 'jours' => $jours] : null;
+    if (!is_array($h)) return null;
+    $heure = fn ($v) => preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', (string) $v) === 1;
+    $creneau = function ($c) use ($heure): ?array {
+        if (!is_array($c) || !$heure($c['de'] ?? '') || !$heure($c['a'] ?? '')) return null;
+        $jours = array_values(array_unique(array_filter(array_map('intval', (array) ($c['jours'] ?? [])), fn ($j) => $j >= 1 && $j <= 7)));
+        sort($jours);
+        return $jours ? ['de' => $c['de'], 'a' => $c['a'], 'jours' => $jours] : null;
+    };
+    $liste = [];
+    $brut = isset($h['creneaux']) && is_array($h['creneaux']) && $h['creneaux'] ? array_slice(array_values($h['creneaux']), 0, 12) : [$h];
+    foreach ($brut as $c) if ($x = $creneau($c)) $liste[] = $x;
+    $liste = array_slice($liste, 0, 4);
+    if (!$liste) return null;
+    return count($liste) === 1 ? $liste[0] : $liste[0] + ['creneaux' => $liste];
 }
 
 function versBoutique(?array $b, array $commerce): array
