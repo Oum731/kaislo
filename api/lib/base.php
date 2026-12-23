@@ -8,7 +8,7 @@
 // ET écrire l'ALTER TABLE correspondant dans migrer() (bases déjà installées).
 // ------------------------------------------------------------
 
-const VERSION_BASE = 67;
+const VERSION_BASE = 68;
 
 // Types « neutres », traduits pour MySQL ou SQLite
 //   ID : identifiant texte · TEXTE : texte court · LONG : texte long (JSON) · ENTIER · MONTANT · DATE (texte ISO)
@@ -201,6 +201,7 @@ const STRUCTURE = [
         'colonnes' => [
             'id' => 'ID', 'nom' => 'TEXTE', 'contact' => 'TEXTE', 'texte' => 'LONG', 'page' => 'TEXTE',
             'ip_hash' => 'VARCHAR(64)', 'cree_le' => 'DATE', 'traite_le' => 'DATE', 'traite_par' => 'TEXTE',
+            'reponse_ia' => 'LONG', 'reponse_ia_le' => 'DATE', // réponse de l'assistant (lib/assistant.php), relue par l'équipe
         ],
         'cle' => ['id'], 'uniques' => [], 'index' => [['cree_le']],
     ],
@@ -811,6 +812,11 @@ function migrer(PDO $pdo, string $driver): void
     // Bases en version 1 à 22 : les clients des commandes en ligne déjà reçues entrent dans le carnet de clients du commerce
     // (ensuite, chaque nouvelle commande y ajoute son client : voir ajouterClientDeCommande)
     if ($version >= 1 && $version < 23) clientsDesCommandesExistantes($pdo);
+    // Bases en version 1 à 67 : réponse de l'assistant aux messages des visiteurs
+    if ($version >= 1 && $version < 68) {
+        $essayer("ALTER TABLE contacts ADD COLUMN reponse_ia $texteLong NULL");
+        $essayer('ALTER TABLE contacts ADD COLUMN reponse_ia_le VARCHAR(30) NULL');
+    }
     $pdo->prepare('INSERT INTO kaislo_version (version) VALUES (?)')->execute([VERSION_BASE]);
 }
 

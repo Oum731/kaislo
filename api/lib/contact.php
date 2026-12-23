@@ -5,6 +5,7 @@
 // e-mail, et l'équipe lui répond par ce moyen. Un e-mail prévient l'équipe.
 //
 //   POST /api/contact          { nom, contact, texte, page, siteWeb (piège à robots, doit rester vide) }
+//                              réponse : { ok, reponse (texte de l'assistant ou null), humain (l'équipe répond aussi) }
 //   GET  /api/admin/contacts   messages des visiteurs (non traités en premier)
 //   POST /api/admin/contact    { id, action: 'traiter' | 'rouvrir' }
 // ------------------------------------------------------------
@@ -14,7 +15,8 @@ const CONTACTS_PAR_HEURE_MAX = 5; // par adresse IP
 function versContact(array $c): array
 {
     return ['id' => $c['id'], 'nom' => $c['nom'], 'contact' => $c['contact'], 'texte' => $c['texte'], 'page' => $c['page'],
-        'le' => $c['cree_le'], 'traiteLe' => $c['traite_le'], 'traitePar' => $c['traite_par']];
+        'le' => $c['cree_le'], 'traiteLe' => $c['traite_le'], 'traitePar' => $c['traite_par'],
+        'reponseIa' => $c['reponse_ia'] ?? null, 'reponseIaLe' => $c['reponse_ia_le'] ?? null];
 }
 
 function routeContact(): never
@@ -32,11 +34,17 @@ function routeContact(): never
     }
     $texte = texteMessage($e);
     $page = mb_substr((string) ($e['page'] ?? ''), 0, 120);
-    requete('INSERT INTO contacts (id, nom, contact, texte, page, ip_hash, cree_le) VALUES (?, ?, ?, ?, ?, ?, ?)', [nouvelId('ct'), $nom, $contact, $texte, $page, $ip, maintenant()]);
+    $id = nouvelId('ct');
+    requete('INSERT INTO contacts (id, nom, contact, texte, page, ip_hash, cree_le) VALUES (?, ?, ?, ?, ?, ?, ?)', [$id, $nom, $contact, $texte, $page, $ip, maintenant()]);
+    // Réponse immédiate de l'assistant (si activé) : le message part quand même à l'équipe, qui relit la réponse
+    $ia = assistantRepondre($texte);
+    if ($ia) requete('UPDATE contacts SET reponse_ia = ?, reponse_ia_le = ? WHERE id = ?', [$ia['texte'], maintenant(), $id]);
     alerterEquipe('visiteur', 'Question d’un visiteur : ' . $nom, mb_substr($texte, 0, 140),
         'Kaislo — question d’un visiteur : ' . $nom,
-        "Un visiteur a écrit depuis le site ($page).\n\nNom : $nom\nContact : $contact\n\n$texte\n\nÀ traiter dans l'espace Kaislo Équipe → Messages → Visiteurs : " . lienAdmin());
-    repondre(['ok' => true], 201);
+        "Un visiteur a écrit depuis le site ($page).\n\nNom : $nom\nContact : $contact\n\n$texte\n\n"
+        . ($ia ? "Réponse de l'assistant" . ($ia['humain'] ? ' (il demande qu\'un humain réponde)' : '') . " :\n" . $ia['texte'] . "\n\n" : '')
+        . "À traiter dans l'espace Kaislo Équipe → Messages → Visiteurs : " . lienAdmin());
+    repondre(['ok' => true, 'reponse' => $ia['texte'] ?? null, 'humain' => $ia['humain'] ?? true], 201);
 }
 
 // Nombre de messages de visiteurs pas encore traités (pastille de l'espace Kaislo)
