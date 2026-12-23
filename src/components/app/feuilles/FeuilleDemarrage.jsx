@@ -59,7 +59,8 @@ export function FeuilleDemarrage() {
           <p className="petit muet">{crees ? tr('{0} article(s) ajouté(s). Vous pouvez les modifier à tout moment.', [crees]) : tr('Ajoutez vos articles quand vous voulez, depuis l’écran Produits.')}</p>
         </div>
         <div className="pile" style={{ marginTop: 14 }}>
-          <button className="btn bloc" onClick={() => { s.fermer(); s.allerA('caisse'); }}>{tr('Faire ma première vente')}</button>
+          {crees > 0 && <button className="btn bloc" style={{ background: 'var(--safran)', color: '#14211c' }} onClick={() => s.ouvrir('photos')}>{tr('Ajouter les photos (2 min)')}</button>}
+          <button className={'btn bloc' + (crees > 0 ? ' secondaire' : '')} onClick={() => { s.fermer(); s.allerA('caisse'); }}>{tr('Faire ma première vente')}</button>
           <button className="btn secondaire bloc" onClick={() => { s.fermer(); s.allerA('produits'); }}>{tr('Voir mes articles')}</button>
         </div>
       </Feuille>

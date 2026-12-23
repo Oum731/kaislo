@@ -150,7 +150,8 @@ export default function Boutique({ slugFixe = '', origine = 'accueil', panierOuv
     return () => clearTimeout(t);
   }, [boutique]);
   const partagerArticle = (p) => partagerTexte({ titre: p.nom, texte: messageProduit({ nom: p.nom, prix: formatPrix(p.promo ?? p.prix, boutique.devise), boutique: boutique.nom, lien: lienProduit(slug, p.id) }, tr('{0} · {1} chez {2}. Commandez ici : {3}')), lien: lienProduit(slug, p.id) });
-  const produits = useMemo(() => (boutique?.produits || []).filter((p) => !categorie || p.categorieId === categorie), [boutique, categorie]);
+  // Les articles avec photo d'abord (ordre du commerçant gardé à l'intérieur de chaque groupe : le tri est stable)
+  const produits = useMemo(() => (boutique?.produits || []).filter((p) => !categorie || p.categorieId === categorie).sort((a, b) => (b.image ? 1 : 0) - (a.image ? 1 : 0)), [boutique, categorie]);
 
   const ajouter = (produit, optionIds) => {
     const cle = cleLignePanier(produit.id, optionIds);
