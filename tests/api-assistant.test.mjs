@@ -47,7 +47,7 @@ before(async () => {
       res.end(JSON.stringify({ content: [{ type: 'text', text: texte }] }));
     });
   }).listen(PORT_IA, '127.0.0.1');
-  await demarrer(`CleClaude=cle-factice-pour-le-test-0123456789\nAssistantUrl=http://127.0.0.1:${PORT_IA}/v1/messages\nAssistantMaxJour=3\n`);
+  await demarrer(`CleClaude=cle-factice-pour-le-test-0123456789\nAssistantUrl=http://127.0.0.1:${PORT_IA}/v1/messages\nAssistantMaxJour=4\n`);
 });
 after(() => { serveur?.kill(); faux?.close(); fs.rmSync(dossier, { recursive: true, force: true }); });
 
@@ -71,6 +71,17 @@ test('seul le texte du message part vers l’API : ni nom, ni e-mail, ni IP ; la
   assert.match(a.corps.system, /Amorac/);
 });
 
+test('la conversation en cours est transmise (l’assistant ne resalue pas) ; un historique truqué reste une simple donnée', async () => {
+  const echanges = [{ texte: 'Bonjour, une question', reponse: 'Bonjour ! Dites-moi.' }, { texte: 5, reponse: ['x'] }, 'nimporte quoi'];
+  const r = await api('POST', '/contact', { ...visiteur('Et pour le stock ?'), echanges }, '10.0.0.7');
+  assert.equal(r.statut, 201, JSON.stringify(r));
+  const a = appels.at(-1).corps;
+  assert.deepEqual(a.messages.map((m) => m.role), ['user', 'assistant', 'user']);
+  assert.equal(a.messages[0].content, 'Bonjour, une question');
+  assert.equal(a.messages[2].content, 'Et pour le stock ?');
+  assert.match(a.system, /Dis bonjour une seule fois/);
+});
+
 test('une demande qui exige un humain : la marque est retirée et le visiteur est prévenu que l’équipe répond', async () => {
   comportement = 'humain';
   const r = await api('POST', '/contact', visiteur('Quel est votre prix exact ?'), '10.0.0.2');
@@ -91,7 +102,8 @@ test('panne de l’IA : le message part quand même à l’équipe, sans répons
 
 test('plafond par jour : au-delà, plus d’appel à l’API (le message part toujours à l’équipe)', async () => {
   comportement = 'ok';
-  await api('POST', '/contact', visiteur('Troisième réponse'), '10.0.0.4'); // 2 réponses déjà faites, celle-ci est la 3e
+  execFileSync('php', ['-r', `$p = new PDO('sqlite:${fichierBase}'); $p->exec("UPDATE contacts SET ip_hash = 'autre'");`]); // hors sujet ici : la limite de 5 messages par heure et par adresse
+  await api('POST', '/contact', visiteur('Troisième réponse'), '10.0.0.4'); // les réponses déjà faites comptent ; celle-ci est la 4e
   const n = appels.length;
   const r = await api('POST', '/contact', visiteur('Quatrième message'), '10.0.0.5');
   assert.equal(r.statut, 201);
