@@ -71,7 +71,8 @@ function CarteBoutique({ b, ouvrir, favori = false, surCoeur }) {
         <div className="acc-boutique-nom">
           <b>{b.nom}</b>
           <span className="tres-petit muet">{[distance(b.distanceKm), lieu].filter(Boolean).join(' · ')}</span>
-          {horaire && <span className={'tres-petit ' + (horaire.ouvert ? 'acc-ouvert' : 'muet')}>{horaire.ouvert ? tr('Ouvert · jusqu’à {0}', [horaire.heure]) : horaire.aujourdhui ? tr('Fermé · ouvre à {0}', [horaire.heure]) : tr('Fermé')}</span>}
+          {b.pauseJusqua && <span className="tres-petit muet">{tr('Fermé pour aujourd’hui')}</span>}
+          {!b.pauseJusqua && horaire && <span className={'tres-petit ' + (horaire.ouvert ? 'acc-ouvert' : 'muet')}>{horaire.ouvert ? tr('Ouvert · jusqu’à {0}', [horaire.heure]) : horaire.aujourdhui ? tr('Fermé · ouvre à {0}', [horaire.heure]) : tr('Fermé')}</span>}
           {b.aLaUne && <span className="badge safran">{tr('À la une')}</span>}
         </div>
         {b.note && <span className="acc-note"><Icone nom="etoile" taille="sm" /> {Number(b.note.moyenne ?? b.note).toLocaleString(localeIntl(), { maximumFractionDigits: 1 })}</span>}
@@ -205,7 +206,7 @@ export default function Decouverte() {
       if (rayon && categorieAnnuaire(b.type).id !== rayon) return false;
       if (filtres.promo && !b.exemples.some((e) => e.promo != null && e.promo < e.prix)) return false;
       if (filtres.note && !(b.note && b.note.moyenne >= 4)) return false;
-      if (filtres.ouvert && !etatHoraires(b.horaires)?.ouvert) return false; // « ouvert maintenant » : seulement les boutiques dont les horaires sont connus et ouverts
+      if (filtres.ouvert && (b.pauseJusqua || !etatHoraires(b.horaires)?.ouvert)) return false; // « ouvert maintenant » : seulement les boutiques dont les horaires sont connus et ouverts
       if (filtres.livraison && !b.commande?.livre) return false;
       if (filtres.retrait && !b.commande?.retrait) return false;
       return !q || [b.nom, b.ville, b.quartier, b.description, ...b.exemples.map((e) => e.nom)].some((t) => normalise(t).includes(q));

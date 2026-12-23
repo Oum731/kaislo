@@ -122,6 +122,7 @@ function versBoutique(?array $b, array $commerce): array
         'chat' => empty($b['chat_off']),
         'horaires' => horairesLus($b['horaires'] ?? null),
         'delai' => isset($b['delai']) ? (int) $b['delai'] : null,
+        'pauseJusqua' => pauseBoutique($b ?: []),
         'grosDisponible' => !in_array($commerce['type'], TYPES_RESTAURATION, true),
         'proActif' => !empty($b['pro_cle']),
         'lienPro' => !empty($b['pro_cle']) ? lienBoutique($b['slug']) . '?pro=' . $b['pro_cle'] : '',
@@ -287,6 +288,17 @@ function routeBoutiqueEnregistrer(): never
             $json = json_encode($propre);
         }
         requete('UPDATE boutiques SET horaires = ? WHERE commerce_id = ?', [$json, $c['id']]);
+    }
+    // « Fermé pour aujourd'hui » : { pauseJusqua: date ISO (dans le futur, 48 h au plus) } ; null rouvre tout de suite
+    if (array_key_exists('pauseJusqua', $e)) {
+        $p = $e['pauseJusqua'];
+        if ($p === null || $p === '' || $p === false) $pause = null;
+        else {
+            $t = is_string($p) ? strtotime($p) : false;
+            if ($t === false || $t <= time() || $t > time() + 48 * 3600) throw new ErreurApi('Pause : choisissez une heure de réouverture dans les 48 prochaines heures');
+            $pause = gmdate('Y-m-d\TH:i:s\Z', $t);
+        }
+        requete('UPDATE boutiques SET pause_jusqua = ? WHERE commerce_id = ?', [$pause, $c['id']]);
     }
     if (array_key_exists('delai', $e)) {
         $d = $e['delai'];
@@ -474,6 +486,13 @@ function reglagesCommande(array $b): array
 }
 
 // Ce que le public voit d'une boutique : réglages, catégories utilisées et articles publiés (API et page pour Google)
+/** Heure de réouverture si la boutique est en pause (« fermé pour aujourd'hui »), sinon null. */
+function pauseBoutique(array $b): ?string
+{
+    $p = (string) ($b['pause_jusqua'] ?? '');
+    return $p !== '' && strtotime($p) > time() ? $p : null;
+}
+
 function donneesBoutiquePublique(array $b, array $c, bool $gros = false): array
 {
     $articles = $gros ? articlesDeGros(articlesPublies($c['id'])) : articlesPublies($c['id']);
@@ -503,7 +522,7 @@ function donneesBoutiquePublique(array $b, array $c, bool $gros = false): array
         'slug' => $b['slug'], 'nom' => $c['nom'], 'type' => $c['type'], 'ville' => $c['ville'], 'quartier' => $c['quartier'] ?? '', 'devise' => $c['devise'], 'pays' => $c['pays'],
         'description' => $b['description'], 'livraison' => $b['livraison'], 'whatsapp' => $b['whatsapp_cle'], 'chat' => empty($b['chat_off']), 'logo' => logoBoutique($c['id']),
         'categories' => array_values(array_filter($categories, fn ($x) => isset($utilisees[$x['id']]))), 'produits' => $produits,
-        'menuJour' => menuDuJour($b, $c), 'offres' => offresPubliques($c['id']), 'stories' => storiesActives($c['id']),
+        'menuJour' => menuDuJour($b, $c), 'offres' => offresPubliques($c['id']), 'stories' => storiesActives($c['id']), 'pauseJusqua' => pauseBoutique($b),
     ] + ($gros ? ['gros' => true] : []) + (livraisonActive() && !$gros ? ['commande' => reglagesCommande($b), 'note' => noteBoutique($c['id'])] : []);
 }
 
@@ -523,7 +542,7 @@ function routeBoutiquesAnnuaire(): never
     // Pré-filtre SQL : boutiques actives et publiques qui ont au moins un article marqué « en ligne » (le détail est revérifié ci-dessous).
     // Toutes les boutiques sont parcourues (pas de plafond partagé entre pays : un pays très actif ne doit pas cacher les autres) ;
     // seul le pays du visiteur est détaillé, et la liste de ce pays est plafonnée.
-    $lignes = requete("SELECT b.slug, b.description, b.lat, b.lng, b.menu_jour, b.frais_livraison, b.livraison_off, b.retrait_off, b.horaires, b.delai, c.* FROM boutiques b JOIN commerces c ON c.id = b.commerce_id
+    $lignes = requete("SELECT b.slug, b.description, b.lat, b.lng, b.menu_jour, b.frais_livraison, b.livraison_off, b.retrait_off, b.horaires, b.delai, b.pause_jusqua, c.* FROM boutiques b JOIN commerces c ON c.id = b.commerce_id
         WHERE b.actif = 1 AND (b.publique IS NULL OR b.publique = 1) AND c.statut <> 'suspendu'
         AND EXISTS (SELECT 1 FROM elements e WHERE e.commerce_id = c.id AND e.type = 'produits' AND e.supprime = 0 AND (e.contenu LIKE '%\"enLigne\":true%' OR e.contenu LIKE '%\"enLigne\":1%'))
         ORDER BY b.modifie_le DESC LIMIT 5000")->fetchAll();
@@ -547,7 +566,7 @@ function routeBoutiquesAnnuaire(): never
             'slug' => $c['slug'], 'nom' => $c['nom'], 'type' => $c['type'], 'pays' => $c['pays'], 'ville' => $c['ville'], 'quartier' => $c['quartier'] ?? '',
             'devise' => $c['devise'], 'description' => (string) $c['description'], 'nbArticles' => count($articles), 'exemples' => $exemples, 'logo' => logoBoutique($c['id']),
             'note' => noteBoutique($c['id']), 'aLaUne' => isset($unes[$c['id']]),
-            'horaires' => horairesLus($c['horaires'] ?? null), 'delai' => isset($c['delai']) ? (int) $c['delai'] : null,
+            'horaires' => horairesLus($c['horaires'] ?? null), 'pauseJusqua' => pauseBoutique($c), 'delai' => isset($c['delai']) ? (int) $c['delai'] : null,
             // Ce que la boutique propose à la commande (pastilles de la carte) : seulement quand la commande dans Kaislo est ouverte
             'commande' => $commandeActive ? ['livre' => empty($c['livraison_off']), 'retrait' => empty($c['retrait_off']), 'frais' => $c['frais_livraison'] !== null ? (float) $c['frais_livraison'] : null] : null,
             'menuJour' => menuDuJour(['menu_jour' => $c['menu_jour'] ?? null], $c), 'offres' => offresPubliques($c['id']), 'stories' => storiesActives($c['id']),
@@ -614,6 +633,7 @@ function routeCommandePublique(): never
     $cleIp = 'commande-en-ligne:' . adresseIp();
     verifierBlocage($cleIp);
     [$b, $c] = boutiqueParSlug(strtolower((string) ($e['b'] ?? '')));
+    if (pauseBoutique($b)) throw new ErreurApi('Cette boutique est fermée pour le moment : elle ne prend plus de commande pour aujourd’hui', 409);
     // Commande passée par le lien privé des grossistes : prix de gros, au carton (le serveur recalcule tout, comme pour le détail)
     $cleGros = trim((string) ($e['pro'] ?? ''));
     $gros = $cleGros !== '';

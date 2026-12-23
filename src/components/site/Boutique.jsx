@@ -15,7 +15,7 @@ import { NoteMoyenne } from '@/components/site/NoteMoyenne';
 import { useCompteClient, basculerFavori, basculerFavoriProduit, estProduitFavori, memoriserAdresse, ouvrirCompte, lireCompte, rattacherCommandes, demanderVerification } from '@/lib/compte-client';
 import { ChampCodeWhatsApp, OubliCode } from '@/components/site/VerificationNumero';
 import { livraisonActive } from '@/lib/livraison';
-import { tr } from '@/lib/i18n';
+import { tr, localeIntl } from '@/lib/i18n';
 import { suivreCommande, lireCommandesSuivies } from '@/lib/commandes-client';
 import SuiviCommande from '@/components/site/SuiviCommande';
 import { appelApi } from '@/lib/api';
@@ -135,6 +135,7 @@ export default function Boutique({ slugFixe = '', origine = 'accueil', panierOuv
 
   const majPanier = (liste) => { setPanier(liste); garderPanier(slug + (pro ? '-gros' : ''), liste); };
   const devise = boutique?.devise;
+  const ferme = !!boutique?.pauseJusqua && !demo; // « fermé pour aujourd'hui » : on regarde la carte, on ne commande plus
   // Produit partagé (kaislo.com/?b=nom&p=id) : la carte arrive au milieu de l'écran, mise en avant un instant
   useEffect(() => {
     if (!boutique) return undefined;
@@ -367,6 +368,7 @@ export default function Boutique({ slugFixe = '', origine = 'accueil', panierOuv
           )}
         </div>
       </header>
+      {ferme && <p className="alerte vitrine-largeur" role="status">{tr('Cette boutique ne prend plus de commande pour le moment. Elle rouvre {0}.', [new Date(boutique.pauseJusqua).toLocaleString(localeIntl(), { weekday: 'long', hour: '2-digit', minute: '2-digit' })])}</p>}
       {resto && (
         <section className="vitrine-hero vitrine-largeur" style={photoHero ? { '--photo-hero': 'url(' + photoHero + ')' } : undefined}>
           <div className="vitrine-hero-texte">
@@ -409,7 +411,7 @@ export default function Boutique({ slugFixe = '', origine = 'accueil', panierOuv
                 {p.groupes.length ? <span className="petit muet"> · {tr('options')}</span> : null}
                 {p.minimum > 1 ? <span className="petit muet"> · {tr('min.')} {p.minimum} {p.uniteGros}</span> : null}
               </p>
-              <button className="btn petit bloc" onClick={() => toucher(p)}>{tr('Ajouter')}</button>
+              <button className="btn petit bloc" disabled={ferme} onClick={() => toucher(p)}>{tr('Ajouter')}</button>
             </article>
           ))}
         </div>
@@ -420,7 +422,7 @@ export default function Boutique({ slugFixe = '', origine = 'accueil', panierOuv
       {storiesOuvertes && <VisionneuseStories groupes={[{ slug, nom: boutique.nom, logo, stories: boutique.stories }]} surFermer={() => setStoriesOuvertes(false)} surBoutique={() => {}} />}
       {boutique.chat && !demo && !panierOuvert && !choix && <ChatBoutique slug={slug} nomBoutique={boutique.nom} releve={panier.length > 0} />}
 
-      {panier.length > 0 && !panierOuvert && (
+      {panier.length > 0 && !panierOuvert && !ferme && (
         <button className="vitrine-barre btn grand bloc" onClick={() => setPanierOuvert(true)}>
           {tr('Voir mon panier ({0}) · {1}', [nombreArticles(panier), formatPrix(total, devise)])}
         </button>
