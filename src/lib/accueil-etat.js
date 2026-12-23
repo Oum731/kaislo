@@ -36,12 +36,12 @@ export function useOuvertureSuivi(surOuverture) {
 }
 
 // ---------- Filtres (bouton à côté de la recherche) ----------
-const FILTRES_DEFAUT = { tri: 'proche', promo: false, note: false };
+const FILTRES_DEFAUT = { tri: 'proche', promo: false, note: false, ouvert: false, livraison: false, retrait: false };
 let filtres = { ...FILTRES_DEFAUT };
 const abonnesFiltres = new Set();
 export const fixerFiltres = (f) => { filtres = { ...filtres, ...f }; abonnesFiltres.forEach((fn) => fn(filtres)); };
 export const reinitialiserFiltres = () => fixerFiltres(FILTRES_DEFAUT);
-export const nombreFiltres = (f) => (f.tri !== 'proche' ? 1 : 0) + (f.promo ? 1 : 0) + (f.note ? 1 : 0);
+export const nombreFiltres = (f) => (f.tri !== 'proche' ? 1 : 0) + (f.promo ? 1 : 0) + (f.note ? 1 : 0) + (f.ouvert ? 1 : 0) + (f.livraison ? 1 : 0) + (f.retrait ? 1 : 0);
 export function useFiltres() {
   const [f, setF] = useState(filtres);
   useEffect(() => { setF(filtres); abonnesFiltres.add(setF); return () => { abonnesFiltres.delete(setF); }; }, []);
