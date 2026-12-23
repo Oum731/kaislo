@@ -1,6 +1,22 @@
 // Dictionnaire français → anglais (britannique). Clé = texte français tel qu'écrit dans tr('…').
 // Un texte absent reste en français : `npm run i18n` liste les manques.
 export const EN = {
+  "Photos terminées": "Photos done",
+  "{0} photo(s) ajoutée(s)": "{0} photo(s) added",
+  "Aucune photo ajoutée": "No photo added",
+  "Vous pouvez en ajouter d’autres à tout moment : touchez un article dans Produits.": "You can add more at any time: tap an item in Products.",
+  "Terminer": "Finish",
+  "Photo {0} sur {1}": "Photo {0} of {1}",
+  "Astuce :": "Tip:",
+  "près d’une fenêtre, vu de dessus, sur une assiette propre.": "near a window, from above, on a clean plate.",
+  "Prendre la photo": "Take the photo",
+  "Enregistrement…": "Saving…",
+  "Choisir dans la galerie": "Choose from gallery",
+  "Passer cet article": "Skip this item",
+  "Ajouter les photos (2 min)": "Add photos (2 min)",
+  "{0} article(s) sans photo": "{0} item(s) without a photo",
+  "Les clients commandent plus quand ils voient le plat ou l’article.": "Customers order more when they can see the dish or item.",
+  "Ajouter les photos": "Add the photos",
   "Vous êtes prêt": "You're ready",
   "Étape 3 sur 3": "Step 3 of 3",
   "Votre carte est prête": "Your menu is ready",

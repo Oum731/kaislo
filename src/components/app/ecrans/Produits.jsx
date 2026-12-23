@@ -17,6 +17,7 @@ export default function Produits() {
   const [onglet, setOnglet] = useState('articles');
   const [recherche, setRecherche] = useState('');
   const [filtre, setFiltre] = useState('tous'); // tous | actif | masque | promo | enLigne
+  const sansPhoto = d.produits.filter((p) => p.actif && !p.image).length;
   const r = recherche.trim().toLowerCase();
   const enPromo = (p) => p.promo !== null && p.promo !== undefined && p.promo < p.prix;
   const nb = { actif: d.produits.filter((p) => p.actif).length, masque: d.produits.filter((p) => !p.actif).length, promo: d.produits.filter(enPromo).length, enLigne: d.produits.filter((p) => p.enLigne).length };
@@ -41,6 +42,13 @@ export default function Produits() {
 
         {onglet === 'articles' && (
           <>
+            {sansPhoto > 0 && s.peut('peutGererProduits') && (
+              <div className="carte pile" style={{ marginBottom: 12, borderColor: 'var(--safran)', maxWidth: 560 }}>
+                <b>{tr('{0} article(s) sans photo', [sansPhoto])}</b>
+                <p className="petit muet">{tr('Les clients commandent plus quand ils voient le plat ou l’article.')}</p>
+                <button className="btn" onClick={() => s.ouvrir('photos')}><Icone nom="photo" taille="sm" /> {tr('Ajouter les photos')}</button>
+              </div>
+            )}
             <div className="stock-etats quatre" role="group" aria-label={tr('Filtrer les articles')} style={{ marginBottom: 12 }}>
               {[['actif', 'bon', tr('En vente'), nb.actif], ['masque', 'neutre', tr('Masqués'), nb.masque], ['promo', 'bas', tr('Promo'), nb.promo], ['enLigne', 'bon', tr('En ligne'), nb.enLigne]].map(([cle, classe, libelle, n]) => (
                 <button key={cle} className={`${classe} ${filtre === cle ? 'on' : ''}`} onClick={() => setFiltre(filtre === cle ? 'tous' : cle)} aria-pressed={filtre === cle}>

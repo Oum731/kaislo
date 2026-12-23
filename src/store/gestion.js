@@ -229,6 +229,14 @@ export const trancheGestion = (set, get) => ({
     return { crees: nouveaux.length, misAJour: modifies.size, ignores, categoriesCreees };
   },
 
+  // Photo d'un article (mode photos en série) : la référence vient de enregistrerImage ; l'ancienne photo est supprimée
+  definirPhotoProduit(id, reference) {
+    const produit = get().d.produits.find((p) => p.id === id);
+    if (!produit) return;
+    if (produit.image && produit.image !== reference) supprimerImage(produit.image);
+    get().majDonnees((d) => ({ produits: d.produits.map((p) => (p.id === id ? { ...p, image: reference } : p)) }));
+  },
+
   basculerProduit(id) {
     get().majDonnees((d) => ({ produits: d.produits.map((p) => (p.id === id ? { ...p, actif: !p.actif } : p)) }));
   },
