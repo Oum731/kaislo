@@ -2314,3 +2314,17 @@ button.tb-tr { cursor: pointer; }
 /* Menu « Plus » : groupes */
 .titre-groupe-menu { margin: 14px 0 6px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--encre-2); }
 .titre-groupe-menu:first-child { margin-top: 0; }
+
+/* Zones tactiles d'au moins 44 px sur écran tactile (pages du site, bandeau de mesure, accueil client) : liens du pied de page, boutons,
+   questions fréquentes, langue, logo. Les écrans de l'application gardent leurs tailles. Souris : rien ne change. */
+@media (pointer: coarse) {
+  .site-pied a, .site-pied .lien-pied { min-height: 44px; display: flex; align-items: center; padding: 0; }
+  .site .btn:not(.petit), .bandeau-mesure .btn, .acc .btn:not(.petit) { min-height: 44px; }
+  .site summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+  .site select { min-height: 44px; }
+  .site .lien-langue, .site .logo, .site .bouton-menu-site { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
+  .site .lien, .site button.lien { min-height: 44px; display: inline-flex; align-items: center; }
+  .acc-filtre { width: 44px; height: 44px; margin-right: -12px; }
+  .site-entete .btn, .site-entete a.btn { min-height: 44px; }
+  .site .liens-activites a { display: inline-flex; align-items: center; min-height: 44px; margin-right: 12px; }
+}
