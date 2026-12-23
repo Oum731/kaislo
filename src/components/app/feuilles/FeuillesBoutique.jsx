@@ -22,6 +22,7 @@ import { Etapes, actionSuivante, PreveniClient } from '../EtapesCommande';
 import { choixDepuisCommande, STATUTS_COMMANDE, articlesAPublier, messageAnnuaire, venteDeCommande } from '@/lib/donnees/boutique';
 import { chemin } from '@/config';
 import { livraisonActive, paiementEnLigneActif } from '@/lib/livraison';
+import EditeurHoraires from '../EditeurHoraires';
 import { BlocLivraison, BlocPaiement, ResumePaiements } from './LivraisonCommande';
 
 const libelleStatut = (id) => ({ nouvelle: tr('Nouvelle'), confirmee: tr('Confirmée'), prete: tr('Prête'), en_route: tr('En route'), livree: tr('Livrée'), annulee: tr('Annulée') }[id] || id);
@@ -297,19 +298,7 @@ export function FeuilleBoutique() {
             <div className="carte pile">
               <b>{tr('Horaires et délai')}</b>
               <p className="tres-petit muet">{tr('Affichés sur la carte de votre boutique : « Ouvert jusqu’à… » et le délai estimé d’une commande.')}</p>
-              <div className="horaires-jours" role="group" aria-label={tr('Jours d’ouverture')}>
-                {[1, 2, 3, 4, 5, 6, 7].map((j) => {
-                  const actif = !!b.horaires?.jours?.includes(j);
-                  const base = b.horaires || { de: '08:00', a: '22:00', jours: [] };
-                  return <button key={j} type="button" aria-pressed={actif} onClick={() => { const jours = actif ? base.jours.filter((x) => x !== j) : [...base.jours, j].sort(); maj({ horaires: jours.length ? { ...base, jours } : null }); }}>{new Date(2026, 11, 20 + j).toLocaleDateString(localeIntl(), { weekday: 'short' })}</button>;
-                })}
-              </div>
-              {b.horaires && (
-                <div className="horaires-heures">
-                  <label className="champ"><span>{tr('Ouvre à')}</span><input type="time" value={b.horaires.de} onChange={(e) => maj({ horaires: { ...b.horaires, de: e.target.value || '08:00' } })} /></label>
-                  <label className="champ"><span>{tr('Ferme à')}</span><input type="time" value={b.horaires.a} onChange={(e) => maj({ horaires: { ...b.horaires, a: e.target.value || '22:00' } })} /></label>
-                </div>
-              )}
+              <EditeurHoraires valeur={b.horaires} surChanger={(h) => maj({ horaires: h })} />
               <label className="champ"><span>{tr('Délai estimé d’une commande, en minutes (facultatif)')}</span><input inputMode="numeric" value={b.delai ?? ''} onChange={(e) => maj({ delai: e.target.value === '' ? null : Math.min(240, Number(e.target.value.replace(/\D/g, '')) || 0) || null })} placeholder="30" /></label>
             </div>
             {l1 && b.commande && (
@@ -634,6 +623,42 @@ export function FeuilleCommandesEnLigne() {
           </div>
         ))}
       </div>
+    </Feuille>
+  );
+}
+
+// Feuille « Horaires » : ouverte depuis les réglages rapides de l'accueil. Le serveur remplace toute la fiche : on renvoie l'ensemble des champs.
+export function FeuilleHoraires() {
+  const s = useKaislo();
+  const [b, setB] = useState(null);
+  const [horaires, setHoraires] = useState(null);
+  const [flags, setFlags] = useState({ l1: false, pay: false });
+  const [message, setMessage] = useState('');
+  const [occupe, setOccupe] = useState(false);
+  useEffect(() => {
+    appelApi('GET', '/boutique', null, s.jetonServeur()).then((r) => { setB({ ...r.boutique, accord: !!r.boutique.conditionsAcceptees }); setHoraires(r.boutique.horaires || null); }).catch((e) => setMessage(messageErreur(e)));
+    Promise.all([livraisonActive(), paiementEnLigneActif()]).then(([l1, pay]) => setFlags({ l1: !!l1, pay: !!pay }));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const enregistrer = async () => {
+    setOccupe(true); setMessage('');
+    try {
+      await appelApi('POST', '/boutique', donneesBoutique(b, s.d.commerce, flags, { horaires }), s.jetonServeur());
+      s.message(tr('Horaires enregistrés'));
+      window.dispatchEvent(new Event('kaislo-boutique-maj'));
+      s.fermer();
+    } catch (e) { setMessage(messageErreur(e)); }
+    setOccupe(false);
+  };
+  return (
+    <Feuille titre={tr('Horaires d’ouverture')} surFermer={s.fermer} pleine
+      pied={<button className="btn bloc" disabled={!b || occupe} onClick={enregistrer}>{occupe ? tr('Enregistrement…') : tr('Enregistrer')}</button>}>
+      {b ? (
+        <>
+          <p className="petit muet" style={{ marginBottom: 10 }}>{tr('Affichés sur la carte de votre boutique : « Ouvert jusqu’à… ». Plusieurs créneaux possibles (midi et soir, week-end).')}</p>
+          <EditeurHoraires valeur={horaires} surChanger={setHoraires} />
+        </>
+      ) : <p className="muet">{message || tr('Chargement…')}</p>}
+      {b && message && <p className="alerte" style={{ marginTop: 10 }}>{message}</p>}
     </Feuille>
   );
 }
