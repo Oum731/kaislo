@@ -8,7 +8,7 @@
 // ET écrire l'ALTER TABLE correspondant dans migrer() (bases déjà installées).
 // ------------------------------------------------------------
 
-const VERSION_BASE = 68;
+const VERSION_BASE = 69;
 
 // Types « neutres », traduits pour MySQL ou SQLite
 //   ID : identifiant texte · TEXTE : texte court · LONG : texte long (JSON) · ENTIER · MONTANT · DATE (texte ISO)
@@ -304,6 +304,7 @@ const STRUCTURE = [
             'commerce_id' => 'ID', 'slug' => 'VARCHAR(40)', 'actif' => 'ENTIER', 'whatsapp' => 'VARCHAR(40)', 'whatsapp_cle' => 'VARCHAR(20)', 'conditions_le' => 'DATE', // date d'acceptation du rôle de Kaislo (pont, pas vendeur) par le gérant
             'horaires' => 'LONG', // horaires d'ouverture (JSON : de, a, jours 1 = lundi … 7 = dimanche), affichés sur la carte de la boutique
             'delai' => 'ENTIER', // délai estimé d'une commande, en minutes (affiché « ≈ 30 min » sur la carte)
+            'pause_jusqua' => 'DATE', // « fermé pour aujourd'hui » : la boutique ne prend plus de commande jusqu'à cette heure (au plus 48 h)
             'chat_off' => 'ENTIER', // 1 = le commerçant a désactivé la discussion en direct de sa boutique
             'pro_cle' => 'VARCHAR(40)', // clé du lien privé des grossistes (…/?pro=clé) ; vide = pas de lien de gros
             'publique' => 'ENTIER', // 1 = affichée sur l'accueil de kaislo.com (boutiques proches du client)
@@ -817,6 +818,8 @@ function migrer(PDO $pdo, string $driver): void
         $essayer("ALTER TABLE contacts ADD COLUMN reponse_ia $texteLong NULL");
         $essayer('ALTER TABLE contacts ADD COLUMN reponse_ia_le VARCHAR(30) NULL');
     }
+    // Bases en version 1 à 68 : pause de la boutique (« fermé pour aujourd'hui »)
+    if ($version >= 1 && $version < 69) $essayer('ALTER TABLE boutiques ADD COLUMN pause_jusqua VARCHAR(30) NULL');
     $pdo->prepare('INSERT INTO kaislo_version (version) VALUES (?)')->execute([VERSION_BASE]);
 }
 
