@@ -45,7 +45,8 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   // Images, icônes, captures… : le réseau d'abord (toujours la dernière version), la copie sans connexion
-  e.respondWith(fetch(e.request).then(enregistrer).catch(() => caches.match(e.request)));
+  // (sans copie non plus : une vraie erreur réseau, jamais « undefined », que le navigateur refuserait de convertir en réponse)
+  e.respondWith(fetch(e.request).then(enregistrer).catch(() => caches.match(e.request).then((r) => r || Response.error())));
 });
 
 // ------------------------------------------------------------
