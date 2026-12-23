@@ -10,7 +10,7 @@
 //   POST /api/admin/contact    { id, action: 'traiter' | 'rouvrir' }
 // ------------------------------------------------------------
 
-const CONTACTS_PAR_HEURE_MAX = 5; // par adresse IP
+const CONTACTS_PAR_HEURE_MAX = 30; // par adresse IP (une vraie discussion avec l'assistant fait vite 10 messages ; adresses partagées sur les réseaux mobiles)
 
 function versContact(array $c): array
 {
