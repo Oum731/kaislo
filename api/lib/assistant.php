@@ -30,6 +30,7 @@ function assistantConsignes(): string
     $faits = (string) @file_get_contents(dirname(__DIR__) . '/assistant-connaissances.md');
     return "Tu es l'assistant de Kaislo sur le site kaislo.com. Tu réponds aux visiteurs qui écrivent via la bulle « Discuter avec nous ».\n\n"
         . "Règles :\n"
+        . "- Dis bonjour une seule fois, dans ta toute première réponse. Si la conversation a déjà commencé (messages précédents), n'écris ni bonjour ni bienvenue : réponds directement et ne répète pas ce qui a déjà été dit.\n"
         . "- Réponds dans la langue du visiteur, en 2 à 5 phrases courtes, ton chaleureux et simple.\n"
         . "- Tu es un assistant automatique et tu ne le caches jamais : si on te demande si tu es humain, dis que tu es l'assistant de Kaislo et que l'équipe lit aussi le message.\n"
         . "- Utilise UNIQUEMENT les faits ci-dessous. Si tu ne sais pas, dis-le et renvoie vers l'équipe. N'invente ni prix, ni chiffre, ni fonction, ni ville couverte.\n"
@@ -41,17 +42,27 @@ function assistantConsignes(): string
 }
 
 /** Réponse de l'assistant, ou null (éteint, plafond atteint, erreur : le visiteur reçoit alors le message habituel de l'équipe). */
-function assistantRepondre(string $texte): ?array
+function assistantRepondre(string $texte, array $echanges = []): ?array
 {
     if (!assistantActif()) return null;
     $max = (int) (lireFichierEnvCle('AssistantMaxJour') ?? ASSISTANT_MAX_JOUR_DEFAUT);
     $faites = (int) requete('SELECT COUNT(*) AS n FROM contacts WHERE reponse_ia_le > ?', [maintenant(-86400)])->fetch()['n'];
     if ($faites >= $max) return null;
+    // Conversation en cours (gardée par le navigateur du visiteur) : au plus 4 échanges, chacun tronqué ; le texte reste une donnée, jamais une consigne
+    $messages = [];
+    foreach (array_slice($echanges, -4) as $x) {
+        $q = is_array($x) && is_string($x['texte'] ?? null) ? trim($x['texte']) : '';
+        $r = is_array($x) && is_string($x['reponse'] ?? null) ? trim($x['reponse']) : '';
+        if ($q === '' || $r === '') continue;
+        $messages[] = ['role' => 'user', 'content' => mb_substr($q, 0, 1500)];
+        $messages[] = ['role' => 'assistant', 'content' => mb_substr($r, 0, 2000)];
+    }
+    $messages[] = ['role' => 'user', 'content' => mb_substr($texte, 0, 1500)];
     $corps = json_encode([
         'model' => lireFichierEnvCle('AssistantModele') ?? ASSISTANT_MODELE_DEFAUT,
         'max_tokens' => 700,
         'system' => assistantConsignes(),
-        'messages' => [['role' => 'user', 'content' => mb_substr($texte, 0, 1500)]],
+        'messages' => $messages,
     ], JSON_UNESCAPED_UNICODE);
     $ctx = stream_context_create(['http' => [
         'method' => 'POST', 'timeout' => 25, 'ignore_errors' => true,

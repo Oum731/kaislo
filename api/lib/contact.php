@@ -4,7 +4,7 @@
 // Le visiteur n'a pas de compte : il laisse son nom, son numéro WhatsApp ou son
 // e-mail, et l'équipe lui répond par ce moyen. Un e-mail prévient l'équipe.
 //
-//   POST /api/contact          { nom, contact, texte, page, siteWeb (piège à robots, doit rester vide) }
+//   POST /api/contact          { nom, contact, texte, page, echanges? (échanges précédents de la conversation : [{ texte, reponse }]), siteWeb (piège à robots, doit rester vide) }
 //                              réponse : { ok, reponse (texte de l'assistant ou null), humain (l'équipe répond aussi) }
 //   GET  /api/admin/contacts   messages des visiteurs (non traités en premier)
 //   POST /api/admin/contact    { id, action: 'traiter' | 'rouvrir' }
@@ -37,7 +37,7 @@ function routeContact(): never
     $id = nouvelId('ct');
     requete('INSERT INTO contacts (id, nom, contact, texte, page, ip_hash, cree_le) VALUES (?, ?, ?, ?, ?, ?, ?)', [$id, $nom, $contact, $texte, $page, $ip, maintenant()]);
     // Réponse immédiate de l'assistant (si activé) : le message part quand même à l'équipe, qui relit la réponse
-    $ia = assistantRepondre($texte);
+    $ia = assistantRepondre($texte, is_array($e['echanges'] ?? null) ? $e['echanges'] : []);
     if ($ia) requete('UPDATE contacts SET reponse_ia = ?, reponse_ia_le = ? WHERE id = ?', [$ia['texte'], maintenant(), $id]);
     alerterEquipe('visiteur', 'Question d’un visiteur : ' . $nom, mb_substr($texte, 0, 140),
         'Kaislo — question d’un visiteur : ' . $nom,

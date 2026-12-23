@@ -57,6 +57,7 @@ export default function BulleChat({ messagerie = null, nonLus = 0, position = 's
 function FormulaireContact() {
   const page = usePathname();
   const [f, setF] = useState({ nom: '', contact: '', texte: '', siteWeb: '' });
+  const [echanges, setEchanges] = useState([]); // conversation en cours avec l'assistant (gardée seulement dans cette page)
   const [etat, setEtat] = useState({ envoi: false, envoye: false, erreur: '', reponse: '' });
   const maj = (c) => (e) => setF({ ...f, [c]: e.target.value });
   const pret = f.nom.trim() && f.contact.trim() && f.texte.trim();
@@ -72,7 +73,8 @@ function FormulaireContact() {
     }
     setEtat({ envoi: true, envoye: false, erreur: '' });
     try {
-      const rep = await appelApi('POST', '/contact', { ...f, page });
+      const rep = await appelApi('POST', '/contact', { ...f, page, echanges });
+      if (rep?.reponse) setEchanges((x) => [...x, { texte: f.texte.trim(), reponse: rep.reponse }].slice(-4));
       setEtat({ envoi: false, envoye: true, erreur: '', reponse: rep?.reponse || '' });
     } catch (err) {
       setEtat({ envoi: false, envoye: false, erreur: err.horsLigne ? tr('Pas de connexion internet : réessayez, ou écrivez-nous sur WhatsApp.') : err.message });
