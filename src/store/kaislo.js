@@ -27,6 +27,7 @@ import { trancheImpression } from './impression.js';
 import { trancheSynchro } from './synchro.js';
 import { estServeur, noterChangements } from '@/lib/donnees/synchro.js';
 import { tr, choisirLangue, chargerLangue, langueAcharger, langueDuNavigateur, langueDuSite, CODES_APP } from '@/lib/i18n';
+import { retenirInvitation } from '@/lib/invitation';
 
 // ---------- Bouton « retour » du téléphone ----------
 // Chaque écran et chaque fenêtre ajoutent une étape à l'historique du navigateur :
@@ -86,6 +87,7 @@ const trancheCommune = (set, get) => ({
     //   /app?inscription=1
     const params = new URLSearchParams(window.location.search);
     // Lien d'un commercial Kaislo : /app/?ref=CODE (code repris à l'inscription)
+    retenirInvitation();
     if (params.get('ref')) get().sauverPrefs({ codeParrain: params.get('ref').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 12) });
     // Pays des démos (devise, ville, paiements) : celui choisi par le visiteur (aussi sur le site), sinon celui de son appareil,
     // puis, dès que l'adresse IP répond, celui de sa connexion (sauf s'il a déjà choisi ou ouvert la démo)

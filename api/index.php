@@ -15,6 +15,7 @@
 //   GET|POST /api/messages  messagerie avec l'équipe Kaislo (voir lib/messages.php)
 //   GET|POST /api/public/chat, /api/chats…  discussion client ↔ commerçant (voir lib/chat.php)
 //   POST /api/contact       message d'un visiteur du site (voir lib/contact.php)
+//   GET /api/public/client/points, POST …/points/convertir   points d'invitation des clients (voir lib/points.php)
 //   GET /api/parrainage     parrainage entre commerçants : code, filleuls, mois gagnés (voir lib/parrainage.php)
 //   GET/POST /api/avis      avis des gérants sur Kaislo, publiés après validation (voir lib/avis.php)
 //   POST /api/abonnement/activer   activation provisoire de l'abonnement, à payer sous quelques jours (voir lib/activation.php)
@@ -60,6 +61,7 @@ require __DIR__ . '/lib/rappels.php';
 require __DIR__ . '/lib/suppression.php';
 require __DIR__ . '/lib/defi.php';
 require __DIR__ . '/lib/parrainage.php';
+require __DIR__ . '/lib/points.php';
 require __DIR__ . '/lib/tarifs.php';
 require __DIR__ . '/lib/pays.php';
 require __DIR__ . '/lib/android.php';
@@ -162,6 +164,8 @@ try {
         'POST /public/client/verifier' => routeClientVerifier(),
         'POST /public/client/reinitialiser' => routeClientReinitialiser(),
         'GET /public/client/moi' => routeClientMoi(),
+        'GET /public/client/points' => routeClientPoints(),
+        'POST /public/client/points/convertir' => routeClientPointsConvertir(),
         'POST /public/client/profil' => routeClientProfil(),
         'POST /public/client/role' => routeClientRole(),
         'POST /public/livraison/devis' => routeLivraisonDevis(),
@@ -244,6 +248,8 @@ try {
         'GET /avis' => routeAvisPublics(),
         'GET /mon-avis' => routeMonAvis(),
         'POST /avis' => routeAvisEnvoyer(),
+        'GET /admin/points' => routeAdminPoints(),
+        'POST /admin/points/regler' => routeAdminPointsRegler(),
         'GET /admin/commissions-commandes' => routeAdminCommissionsCommandes(),
         'POST /admin/commissions-commandes' => routeAdminCommissionsCommandesAgir(),
         'GET /admin/clients' => routeAdminClients(),
@@ -398,8 +404,9 @@ function routeInscription(): never
     $avisRestaurationLe = controlerRestauration($pays, $type, $e); // pays aux règles particulières pour les restaurants : confirmation obligatoire
     // Code parrain (facultatif) : celui d'un commercial Kaislo, ou le code de parrainage d'un autre commerçant (« P » + 6 chiffres)
     $codeSaisi = codeParrainPropre((string) ($e['codeParrain'] ?? ''));
-    $parrainCommerce = estCodeParrainageCommerce($codeSaisi) ? commerceParCodeParrainage($codeSaisi) : null;
-    $commercial = $parrainCommerce ? null : commercialParCode($codeSaisi);
+    $inviteurClient = estCodeInvitationClient($codeSaisi) ? clientInviteurDeCommerce($codeSaisi, $cle) : null; // code d'invitation d'un client (« K » + 6 chiffres) : points pour lui
+    $parrainCommerce = !$inviteurClient && estCodeParrainageCommerce($codeSaisi) ? commerceParCodeParrainage($codeSaisi) : null;
+    $commercial = $parrainCommerce || $inviteurClient ? null : commercialParCode($codeSaisi);
     if ($parrainCommerce && in_array($cle, clesGerantsDuCommerce($parrainCommerce['id']), true)) {
         throw new ErreurApi('Ce code est celui de votre propre commerce : il est fait pour parrainer un autre commerçant.');
     }
@@ -428,6 +435,7 @@ function routeInscription(): never
             'essai', 'essai', maintenant($joursEssai * 86400), null, maintenant(), maintenant(), maintenant(), $commercial['id'] ?? null, $parrainCommerce['id'] ?? null, $parrainCommerce ? JOURS_BONUS_FILLEUL : 0,
         ]);
         requete('UPDATE commerces SET modele_tarif = ? WHERE id = ?', [modeleNouveauCommerce($type), $idCommerce]);
+        if ($inviteurClient) requete('UPDATE commerces SET invite_client_id = ? WHERE id = ?', [$inviteurClient['id'], $idCommerce]);
         $origine = origineInscription($e['origine'] ?? null); // d'où venait le visiteur (publicité, réseau…), mesure anonyme
         if ($origine) requete('UPDATE commerces SET origine_source = ?, origine_pub = ?, origine_campagne = ? WHERE id = ?', [$origine[0], $origine[1] ? 1 : 0, $origine[2], $idCommerce]);
         if ($avisRestaurationLe) requete('UPDATE commerces SET avis_restauration_le = ? WHERE id = ?', [$avisRestaurationLe, $idCommerce]);
@@ -447,6 +455,7 @@ function routeInscription(): never
         $pdo->rollBack();
         throw $err;
     }
+    if ($inviteurClient) recompenserCommerceInvite($inviteurClient, $idCommerce); // +100 points pour le client qui a invité ce commerce
     if ($typePrecis || $paysPrecis) requete('UPDATE commerces SET type_precis = ?, pays_precis = ? WHERE id = ?', [$typePrecis, $paysPrecis, $idCommerce]);
     enregistrerSaisiesLibres($idCommerce, $type, $typePrecis, $pays, $paysPrecis, $ville);
     $ligneCommerce = requete('SELECT * FROM commerces WHERE id = ?', [$idCommerce])->fetch();

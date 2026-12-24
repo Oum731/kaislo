@@ -14,6 +14,7 @@ import { tr, tt } from '@/lib/i18n';
 import { useCompteClient, ouvrirCompte, actualiserCompte, enregistrerProfil, commandesDuCompte, basculerFavoriProduit, rattacherCommandes, fermerCompte, supprimerCompte, demanderVerification } from '@/lib/compte-client';
 import { ChampCodeWhatsApp, OubliCode } from '@/components/site/VerificationNumero';
 import APropos from '@/components/site/APropos';
+import PointsClient, { usePoints } from '@/components/site/PointsClient';
 import ChatBoutique from '@/components/site/ChatBoutique';
 import { useEnDirect } from '@/lib/rafraichir';
 import { NoterKaislo, InviteAvisKaislo } from '@/components/AvisKaislo';
@@ -185,6 +186,7 @@ function Connecte({ compte, boutiques, ouvrirBoutique, surCommandes }) {
   const c = compte.client;
   const hist = useHistorique();
   const [section, setSection] = useState(null); // null = le menu
+  const [points] = usePoints();
   const [nom, setNom] = useState(c.nom);
   const [nouvelle, setNouvelle] = useState('');
   const [message, setMessage] = useState('');
@@ -193,7 +195,7 @@ function Connecte({ compte, boutiques, ouvrirBoutique, surCommandes }) {
   const agir = async (promesse, ok) => { setMessage(''); try { await promesse; if (ok) setMessage(ok); } catch (e) { setMessage(erreurTexte(e)); } };
   const nomBoutique = (slug) => boutiques.find((b) => b.slug === slug)?.nom || slug;
 
-  const TITRES = { profil: tr('Mon profil'), adresses: tr('Mes adresses'), favoris: tr('Mes favoris'), historique: tr('Mon historique'), role: tr('Devenir vendeur, livreur ou commercial'), avis: tr('Noter Kaislo'), apropos: tr('À propos') };
+  const TITRES = { points: tr('Mes points'), profil: tr('Mon profil'), adresses: tr('Mes adresses'), favoris: tr('Mes favoris'), historique: tr('Mon historique'), role: tr('Devenir vendeur, livreur ou commercial'), avis: tr('Noter Kaislo'), apropos: tr('À propos') };
   if (section) {
     return (
       <div className="pile">
@@ -201,6 +203,7 @@ function Connecte({ compte, boutiques, ouvrirBoutique, surCommandes }) {
           <button type="button" className="bouton-retour" onClick={() => { setSection(null); setMessage(''); }} aria-label={tr('Retour au compte')}><Icone nom="gauche" /></button>
           <h2 style={{ margin: 0 }}>{TITRES[section]}</h2>
         </div>
+        {section === 'points' && <PointsClient />}
         {section === 'profil' && (
           <>
             <div className="carte pile">
@@ -321,6 +324,7 @@ function Connecte({ compte, boutiques, ouvrirBoutique, surCommandes }) {
         <div><b>{c.nom}</b><p className="petit muet">{c.telephone}</p></div>
       </div>
       <div className="acc-rangees">
+        <Rangee icone="etoile" titre={tr('Mes points')} sous={points ? tr('{0} points · inviter des amis', [points.solde]) : tr('Inviter des amis')} surClic={() => setSection('points')} />
         <Rangee icone="utilisateur" titre={tr('Mon profil')} surClic={() => setSection('profil')} />
         <Rangee icone="pin" titre={tr('Mes adresses')} sous={c.adresses.length ? String(c.adresses.length) : null} surClic={() => setSection('adresses')} />
         <Rangee icone="coeur" titre={tr('Mes favoris')} sous={(c.favoris.length + (c.favorisProduits || []).length) ? tr('{0} boutique(s) · {1} produit(s)', [c.favoris.length, (c.favorisProduits || []).length]) : null} surClic={() => setSection('favoris')} />
