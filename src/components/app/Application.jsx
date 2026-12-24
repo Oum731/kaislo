@@ -8,6 +8,7 @@ import Connexion from './Connexion';
 import Coque from './Coque';
 import { chemin } from '@/config';
 import Chargement from '@/components/Chargement';
+import Lancement from './Lancement';
 import BulleChat from '@/components/BulleChat';
 import { tr } from '@/lib/i18n';
 import { memoriserEspace, espaceAvecSession, siteVoulu, ADRESSES_ESPACES } from '@/lib/espace';
@@ -81,6 +82,7 @@ export default function Application() {
 
   return (
     <div className="app" key={langue}>
+      <Lancement />
       {connecte ? <Coque /> : <><Connexion /><BulleChat /></>}
       {connecte && verrouille && <VerrouApp />}
       {toast && (

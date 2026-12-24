@@ -2350,3 +2350,20 @@ button.tb-tr { cursor: pointer; }
 .points-nombre { font: 800 56px/1 var(--font-titre, inherit); letter-spacing: -.02em; }
 .points-offre { gap: 12px; padding: 4px 0; }
 .points-liste { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+
+/* Animation de lancement de l'application (components/app/Lancement.jsx) */
+.lancement { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; pointer-events: none; color: #fff;
+  background: radial-gradient(circle at 50% 38%, #15843a 0%, #0e6b2f 45%, #0a4a1f 100%); transition: opacity .45s ease, transform .45s ease; }
+.lancement.sortie { opacity: 0; transform: scale(1.06); }
+.lancement-centre { position: relative; width: 104px; height: 104px; display: grid; place-items: center; }
+.lancement-tuile { width: 104px; height: 104px; border-radius: 24px; box-shadow: 0 14px 40px rgba(0, 0, 0, .35); opacity: 0; animation: lancement-pop .75s cubic-bezier(.2, .9, .3, 1.25) .1s forwards; }
+.lancement-onde { position: absolute; inset: 0; border-radius: 28px; border: 2px solid rgba(245, 176, 20, .75); opacity: 0; animation: lancement-onde 1.3s ease-out .55s forwards; }
+.lancement-onde.deux { animation-delay: .8s; }
+.lancement-nom { margin: 10px 0 0; display: flex; font: 800 40px/1 var(--font-titre, inherit); letter-spacing: -.01em; }
+.lancement-nom span { display: inline-block; opacity: 0; transform: translateY(16px); animation: lancement-lettre .5s cubic-bezier(.2, .8, .3, 1) forwards; }
+.lancement-slogan { margin: 0; font-size: 15px; opacity: 0; animation: lancement-fondu .6s ease 1.05s forwards; color: rgba(255, 255, 255, .9); }
+@keyframes lancement-pop { 0% { opacity: 0; transform: scale(.35) rotate(-8deg); } 70% { opacity: 1; transform: scale(1.08) rotate(1deg); } 100% { opacity: 1; transform: scale(1) rotate(0); } }
+@keyframes lancement-onde { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(2.3); } }
+@keyframes lancement-lettre { to { opacity: 1; transform: none; } }
+@keyframes lancement-fondu { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .lancement { display: none; } }
