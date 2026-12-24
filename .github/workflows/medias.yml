@@ -2,7 +2,7 @@ name: Captures et vidéos
 
 # Refait les captures d'écran et/ou les vidéos de démonstration du site, sans passer par un PC.
 # Lancement : onglet Actions → « Captures et vidéos » → Run workflow → choisir ce qu'il faut refaire.
-# « images de partage » refait l'image affichée quand on partage un lien (og-image.png) et les icônes.
+# « images de partage » refait l'image affichée quand on partage un lien (og-accueil.png) et les icônes.
 # Le résultat est envoyé sur la branche « medias-auto » (et disponible en téléchargement dans la page du lancement) :
 # regardez les images et les vidéos, puis ouvrez une pull request de « medias-auto » vers « main » (ou demandez-le à Claude).
 on:
@@ -66,13 +66,13 @@ jobs:
             public/videos
             public/icons
             public/logo
-            public/og-image.png
+            public/og-accueil.png
       - name: Envoi sur la branche medias-auto
         run: |
           git config user.name "Kaislo"
           git config user.email "publication@kaislo.com"
           git checkout -B medias-auto
-          git add public/captures public/videos public/icons public/logo public/og-image.png public/favicon.ico
+          git add public/captures public/videos public/icons public/logo public/og-accueil.png public/favicon.ico
           if git diff --cached --quiet; then
             echo "Rien n'a changé."
           else

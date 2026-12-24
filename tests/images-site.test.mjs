@@ -31,7 +31,7 @@ test('le srcset décrit des largeurs justes (celles des fichiers)', async () => 
   assert.equal(jeuDeTailles('/captures/vente-ordi.webp'), '/captures/vente-ordi-480.webp?v=abc123 480w, /captures/vente-ordi-800.webp?v=abc123 800w, /captures/vente-ordi-1200.webp?v=abc123 1200w, /captures/vente-ordi.webp?v=abc123 1440w');
   assert.equal(jeuDeTailles('/captures/vente-mobile.webp', { telephone: true }), '/captures/vente-mobile-390.webp?v=abc123 390w, /captures/vente-mobile-600.webp?v=abc123 600w, /captures/vente-mobile.webp?v=abc123 780w');
   assert.equal(jeuDeTailles('/videos/presentation-kaislo.webp').endsWith('/videos/presentation-kaislo.webp?v=abc123 1280w'), true);
-  assert.equal(jeuDeTailles('/og-image.png'), undefined);
+  assert.equal(jeuDeTailles('/og-accueil.png'), undefined);
   for (const f of originaux) {
     const meta = await sharp(f).metadata();
     const attendu = f.includes('/videos/') && meta.width > meta.height ? 1280 : meta.width > meta.height ? 1440 : 780;
@@ -45,7 +45,7 @@ test('adresses des images versionnées avec le numéro de publication', async ()
   assert.equal(chemin('/videos/demo-restaurant.mp4'), '/videos/demo-restaurant.mp4?v=abc123');
   assert.equal(chemin('/icons/icone.svg'), '/icons/icone.svg?v=abc123');
   // Pas versionnés : page, script, manifeste, image de partage, API
-  for (const p of ['/tarifs/', '/sw.js', '/manifest.webmanifest', '/og-image.png', '/api/pays', '/demo/photo.webp']) assert.equal(chemin(p), p, p);
+  for (const p of ['/tarifs/', '/sw.js', '/manifest.webmanifest', '/og-accueil.png', '/api/pays', '/demo/photo.webp']) assert.equal(chemin(p), p, p);
 });
 
 test('affiche d\'une vidéo : version réduite qui existe', async () => {

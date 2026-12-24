@@ -391,7 +391,7 @@ export function DonneesLogiciel({ description }) {
       { '@type': 'Offer', name: tr('Essai gratuit'), price: '0', priceCurrency: 'EUR', description: tr('Essai gratuit de 15 jours, sans engagement'), url: SITE_URL + '/app/?inscription=1' },
       { '@type': 'AggregateOffer', name: tr('Abonnement mensuel par métier'), priceCurrency: 'EUR', lowPrice: String(Math.min(...FORMULES.map((f) => f.prix.EUR))), highPrice: String(Math.max(...FORMULES.map((f) => f.prix.EUR))), offerCount: FORMULES.length, url: SITE_URL + '/tarifs/' },
     ],
-    screenshot: SITE_URL + '/og-image.png',
+    screenshot: SITE_URL + '/og-accueil.png',
   };
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(donnees) }} />;
 }
