@@ -10,3 +10,4 @@
 - Kaislo est éditée par Amorac SARL AU, Casablanca, Maroc. Contact humain : contact@kaislo.com, WhatsApp +212 649 31 84 08.
 - Pages utiles : https://kaislo.com/vendeurs/ (présentation), https://kaislo.com/tarifs/ (tarifs), https://kaislo.com/guides/ (guides gratuits), https://kaislo.com/contact/.
 - Ne jamais promettre de revenus, de clients ou de résultats. Ne pas comparer avec des concurrents précis.
+- Points d'invitation : un client connecté trouve son code et son lien dans Compte → Mes points. Un ami qui crée son compte avec ce lien donne 10 points ; sa première commande livrée donne 50 points à celui qui l'a invité et 20 points de bienvenue à l'ami ; un commerce qui s'inscrit avec le code donne 100 points. 100 points = une livraison offerte, 150 points = 20 % de réduction (plafonnée) sur une commande. Un bon dure 60 jours. Ne pas promettre de cadeaux au-delà.

@@ -89,6 +89,7 @@ function routeClientInscription(): never
     $id = nouvelId('cc');
     requete('INSERT INTO clients (id, telephone, cle_telephone, pays, nom, code_hash, adresses, favoris, cree_le, derniere_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         [$id, $tel['affichage'], $tel['cle'], $pays, $nom, password_hash($code, PASSWORD_DEFAULT), '[]', '[]', maintenant(), maintenant()]);
+    if (trim((string) ($e['invitation'] ?? '')) !== '') enregistrerInvitationClient($id, (string) $e['invitation']); // lien d'invitation d'un autre client : points pour lui
     $role = roleSouhaiteValide($e['roleSouhaite'] ?? null); // facultatif : « je veux aussi être vendeur, livreur ou commercial »
     if ($role) demanderRole($id, $role);
     alerterEquipe('client', 'Nouveau client : ' . $nom, strtoupper($pays) . ($role ? ' · souhaite devenir ' . $role : ''));
