@@ -12,6 +12,8 @@ import ChatBoutique from '@/components/site/ChatBoutique';
 import { ChampTelephone, ChampMotDePasse, ZoneMessage, Icone } from '@/components/ui';
 import { erreurMotDePasse } from '@/lib/mot-de-passe';
 import { NoteMoyenne } from '@/components/site/NoteMoyenne';
+import { pointsDuCompte } from '@/lib/compte-client';
+import { REDUCTION_BON_POURCENT } from '@/lib/donnees/points';
 import { useCompteClient, basculerFavori, basculerFavoriProduit, estProduitFavori, memoriserAdresse, ouvrirCompte, lireCompte, rattacherCommandes, demanderVerification } from '@/lib/compte-client';
 import { ChampCodeWhatsApp, OubliCode } from '@/components/site/VerificationNumero';
 import { livraisonActive } from '@/lib/livraison';
@@ -204,6 +206,20 @@ export default function Boutique({ slugFixe = '', origine = 'accueil', panierOuv
   };
   const remise = cmd && promo ? Math.min(promo.remise, totalPanier(panier)) : 0;
 
+  // Bon de points (livraison offerte ou réduction) : proposé aux clients connectés ; le serveur recalcule le montant exact (plafond compris)
+  const [bons, setBons] = useState([]);
+  const [bonId, setBonId] = useState('');
+  useEffect(() => {
+    if (!cmd || !compte) { setBons([]); setBonId(''); return undefined; }
+    let actif = true;
+    pointsDuCompte().then((r) => { if (actif) setBons(r.bons || []); }).catch(() => {});
+    return () => { actif = false; };
+  }, [cmd, compte?.jeton]); // eslint-disable-line react-hooks/exhaustive-deps
+  const bon = bons.find((x) => x.id === bonId) || null;
+  const bonValable = !!bon && (bon.type === 'reduction' || modeEff === 'livraison');
+  const remiseBon = bonValable && bon.type === 'reduction' ? Math.round((totalPanier(panier) - remise) * REDUCTION_BON_POURCENT) / 100 : 0;
+  const fraisOfferts = bonValable && bon.type === 'livraison' ? frais : 0;
+
   const commander = async (e) => {
     e.preventDefault();
     setMessage('');
@@ -233,7 +249,7 @@ export default function Boutique({ slugFixe = '', origine = 'accueil', panierOuv
         return;
       }
       const r = await appelApi('POST', '/public/commande', {
-        b: slug, origine, ...(pro ? { pro } : {}), ...(cmd && promo ? { coupon: promo.code } : {}), ...(cmd ? { mode: modeEff, paiement: cmd.paiementEnLigne && payer === 'en_ligne' ? 'en_ligne' : 'livraison' } : {}), site: form.site, note: form.note, client: { nom: form.nom.trim(), telephone: form.telephone, adresse: form.adresse.trim() },
+        b: slug, origine, ...(pro ? { pro } : {}), ...(cmd && promo ? { coupon: promo.code } : {}), ...(cmd && bonValable ? { bon: bonId } : {}), ...(cmd ? { mode: modeEff, paiement: cmd.paiementEnLigne && payer === 'en_ligne' ? 'en_ligne' : 'livraison' } : {}), site: form.site, note: form.note, client: { nom: form.nom.trim(), telephone: form.telephone, adresse: form.adresse.trim() },
         lignes: panier.map((l) => ({ produitId: l.produitId, quantite: l.quantite, options: l.optionIds })),
       }, jeton || null);
       if (!r.commande) { setOccupe(false); return; }
@@ -242,6 +258,7 @@ export default function Boutique({ slugFixe = '', origine = 'accueil', panierOuv
       garderClient(slug, { nom: form.nom.trim(), telephone: r.commande.client?.telephone || form.telephone, adresse: form.adresse.trim() });
       const lien = lienCommandeWhatsApp(r.commande);
       majPanier([]);
+      if (bonId) { setBonId(''); pointsDuCompte().then((x) => setBons(x.bons || [])).catch(() => {}); } // le bon est consommé
       setPanierOuvert(false);
       setEnvoi({ commande: r.commande, lien });
       // Commande dans Kaislo : le client la suit ici ; WhatsApp reste un bouton pour prévenir la boutique. Sinon, WhatsApp s'ouvre avec le message déjà écrit
@@ -512,9 +529,22 @@ export default function Boutique({ slugFixe = '', origine = 'accueil', panierOuv
                 {promo && <p className="petit info-verte">{tr('Code {0} appliqué : − {1}', [promo.code, formatPrix(remise, devise)])}</p>}
               </div>
             )}
+            {cmd && bons.length > 0 && (
+              <div className="pile" role="group" aria-label={tr('Utiliser un bon de points')}>
+                <span className="petit"><b>{tr('Utiliser un bon de points')}</b></span>
+                <div className="ligne" style={{ gap: 8, flexWrap: 'wrap' }}>
+                  <button type="button" className={'btn petit ' + (!bonId ? '' : 'secondaire')} aria-pressed={!bonId} onClick={() => setBonId('')}>{tr('Aucun')}</button>
+                  {bons.map((x) => (
+                    <button key={x.id} type="button" className={'btn petit ' + (bonId === x.id ? '' : 'secondaire')} aria-pressed={bonId === x.id} onClick={() => setBonId(x.id)}>{x.type === 'livraison' ? tr('Livraison offerte') : tr('Réduction de {0} %', [REDUCTION_BON_POURCENT])}</button>
+                  ))}
+                </div>
+                {bon && !bonValable && <p className="tres-petit muet">{tr('Ce bon offre la livraison : choisissez « Livraison » pour l’utiliser.')}</p>}
+              </div>
+            )}
             {remise > 0 && <p className="petit">{tr('Remise :')} <b>− {formatPrix(remise, devise)}</b></p>}
-            {frais > 0 && <p className="petit">{tr('Livraison :')} <b>{formatPrix(frais, devise)}</b></p>}
-            <p className="vitrine-total">{tr('Total :')} <b>{formatPrix(total - remise + frais, devise)}</b></p>
+            {remiseBon > 0 && <p className="petit info-verte">{tr('Bon de points :')} <b>− {formatPrix(remiseBon, devise)}</b></p>}
+            {frais > 0 && <p className="petit">{tr('Livraison :')} <b>{fraisOfferts > 0 ? tr('offerte') : formatPrix(frais, devise)}</b></p>}
+            <p className="vitrine-total">{tr('Total :')} <b>{formatPrix(total - remise - remiseBon + frais - fraisOfferts, devise)}</b></p>
             {anciens.length > 0 && (
               <div className="pile" role="group" aria-label={tr('Qui commande ?')}>
                 <span className="petit"><b>{tr('Qui commande ?')}</b></span>

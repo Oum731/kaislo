@@ -4,6 +4,7 @@
 // ------------------------------------------------------------
 import { useEffect, useState } from 'react';
 import { appelApi } from '@/lib/api';
+import { lireInvitation, oublierInvitation } from '@/lib/invitation';
 
 const CLE = 'kaislo-compte-client';
 const EVENEMENT = 'kaislo-compte-client';
@@ -33,7 +34,9 @@ export function useCompteClient() {
 const appel = (methode, chemin, corps) => appelApi(methode, '/public/client' + chemin, corps, lireCompte()?.jeton || null);
 
 export async function ouvrirCompte(mode, donnees) {
-  const r = await appelApi('POST', '/public/client/' + (mode === 'inscription' ? 'inscription' : 'connexion'), donnees);
+  const invitation = mode === 'inscription' ? lireInvitation() : '';
+  const r = await appelApi('POST', '/public/client/' + (mode === 'inscription' ? 'inscription' : 'connexion'), invitation ? { ...donnees, invitation } : donnees);
+  if (invitation) oublierInvitation(); // le serveur a lu le code (ou l'a ignoré s'il était faux)
   ecrireCompte({ jeton: r.jeton, client: r.client });
   return r.client;
 }
@@ -112,3 +115,7 @@ export async function memoriserAdresse(adresse) {
   if (c.adresses.some((a) => a.adresse.toLowerCase() === adresse.trim().toLowerCase()) || c.adresses.length >= 10) return;
   await enregistrerProfil({ adresses: [...c.adresses, { libelle: 'Adresse', adresse: adresse.trim() }] });
 }
+
+/** Points d'invitation : solde, code, lien, bons, historique (api/lib/points.php). */
+export const pointsDuCompte = () => appel('GET', '/points');
+export const convertirPoints = (type) => appel('POST', '/points/convertir', { type });

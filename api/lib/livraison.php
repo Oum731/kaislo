@@ -230,6 +230,7 @@ function routeCourseStatut(): never
     if ($nouveau === 'livree') {
         effacerPositionCourse($c['id']);
         fixerCommissionCommande($c);
+        apresCommandeLivree($c);
         verifierCreditUneCommandes($c['commerce_id']);
         if (estLivreurIndependant($c['livreur_id'] ?? null) && (float) ($c['offre_prix'] ?? 0) > 0) { // lot L5 : la commission de Kaislo est fixée à la livraison
             $com = commissionLivreur((float) $c['offre_prix'], $c['devise']);

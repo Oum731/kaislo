@@ -8,7 +8,7 @@
 // ET écrire l'ALTER TABLE correspondant dans migrer() (bases déjà installées).
 // ------------------------------------------------------------
 
-const VERSION_BASE = 69;
+const VERSION_BASE = 70;
 
 // Types « neutres », traduits pour MySQL ou SQLite
 //   ID : identifiant texte · TEXTE : texte court · LONG : texte long (JSON) · ENTIER · MONTANT · DATE (texte ISO)
@@ -16,6 +16,7 @@ const STRUCTURE = [
     // Les commerces inscrits
     'commerces' => [
         'colonnes' => [
+            'invite_client_id' => 'ID', // client qui a invité ce commerce (points, lib/points.php)
             'id' => 'ID', 'code' => 'VARCHAR(10)', 'nom' => 'TEXTE', 'type' => 'VARCHAR(20)',
             'pays' => 'VARCHAR(4)', 'devise' => 'VARCHAR(6)', 'ville' => 'TEXTE', 'quartier' => 'TEXTE', 'telephone' => 'VARCHAR(40)',
             'offre' => 'VARCHAR(20)', 'statut' => 'VARCHAR(20)', 'essai_fin' => 'DATE', 'periode_fin' => 'DATE',
@@ -324,6 +325,7 @@ const STRUCTURE = [
             'adresse' => 'TEXTE', 'note' => 'LONG', 'lignes' => 'LONG', 'total' => 'MONTANT', 'devise' => 'VARCHAR(6)',
             'statut' => 'VARCHAR(12)', 'cree_le' => 'DATE', 'modifie_le' => 'DATE',
             'gros' => 'ENTIER', // 1 = commande passée par le lien des grossistes (prix de gros, au carton)
+            'bon_points_id' => 'ID', 'remise_points' => 'MONTANT', 'frais_offerts' => 'MONTANT', 'points_regle_le' => 'DATE', // bon de points utilisé (lib/points.php) : réduction et livraison offertes, prises en charge par Kaislo
             'paiement' => 'VARCHAR(12)', 'paiement_statut' => 'VARCHAR(14)', 'paiement_ref' => 'VARCHAR(40)', 'commission' => 'MONTANT', // lot L4 : paiement en ligne (livraison | en_ligne), son état, la référence chez le prestataire, la commission
             'livreur_id' => 'ID', 'livreur_nom' => 'TEXTE', 'course_cle' => 'VARCHAR(24)', 'code_livraison' => 'VARCHAR(8)', // lot L2 : livreur du commerçant, lien de sa course, code que le client donne à la remise
             'client_id' => 'ID', // compte client qui a passé la commande (connecté ou rattachée par sa clé de suivi)
@@ -357,7 +359,8 @@ const STRUCTURE = [
     'clients' => [
         'colonnes' => ['id' => 'ID', 'telephone' => 'VARCHAR(40)', 'cle_telephone' => 'VARCHAR(40)', 'pays' => 'VARCHAR(4)', 'nom' => 'TEXTE', 'code_hash' => 'TEXTE', 'adresses' => 'LONG', 'favoris' => 'LONG', 'cree_le' => 'DATE', 'derniere_le' => 'DATE',
             'role_souhaite' => 'VARCHAR(12)', 'role_demande_le' => 'DATE', 'role_traite_le' => 'DATE',
-            'favoris_produits' => 'LONG', 'historique' => 'LONG'], // produits favoris (indépendants des boutiques favorites) ; historique : recherches et pages consultées // rôle demandé par le client (vendeur, livreur, commercial) : l'équipe le traite
+            'favoris_produits' => 'LONG', 'historique' => 'LONG',
+            'code_invitation' => 'VARCHAR(10)', 'invite_par_id' => 'ID', 'invite_commande_le' => 'DATE'], // code pour inviter ses proches (points), qui l'a invité, quand sa 1re commande a été récompensée // produits favoris (indépendants des boutiques favorites) ; historique : recherches et pages consultées // rôle demandé par le client (vendeur, livreur, commercial) : l'équipe le traite
         'cle' => ['id'], 'uniques' => [['cle_telephone']], 'index' => [],
     ],
     // Adresses déjà localisées (OpenStreetMap) : une adresse n'est cherchée qu'une fois (prix de la livraison, suivi). lat/lng vides = adresse introuvable.
@@ -405,6 +408,15 @@ const STRUCTURE = [
     'stories' => [
         'colonnes' => ['id' => 'ID', 'commerce_id' => 'ID', 'type' => 'VARCHAR(20)', 'legende' => 'TEXTE', 'donnees' => 'LONG', 'octets' => 'ENTIER', 'vues' => 'ENTIER', 'cree_le' => 'DATE', 'expire_le' => 'DATE'],
         'cle' => ['id'], 'uniques' => [], 'index' => [['commerce_id'], ['expire_le']],
+    ],
+    // Points d'invitation des clients (lib/points.php) : un mouvement par gain ou dépense (le solde est leur somme) ; un bon par conversion
+    'points_mouvements' => [
+        'colonnes' => ['id' => 'ID', 'client_id' => 'ID', 'points' => 'ENTIER', 'motif' => 'VARCHAR(24)', 'reference' => 'VARCHAR(40)', 'cree_le' => 'DATE'],
+        'cle' => ['id'], 'uniques' => [['client_id', 'motif', 'reference']], 'index' => [['client_id']],
+    ],
+    'points_bons' => [
+        'colonnes' => ['id' => 'ID', 'client_id' => 'ID', 'type' => 'VARCHAR(12)', 'points' => 'ENTIER', 'cree_le' => 'DATE', 'expire_le' => 'DATE', 'commande_id' => 'ID', 'utilise_le' => 'DATE'],
+        'cle' => ['id'], 'uniques' => [], 'index' => [['client_id']],
     ],
     'coupons' => [
         'colonnes' => ['id' => 'ID', 'commerce_id' => 'ID', 'code' => 'VARCHAR(20)', 'type' => 'VARCHAR(12)', 'valeur' => 'MONTANT', 'minimum' => 'MONTANT', 'expire_le' => 'VARCHAR(10)', 'max_utilisations' => 'ENTIER', 'utilisations' => 'ENTIER', 'actif' => 'ENTIER', 'cree_le' => 'DATE',
@@ -820,6 +832,19 @@ function migrer(PDO $pdo, string $driver): void
     }
     // Bases en version 1 à 68 : pause de la boutique (« fermé pour aujourd'hui »)
     if ($version >= 1 && $version < 69) $essayer('ALTER TABLE boutiques ADD COLUMN pause_jusqua VARCHAR(30) NULL');
+    // Bases en version 1 à 69 : points d'invitation (tables créées plus haut), colonnes sur les clients, les commerces et les commandes
+    if ($version >= 1 && $version < 70) {
+        $montant = $driver !== 'sqlite' ? 'DECIMAL(14,2)' : 'REAL';
+        $date = 'VARCHAR(30)';
+        $essayer('ALTER TABLE clients ADD COLUMN code_invitation VARCHAR(10) NULL');
+        $essayer('ALTER TABLE clients ADD COLUMN invite_par_id VARCHAR(32) NULL');
+        $essayer('ALTER TABLE clients ADD COLUMN invite_commande_le VARCHAR(30) NULL');
+        $essayer('ALTER TABLE commerces ADD COLUMN invite_client_id VARCHAR(32) NULL');
+        $essayer('ALTER TABLE commandes_en_ligne ADD COLUMN bon_points_id VARCHAR(32) NULL');
+        $essayer("ALTER TABLE commandes_en_ligne ADD COLUMN remise_points $montant NULL");
+        $essayer("ALTER TABLE commandes_en_ligne ADD COLUMN frais_offerts $montant NULL");
+        $essayer("ALTER TABLE commandes_en_ligne ADD COLUMN points_regle_le $date NULL");
+    }
     $pdo->prepare('INSERT INTO kaislo_version (version) VALUES (?)')->execute([VERSION_BASE]);
 }
 

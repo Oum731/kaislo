@@ -9,11 +9,13 @@ import { appelApi } from '@/lib/api';
 import { pageSansMesure } from '@/lib/mesure';
 import { BASE_PATH } from '@/config';
 import { noterOrigine } from '@/lib/origine';
+import { retenirInvitation } from '@/lib/invitation';
 
 const CLICS = ['fbclid', 'gclid', 'gbraid', 'wbraid', 'ttclid', 'msclkid'];
 
 export default function SuiviVisite({ lang = 'fr' }) {
   useEffect(() => {
+    retenirInvitation(); // lien d'invitation d'un client (?inv=K123456) : retenu avant toute mesure, même sur localhost
     try {
       const h = window.location.hostname;
       if (BASE_PATH || h === 'localhost' || h === '127.0.0.1') return; // copie de test ou développement

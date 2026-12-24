@@ -569,12 +569,15 @@ export function FeuilleCommandesEnLigne() {
                     {c.evaluation.livreur && <p className="tres-petit muet">{tr('Livreur : {0}', ['★'.repeat(c.evaluation.livreur.note) + '☆'.repeat(5 - c.evaluation.livreur.note)])}</p>}
                   </div>
                 )}
+                {(c.remisePoints > 0 || c.fraisOfferts > 0) && (
+                  <p className="info-verte petit">{tr('Bon de points du client : {0}. Pris en charge par Kaislo, vous êtes payé comme d’habitude.', [[c.remisePoints > 0 ? tr('réduction de {0}', [formatPrix(c.remisePoints, c.devise)]) : '', c.fraisOfferts > 0 ? tr('livraison offerte ({0})', [formatPrix(c.fraisOfferts, c.devise)]) : ''].filter(Boolean).join(' + ')])}</p>
+                )}
                 <p><b>{tr('Total : {0}', [formatPrix(c.total, c.devise)])}</b></p>
                 {venteDe(c) && (
                   <div className="info-verte petit pile">
                     <p><b>{tr('Déjà encaissée : ticket n° {0}', [venteDe(c).numero])}</b> · {formatPrix(venteDe(c).total, c.devise)}</p>
                     {/* Le ticket porte sur les articles : ni la livraison (frais) ni le code promo n'y figurent */}
-                    {Math.abs((venteDe(c).sousTotal ?? venteDe(c).total) - (c.total - (c.frais || 0) + (c.remise || 0))) > 0.005 && <p className="alerte">{tr('Le total de la commande a changé depuis l’encaissement. Annulez le ticket ou refaites la vente.')}</p>}
+                    {Math.abs((venteDe(c).sousTotal ?? venteDe(c).total) - (c.total - (c.frais || 0) + (c.remise || 0) + (c.remisePoints || 0))) > 0.005 && <p className="alerte">{tr('Le total de la commande a changé depuis l’encaissement. Annulez le ticket ou refaites la vente.')}</p>}
                     <div><button type="button" className="lien" onClick={() => s.ouvrir('ticket', { vente: venteDe(c) })}>{tr('Voir le ticket')}</button></div>
                   </div>
                 )}

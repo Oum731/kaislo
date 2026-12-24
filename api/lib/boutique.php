@@ -455,6 +455,8 @@ function routeCommandesEnLigneStatut(): never
     if ($statut !== 'annulee' && $statut !== 'nouvelle') exigerAbonnementPaye($u['commerce_id'], 'Abonnement non payé : activez-le pour valider vos commandes.');
     requete('UPDATE commandes_en_ligne SET statut = ?, modifie_le = ? WHERE id = ?', [$statut, maintenant(), $c['id']]);
     if ($statut === 'livree') verifierCreditUneCommandes($u['commerce_id']); // 5 commandes livrées : une journée à la une (lib/a-la-une.php)
+    if ($statut === 'livree') apresCommandeLivree($c);
+    if ($statut === 'annulee') restituerBonCommande($c);
     if ($statut === 'livree') fixerCommissionCommande($c); // modèle « commission » : la commission de Kaislo est fixée à la livraison ou au retrait
     if ($statut === 'annulee' && $c['paiement_statut'] === 'paye') requete("UPDATE commandes_en_ligne SET paiement_statut = 'a_rembourser' WHERE id = ?", [$c['id']]); // payée en ligne puis annulée : à rembourser
     if (in_array($statut, ['livree', 'annulee', 'confirmee', 'prete'], true)) effacerPositionCourse($c['id']);
@@ -714,10 +716,19 @@ function routeCommandePublique(): never
     }
     $frais = 0.0;
     $suivi = null;
+    $bonPoints = $l1 && !$gros ? trim((string) ($e['bon'] ?? '')) : '';
+    $bon = null; $remisePoints = 0.0; $fraisOfferts = 0.0;
     if ($l1) {
         $minimum = (float) ($b['minimum_commande'] ?? 0);
         if ($minimum > 0 && $total < $minimum) throw new ErreurApi('Commande minimum : ' . rtrim(rtrim(number_format($minimum, 2, ',', ' '), '0'), ',') . ' ' . $c['devise']);
         $frais = $mode === 'livraison' ? fraisLivraisonAuto($b, $c, $adresse)['frais'] : 0.0; // prix calculé (base + distance), voir lib/livraison-tarif.php
+        // Bon de points (lib/points.php) : livraison offerte ou 20 % sur les articles, pris en charge par Kaislo
+        if ($bonPoints !== '') {
+            $cl = clientOptionnel() ?? throw new ErreurApi('Connectez-vous pour utiliser votre bon', 401);
+            [$bon, $remisePoints, $fraisOfferts] = effetBonPoints($cl, $bonPoints, $total, $frais, $mode, $c['devise']);
+            $total = arrondirMontant($total - $remisePoints, $c['devise']);
+            $frais = arrondirMontant($frais - $fraisOfferts, $c['devise']);
+        }
         $total = arrondirMontant($total + $frais, $c['devise']);
         $suivi = bin2hex(random_bytes(10));
     }
@@ -735,6 +746,10 @@ function routeCommandePublique(): never
             $n = requete('UPDATE coupons SET utilisations = utilisations + 1 WHERE commerce_id = ? AND code = ? AND (max_utilisations IS NULL OR utilisations < max_utilisations)', [$c['id'], $codePromo])->rowCount();
             if ($n < 1) throw new ErreurApi('Ce code promo a déjà été utilisé le nombre de fois autorisé');
             requete('UPDATE commandes_en_ligne SET remise = ?, coupon_code = ? WHERE id = ?', [$remise, $codePromo, $id]);
+        }
+        if ($bon) {
+            consommerBonPoints($bon['id'], $id);
+            requete('UPDATE commandes_en_ligne SET bon_points_id = ?, remise_points = ?, frais_offerts = ? WHERE id = ?', [$bon['id'], $remisePoints, $fraisOfferts, $id]);
         }
         $pdo->commit();
     } catch (Throwable $err) {
@@ -757,7 +772,7 @@ function routeCommandePublique(): never
         'numero' => $numero, 'total' => $total, 'devise' => $c['devise'], 'lignes' => $lignes,
         'client' => ['nom' => $nom, 'telephone' => $tel['affichage'], 'adresse' => $adresse], 'note' => $note,
         'whatsapp' => $b['whatsapp_cle'], 'boutique' => $c['nom'], 'gros' => $gros,
-    ] + ($codePromo ? ['remise' => $remise, 'coupon' => $codePromo] : []) + ($l1 ? ['mode' => $mode, 'frais' => $frais, 'suivi' => $suivi] : []) + ($urlPaiement ? ['paiementUrl' => $urlPaiement] : []);
+    ] + ($codePromo ? ['remise' => $remise, 'coupon' => $codePromo] : []) + ($bon ? ['bon' => ['type' => $bon['type'], 'remise' => $remisePoints, 'fraisOfferts' => $fraisOfferts]] : []) + ($l1 ? ['mode' => $mode, 'frais' => $frais, 'suivi' => $suivi] : []) + ($urlPaiement ? ['paiementUrl' => $urlPaiement] : []);
     // Commande à payer en ligne : le commerçant n'est prévenu qu'une fois le paiement confirmé
     if (!$enLigne) notifierNouvelleCommande($c['id'], $commande); // e-mail et/ou WhatsApp au commerçant, après la réponse
     repondre(['ok' => true, 'commande' => $commande], 201);
@@ -819,7 +834,7 @@ function routeCommandeSuivi(): never
     header('Cache-Control: private, no-store');
     repondre(['ok' => true, 'commande' => [
         'numero' => (int) $l['numero'], 'statut' => $l['statut'], 'mode' => $l['mode'] ?: 'livraison', 'boutique' => $c['nom'] ?? '', 'slug' => $b['slug'] ?? '', 'whatsapp' => $b['whatsapp_cle'] ?? '',
-        'adresse' => $l['adresse'], 'total' => (float) $l['total'], 'frais' => (float) ($l['frais'] ?? 0), 'remise' => (float) ($l['remise'] ?? 0), 'coupon' => $l['coupon_code'] ?: null, 'devise' => $l['devise'], 'creeLe' => $l['cree_le'], 'modifieLe' => $l['modifie_le'], 'lignes' => $lignes,
+        'adresse' => $l['adresse'], 'total' => (float) $l['total'], 'frais' => (float) ($l['frais'] ?? 0), 'remisePoints' => (float) ($l['remise_points'] ?? 0), 'fraisOfferts' => (float) ($l['frais_offerts'] ?? 0), 'remise' => (float) ($l['remise'] ?? 0), 'coupon' => $l['coupon_code'] ?: null, 'devise' => $l['devise'], 'creeLe' => $l['cree_le'], 'modifieLe' => $l['modifie_le'], 'lignes' => $lignes,
         // Livreur et code de remise : le client donne ce code au livreur à la livraison
         'livreur' => !empty($l['livreur_nom']) ? mb_substr(nomPropre(explode(' ', (string) $l['livreur_nom'])[0]), 0, 30) : null,
         'code' => $l['statut'] === 'en_route' && !empty($l['code_livraison']) ? (string) $l['code_livraison'] : null,

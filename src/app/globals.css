@@ -2343,3 +2343,10 @@ button.tb-tr { cursor: pointer; }
 .acc-puces-rapides::-webkit-scrollbar { display: none; }
 .acc-puces-rapides .acc-puce { flex: none; white-space: nowrap; }
 @media (pointer: coarse) { .acc-puces-rapides .acc-puce { min-height: 44px; } }
+
+/* Points d'invitation (compte client) */
+.points-solde { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 20px 16px; text-align: center; background: linear-gradient(160deg, #0a4a1f, #0e6b2f 75%, #15843a); color: #fff; border-color: transparent; }
+.points-solde .muet { color: rgba(255, 255, 255, .85); }
+.points-nombre { font: 800 56px/1 var(--font-titre, inherit); letter-spacing: -.02em; }
+.points-offre { gap: 12px; padding: 4px 0; }
+.points-liste { margin: 0; padding-left: 18px; display: grid; gap: 6px; }

@@ -32,6 +32,7 @@ import { commercesDeLAppareil, fichierDeLAppareil } from '@/lib/donnees/recupera
 import Marque from '@/components/Marque';
 import { tr, tt, langueActive } from '@/lib/i18n';
 import { trouverPays } from '@/lib/pays-visiteur';
+import { lireInvitation } from '@/lib/invitation';
 import { JOURS_BONUS_FILLEUL } from '@/lib/donnees/parrainage';
 import { REGLES_TARIFS } from '@/lib/donnees/tarifs';
 
@@ -357,7 +358,7 @@ function Inscription() {
   const s = useKaislo();
   const [etape, setEtape] = useState(1);
   const pre = coordonneesDansUrl(); // venu de « Devenir vendeur » : nom, numéro et pays déjà remplis
-  const [f, setF] = useState({ type: '', typePrecis: '', paysPrecis: '', nom: '', pays: pre.pays && PAYS.some((x) => x.id === pre.pays) ? pre.pays : paysDuNavigateur(), ville: '', quartier: '', telephone: '', gerantNom: pre.nom, gerantTelephone: pre.tel, gerantPin: '', gerantPin2: '', accepte: false, avisResto: false, codeParrain: s.prefs.codeParrain || '' });
+  const [f, setF] = useState({ type: '', typePrecis: '', paysPrecis: '', nom: '', pays: pre.pays && PAYS.some((x) => x.id === pre.pays) ? pre.pays : paysDuNavigateur(), ville: '', quartier: '', telephone: '', gerantNom: pre.nom, gerantTelephone: pre.tel, gerantPin: '', gerantPin2: '', accepte: false, avisResto: false, codeParrain: s.prefs.codeParrain || lireInvitation() || '' });
   const paysTouche = useRef(false);
   const maj = (champ) => (e) => { if (champ === 'pays') paysTouche.current = true; setF({ ...f, [champ]: e.target.value }); };
   // Pays pré-rempli : choix déjà fait, sinon adresse IP / fuseau horaire (sauf si la personne a déjà choisi elle-même)
@@ -460,7 +461,7 @@ function Inscription() {
           <label className="champ"><span>{tr('Code parrain (facultatif)')}</span>
             <input value={f.codeParrain} onChange={(e) => setF({ ...f, codeParrain: e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 12) })} placeholder={tr('Ex : AWA25')} autoCapitalize="characters" />
           </label>
-          <p className="tres-petit muet">{tr('Avec un code parrain valide, vous bénéficiez d’environ {0} % de remise sur l’abonnement.', [REGLES_TARIFS.remiseParrain])} {tr('Si c’est le code d’un autre commerçant (il commence par P), vous avez {0} jours d’essai en plus.', [JOURS_BONUS_FILLEUL])}</p>
+          <p className="tres-petit muet">{tr('Avec un code parrain valide, vous bénéficiez d’environ {0} % de remise sur l’abonnement.', [REGLES_TARIFS.remiseParrain])} {tr('Si c’est le code d’un autre commerçant (il commence par P), vous avez {0} jours d’essai en plus.', [JOURS_BONUS_FILLEUL])} {tr('Un code qui commence par K est celui d’un client qui vous invite : il gagne des points.')}</p>
           <ConfirmationRestauration pays={f.pays} type={f.type} accepte={f.avisResto} surChanger={(v) => setF({ ...f, avisResto: v })} />
           <label className="case-accord">
             <input type="checkbox" checked={f.accepte} onChange={(e) => setF({ ...f, accepte: e.target.checked })} />
