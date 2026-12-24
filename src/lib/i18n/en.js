@@ -3582,4 +3582,5 @@ export const EN = {
   "Il passe sa première commande : +{0} points pour vous, +{1} pour lui": "They place their first order: +{0} points for you, +{1} for them",
   "Un commerce s’inscrit avec votre code : +{0} points": "A business signs up with your code: +{0} points",
   "Un bon dure {0} jours et sert pour une seule commande.": "A voucher lasts {0} days and works for one order only.",
+  "Vos ventes, votre stock, vos clients.": "Your sales, your stock, your customers.",
 };
