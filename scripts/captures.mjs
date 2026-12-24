@@ -98,9 +98,9 @@ const TEL = { largeur: 390, hauteur: 844, mobile: true };
 const CAPTURES = [
   ['vente-ordi', ORDI, 'resto-ivoire', 'CI', [19, 30], async (p) => {
     await toucher(p, 'Vendre', '.menu-lien');
-    await ajouter(p, 'Attiéké', ['Poisson grillé', 'Alloco']);
-    await ajouter(p, 'Poulet braisé', ['Demi']);
-    await ajouter(p, 'Bissap', ['Grand']);
+    await ajouter(p, 'Pizza margherita', ['Grande', 'Fromage']);
+    await ajouter(p, 'Poulet rôti', ['Demi']);
+    await ajouter(p, 'Limonade maison', ['Grand']);
   }],
   ['epicerie-ordi', ORDI, 'chez-sentinelle', 'FR', [20, 15], async (p) => {
     await toucher(p, 'Vendre', '.menu-lien');
@@ -110,8 +110,7 @@ const CAPTURES = [
     await ajouter(p, 'Thé vert');
   }],
   ['fermeture-ordi', ORDI, 'resto-ivoire', 'CI', [21, 30], async (p) => {
-    await toucher(p, 'Ventes', '.menu-lien');
-    await toucher(p, 'Fermer la journée', 'button', 900);
+    await toucher(p, 'Fermer', 'button', 900);
   }],
   ['credit-ordi', ORDI, 'chez-sentinelle', 'FR', [20, 15], async (p) => { await toucher(p, 'Crédit', '.menu-lien'); }],
   ['stock-ordi', ORDI, 'chez-sentinelle', 'FR', [20, 15], async (p) => { await toucher(p, 'Stock', '.menu-lien'); }],
@@ -119,8 +118,8 @@ const CAPTURES = [
   ['tables-ordi', ORDI, 'resto-ivoire', 'CI', [19, 30], async (p) => { await toucher(p, 'Tables', '.menu-lien'); }],
   ['vente-mobile', TEL, 'resto-ivoire', 'CI', [19, 30], async (p) => {
     await toucher(p, 'Vendre', '.menu-lien');
-    await ajouter(p, 'Alloco portion');
-    await ajouter(p, 'Malta');
+    await ajouter(p, 'Burger maison');
+    await ajouter(p, 'Soda 33cl');
   }],
   ['epicerie-mobile', TEL, 'chez-sentinelle', 'FR', [20, 15], async (p) => {
     await toucher(p, 'Vendre', '.menu-lien');

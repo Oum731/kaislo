@@ -43,8 +43,8 @@ export function metadataRacine(lang) {
   applicationName: SITE_NOM,
   keywords: ['logiciel de gestion des ventes', 'gestion commerce', 'logiciel restaurant', 'logiciel épicerie', 'logiciel boutique', 'Afrique', 'Côte d’Ivoire', 'Sénégal', 'Maroc', 'Cameroun', 'France', 'carnet de crédit', 'ticket de vente', 'gestion de stock', 'logiciel inventaire', 'gestion d’inventaire', 'outil de gestion commerce', 'mobile money'],
   // Image affichée quand un lien est partagé (WhatsApp, Facebook, LinkedIn…) : npm run icones
-  openGraph: { type: 'website', locale: en ? 'en_GB' : ar ? 'ar_MA' : 'fr_FR', siteName: SITE_NOM, title: en ? `${SITE_NOM} — POS and inventory management software` : `${SITE_NOM} — Logiciel de caisse et de gestion de stock`, url: SITE_URL + (en ? '/en/' : ar ? '/ar/' : ''), images: [{ url: chemin('/og-image.png'), width: 1200, height: 630, alt: 'Kaislo, la gestion des ventes et du stock' }] },
-  twitter: { card: 'summary_large_image', images: [chemin('/og-image.png')] },
+  openGraph: { type: 'website', locale: en ? 'en_GB' : ar ? 'ar_MA' : 'fr_FR', siteName: SITE_NOM, title: en ? `${SITE_NOM} — POS and inventory management software` : `${SITE_NOM} — Logiciel de caisse et de gestion de stock`, url: SITE_URL + (en ? '/en/' : ar ? '/ar/' : ''), images: [{ url: chemin('/og-accueil.png'), width: 1200, height: 630, alt: en ? 'Kaislo: shops near you, POS and stock' : 'Kaislo : boutiques près de vous, caisse et stock' }] },
+  twitter: { card: 'summary_large_image', images: [chemin('/og-accueil.png')] },
   manifest: chemin('/manifest.webmanifest'),
   // favicon.ico (16-48 px) pour Google et les anciens navigateurs, SVG pour les récents, PNG pour iPhone
   icons: {

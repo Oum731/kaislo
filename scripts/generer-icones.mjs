@@ -5,7 +5,7 @@
 //   public/favicon.ico                 onglet du navigateur et résultats Google (16, 32, 48 px)
 //   public/icons/icone.svg             icône vectorielle (navigateurs récents)
 //   public/icons/icone-48|180|192|512.png, icone-maskable-512.png   téléphones (iPhone, Android)
-//   public/og-image.png                image affichée quand on partage un lien (1200 × 630)
+//   public/og-accueil.png              image affichée quand on partage un lien (1200 × 630)
 //   public/logo/…                      logo complet (SVG, PNG clair et sombre) pour les documents
 // ------------------------------------------------------------
 import fs from 'node:fs';
@@ -130,16 +130,23 @@ tailles.forEach((t, i) => {
 fs.writeFileSync('public/favicon.ico', Buffer.concat([entete, ...pngs]));
 for (const t of tailles) fs.rmSync(`out-icones-${t}.png`, { force: true });
 
-// Image de partage (Facebook, WhatsApp, LinkedIn, Google) : logo, promesse et capture de l'application
-const capture = fs.existsSync('public/captures/tableau-ordi.webp') ? `data:image/webp;base64,${fs.readFileSync('public/captures/tableau-ordi.webp').toString('base64')}` : '';
-await rendre(`<div style="width:1200px;height:630px;background:#FFFFFF;display:flex;align-items:center;gap:40px;padding:0 0 0 72px;box-sizing:border-box;font-family:'DM Sans',sans-serif;overflow:hidden">
-  <div style="flex:0 0 520px">
-    <img src="data:image/jpeg;base64,${SOURCE}" width="250" height="247" style="display:block;margin:0 0 -10px -20px">
-    <p style="font:800 46px/1.12 'Bricolage Grotesque';letter-spacing:-0.02em;color:${ENCRE};margin:34px 0 18px">La gestion des ventes et du stock de votre commerce.</p>
-    <p style="font:500 24px/1.4 'DM Sans';color:#4A5650;margin:0">Téléphone, tablette, ordinateur · toutes les devises · essai gratuit 15 jours</p>
+// Image de partage (Facebook, WhatsApp, LinkedIn, Google) : logo, promesse actuelle (l'accueil du site) et captures récentes de l'application.
+// Elle s'appelle og-accueil.png : un nouveau nom oblige WhatsApp et Facebook, qui gardent l'ancienne image en mémoire, à la recharger.
+// Les captures viennent de public/captures : relancer « npm run captures » puis « npm run icones » quand l'application change beaucoup.
+const police = (f, nom) => `@font-face{font-family:'${nom}';font-weight:200 900;src:url(data:font/woff2;base64,${fs.readFileSync('src/app/fonts/' + f).toString('base64')}) format('woff2')}`;
+const webp = (f) => fs.existsSync('public/captures/' + f) ? `data:image/webp;base64,${fs.readFileSync('public/captures/' + f).toString('base64')}` : '';
+const ordi = webp('tableau-ordi-usd.webp') || webp('tableau-ordi.webp');
+const telephone = webp('vente-mobile-usd.webp') || webp('vente-mobile.webp');
+await rendre(`<style>${police('bricolage-grotesque-latin-wght-normal.woff2', 'Bricolage Grotesque')}${police('dm-sans-latin-wght-normal.woff2', 'DM Sans')}</style>
+<div style="width:1200px;height:630px;background:#FFFFFF;position:relative;font-family:'DM Sans',sans-serif;overflow:hidden">
+  <div style="position:absolute;left:64px;top:52px;width:470px">
+    <img src="data:image/jpeg;base64,${SOURCE}" width="190" height="188" style="display:block;margin:0 0 0 -14px">
+    <p style="font:800 50px/1.1 'Bricolage Grotesque';letter-spacing:-0.02em;color:${ENCRE};margin:30px 0 18px">Boutiques et plats près de chez vous.</p>
+    <p style="font:500 24px/1.4 'DM Sans';color:#4A5650;margin:0">Commerçants : caisse, stock et boutique en ligne, même sans internet.</p>
   </div>
-  ${capture ? `<img src="${capture}" style="height:520px;border-radius:14px;border:1px solid #CFCBC0;box-shadow:0 24px 60px rgba(20,33,28,.18)">` : ''}
-</div>`, 1200, 630, 'public/og-image.png', false);
+  ${ordi ? `<img src="${ordi}" style="position:absolute;left:700px;top:96px;width:640px;border-radius:14px;border:1px solid #CFCBC0;box-shadow:0 24px 60px rgba(20,33,28,.18)">` : ''}
+  ${telephone ? `<img src="${telephone}" style="position:absolute;left:590px;top:96px;height:560px;border-radius:30px;border:6px solid #101614;box-shadow:0 24px 60px rgba(20,33,28,.35)">` : ''}
+</div>`, 1200, 630, 'public/og-accueil.png', false);
 
 await navigateur.close();
 for (const d of fs.readdirSync('.')) if (d.startsWith('out-icones-')) fs.rmSync(d, { recursive: true, force: true });

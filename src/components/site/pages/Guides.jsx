@@ -71,7 +71,7 @@ export function Guide({ lang, slug }) {
     '@context': 'https://schema.org', '@type': 'Article',
     headline: c.titre, description: c.description, inLanguage: lang,
     datePublished: DATE_GUIDES, dateModified: DATE_GUIDES,
-    image: SITE_URL + '/og-image.png',
+    image: SITE_URL + '/og-accueil.png',
     mainEntityOfPage: SITE_URL + adresse,
     author: { '@type': 'Organization', name: 'Amorac', url: 'https://amorac.com' },
     publisher: { '@type': 'Organization', name: SITE_NOM, url: SITE_URL, logo: { '@type': 'ImageObject', url: SITE_URL + '/icons/icone-512.png' } },
