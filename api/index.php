@@ -64,6 +64,7 @@ require __DIR__ . '/lib/defi.php';
 require __DIR__ . '/lib/parrainage.php';
 require __DIR__ . '/lib/points.php';
 require __DIR__ . '/lib/export-base.php';
+require __DIR__ . '/lib/diagnostic-notifications.php';
 require __DIR__ . '/lib/tarifs.php';
 require __DIR__ . '/lib/pays.php';
 require __DIR__ . '/lib/android.php';
@@ -207,6 +208,8 @@ try {
         'GET /admin/activite' => routeAdminActivite(),
         'GET /admin/integrite' => routeAdminIntegrite(),
         'GET /admin/export-base' => routeAdminExportBase(),
+        'GET /admin/diagnostic-notifications' => routeAdminDiagnosticNotifications(),
+        'POST /admin/diagnostic-notifications/tester' => routeAdminDiagnosticTester(),
         'GET /admin/visites' => routeAdminVisites(),
         'GET /admin/a-la-une' => routeAdminUneLire(),
         'POST /admin/a-la-une' => routeAdminUneAgir(),
