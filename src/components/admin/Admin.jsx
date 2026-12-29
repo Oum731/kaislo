@@ -1020,12 +1020,12 @@ function VueCommissions({ ctx }) {
           <div key={c.commerceId} className="carte pile">
             <div className="ligne espace" style={{ flexWrap: 'wrap', gap: 8 }}>
               <b>{c.nom}</b>
-              <span className={`badge ${c.regleLe ? '' : c.total > 0 ? 'safran' : ''}`}>{c.regleLe ? 'Réglé' : c.total > 0 ? 'À réclamer' : 'Rien à payer'}</span>
+              <span className={`badge ${c.regleLe ? '' : c.net > 0 ? 'safran' : ''}`}>{c.regleLe ? 'Réglé' : c.net > 0 ? 'À réclamer' : c.net < 0 ? 'Kaislo doit' : 'Rien à payer'}</span>
             </div>
-            <p className="petit">{c.ville} ({c.pays}) · {c.commandes} commande{c.commandes > 1 ? 's' : ''} · Kaislo {prix(c.accueil, c.devise)} · directs {prix(c.direct, c.devise)} · <b>total {prix(c.total, c.devise)}</b></p>
+            <p className="petit">{c.ville} ({c.pays}) · {c.commandes} commande{c.commandes > 1 ? 's' : ''} · Kaislo {prix(c.accueil, c.devise)} · directs {prix(c.direct, c.devise)} · <b>total {prix(c.total, c.devise)}</b>{c.pointsDeduits > 0 && <> · bons de points à déduire {prix(c.pointsDeduits, c.devise)} · <b>net {prix(c.net, c.devise)}</b></>}</p>
             {ctx.estAdmin && (
               <div className="grille-2">
-                {!c.regleLe && c.total > 0 && <button className="btn petit" onClick={() => agir(c.commerceId, 'regler')}>Marquer réglé</button>}
+                {!c.regleLe && (c.total > 0 || c.pointsDeduits > 0) && <button className="btn petit" onClick={() => agir(c.commerceId, 'regler')}>Marquer réglé</button>}
                 {c.regleLe && <button className="btn secondaire petit" onClick={() => agir(c.commerceId, 'annuler-reglement')}>Annuler le règlement</button>}
               </div>
             )}

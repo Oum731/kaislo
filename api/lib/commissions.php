@@ -90,8 +90,23 @@ function releveCommissions(string $commerceId, string $mois): array
     $plafond = plafondCommission($devise);
     $directApres = $plafond !== null ? min($direct, $plafond) : $direct;
     $regle = requete('SELECT regle_le, montant FROM commissions_reglees WHERE commerce_id = ? AND mois = ?', [$commerceId, $mois])->fetch();
+    $total = $accueil + $directApres;
+    // Règlement unique : les bons de points pris en charge par Kaislo (lib/points.php) se déduisent de la commission du même mois
+    $points = pointsAdeduire($commerceId, $mois, $regle['regle_le'] ?? null);
     return ['mois' => $mois, 'devise' => $devise, 'lignes' => $sortie, 'accueil' => $accueil, 'direct' => $direct, 'plafond' => $plafond, 'directApresPlafond' => $directApres,
-        'total' => $accueil + $directApres, 'regleLe' => $regle['regle_le'] ?? null];
+        'total' => $total, 'pointsDeduits' => $points, 'net' => $total - $points, 'regleLe' => $regle['regle_le'] ?? null];
+}
+
+/**
+ * Bons de points (livraison offerte, réduction) utilisés sur les commandes livrées du mois et pris en charge par Kaislo : ils se déduisent de la commission.
+ * On ne compte pas ceux déjà remboursés à part (écran Points) ; ceux réglés avec ce mois ($regleLe) restent comptés pour garder le relevé stable.
+ */
+function pointsAdeduire(string $commerceId, string $mois, ?string $regleLe): float
+{
+    $r = requete("SELECT COALESCE(SUM(remise_points + frais_offerts), 0) AS s FROM commandes_en_ligne
+        WHERE commerce_id = ? AND bon_points_id IS NOT NULL AND statut = 'livree' AND commission_plateforme_le IS NOT NULL AND SUBSTR(commission_plateforme_le, 1, 7) = ?
+        AND (points_regle_le IS NULL OR points_regle_le = ?)", [$commerceId, $mois, $regleLe ?? ''])->fetch();
+    return (float) $r['s'];
 }
 
 /**
@@ -109,11 +124,11 @@ function soldeCommissions(string $commerceId): array
         $comptees = array_values(array_filter($r['lignes'], fn ($l) => !$l['remboursee']));
         if ($m === $courant) {
             $moisCourant = ['mois' => $m, 'nbCommandes' => count($comptees), 'nbAccueil' => count(array_filter($comptees, fn ($l) => $l['origine'] === 'accueil')),
-                'nbDirect' => count(array_filter($comptees, fn ($l) => $l['origine'] === 'direct')), 'total' => $r['total'], 'regleLe' => $r['regleLe']];
+                'nbDirect' => count(array_filter($comptees, fn ($l) => $l['origine'] === 'direct')), 'total' => $r['total'], 'pointsDeduits' => $r['pointsDeduits'], 'net' => $r['net'], 'regleLe' => $r['regleLe']];
         }
-        if (!$r['regleLe'] && $r['total'] > 0) {
-            $du += $r['total'];
-            if ($m < $courant) $anterieurs[] = ['mois' => $m, 'nbCommandes' => count($comptees), 'total' => $r['total']];
+        if (!$r['regleLe'] && $r['net'] > 0) {
+            $du += $r['net'];
+            if ($m < $courant) $anterieurs[] = ['mois' => $m, 'nbCommandes' => count($comptees), 'total' => $r['net'], 'pointsDeduits' => $r['pointsDeduits']];
         }
     }
     return ['devise' => $moisCourant ? releveCommissions($commerceId, $courant)['devise'] : '', 'du' => $du, 'moisCourant' => $moisCourant, 'anterieursNonRegles' => $anterieurs];
@@ -137,7 +152,7 @@ function routeAdminCommissionsCommandes(): never
     $liste = [];
     foreach ($commerces as $c) {
         $r = releveCommissions($c['id'], $mois);
-        $liste[] = ['commerceId' => $c['id'], 'nom' => $c['nom'], 'ville' => $c['ville'], 'pays' => $c['pays'], 'devise' => $c['devise'], 'commandes' => count($r['lignes']), 'accueil' => $r['accueil'], 'direct' => $r['directApresPlafond'], 'total' => $r['total'], 'regleLe' => $r['regleLe']];
+        $liste[] = ['commerceId' => $c['id'], 'nom' => $c['nom'], 'ville' => $c['ville'], 'pays' => $c['pays'], 'devise' => $c['devise'], 'commandes' => count($r['lignes']), 'accueil' => $r['accueil'], 'direct' => $r['directApresPlafond'], 'total' => $r['total'], 'pointsDeduits' => $r['pointsDeduits'], 'net' => $r['net'], 'regleLe' => $r['regleLe']];
     }
     repondre(['ok' => true, 'mois' => $mois, 'commerces' => $liste]);
 }
@@ -152,10 +167,17 @@ function routeAdminCommissionsCommandesAgir(): never
     if (!$c) throw new ErreurApi('Commerce introuvable', 404);
     $action = (string) ($e['action'] ?? '');
     if ($action === 'regler') {
-        $r = releveCommissions($c['id'], $mois);
+        // Règlement unique : le montant gardé est le net (commission moins bons de points) et les bons du mois sont marqués remboursés avec lui
+        $ancien = requete('SELECT regle_le FROM commissions_reglees WHERE commerce_id = ? AND mois = ?', [$c['id'], $mois])->fetch();
+        if ($ancien) requete('UPDATE commandes_en_ligne SET points_regle_le = NULL WHERE commerce_id = ? AND points_regle_le = ?', [$c['id'], $ancien['regle_le']]);
         requete('DELETE FROM commissions_reglees WHERE commerce_id = ? AND mois = ?', [$c['id'], $mois]);
-        requete('INSERT INTO commissions_reglees (commerce_id, mois, montant, regle_le, par) VALUES (?, ?, ?, ?, ?)', [$c['id'], $mois, $r['total'], maintenant(), $admin['nom']]);
+        $r = releveCommissions($c['id'], $mois);
+        $quand = maintenant();
+        requete('INSERT INTO commissions_reglees (commerce_id, mois, montant, regle_le, par) VALUES (?, ?, ?, ?, ?)', [$c['id'], $mois, $r['net'], $quand, $admin['nom']]);
+        requete("UPDATE commandes_en_ligne SET points_regle_le = ? WHERE commerce_id = ? AND bon_points_id IS NOT NULL AND statut = 'livree' AND points_regle_le IS NULL AND commission_plateforme_le IS NOT NULL AND SUBSTR(commission_plateforme_le, 1, 7) = ?", [$quand, $c['id'], $mois]);
     } elseif ($action === 'annuler-reglement') {
+        $ancien = requete('SELECT regle_le FROM commissions_reglees WHERE commerce_id = ? AND mois = ?', [$c['id'], $mois])->fetch();
+        if ($ancien) requete('UPDATE commandes_en_ligne SET points_regle_le = NULL WHERE commerce_id = ? AND points_regle_le = ?', [$c['id'], $ancien['regle_le']]);
         requete('DELETE FROM commissions_reglees WHERE commerce_id = ? AND mois = ?', [$c['id'], $mois]);
     } else {
         throw new ErreurApi('Action inconnue');
