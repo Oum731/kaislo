@@ -19,6 +19,9 @@ Un commerce a un **modèle de tarif** : `abonnement` (par défaut) ou `commissio
 - L'équipe voit, dans **Commissions**, le total du mois de chaque commerce à la commission et marque « Marquer réglé » quand l'argent est reçu. Kaislo ne touche pas l'argent des clients : le commerçant règle sa commission à Kaislo une fois par mois (mobile money, virement…).
 - Le **lien direct** se trouve dans Compte → Boutique en ligne (copier ou envoyer par WhatsApp). Une commande passée par ce lien est comptée « direct ».
 
+## Règlement unique (commission et bons de points)
+Les bons de points utilisés par les clients (livraison offerte, réduction) sont pris en charge par Kaislo. Pour un commerce à la commission, ils se **déduisent de la commission du même mois** : le relevé montre commission, bons déduits, puis **net à régler**. « Marquer réglé » enregistre le net et marque aussi les bons du mois comme remboursés (écran Points) ; « Annuler le règlement » remet tout comme avant. Si le net est négatif, Kaislo doit la différence au commerce : l'équipe le règle à la main (pas de report automatique). Les commerces à l'abonnement gardent l'écran Points.
+
 ## Limites connues
 - Le plafond est une valeur par devise écrite dans le `.env` ; une devise non listée n'a pas de plafond.
 - Une commande payée en espèces ne peut pas être vérifiée par Kaislo : la commission repose sur le statut « livrée » donné par le commerçant (ou par le livreur). Le paiement en ligne règle ce risque.

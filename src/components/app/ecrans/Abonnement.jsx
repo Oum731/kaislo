@@ -70,7 +70,14 @@ function ReleveCommissions() {
             <div className="ligne espace"><span>{tr('Vos clients directs')}</span><b>{prix(releve.directApresPlafond)}</b></div>
             {releve.plafond !== null && releve.direct > releve.plafond && <p className="tres-petit muet">{tr('Plafond du mois atteint : {0} au lieu de {1}.', [prix(releve.plafond), prix(releve.direct)])}</p>}
             <div className="ligne espace"><b>{tr('Commission du mois')}</b><b>{prix(releve.total)}</b></div>
-            <p className={releve.regleLe ? 'info-verte petit' : 'tres-petit muet'}>{releve.regleLe ? tr('Réglée le {0}. Merci !', [formatDate(releve.regleLe)]) : releve.total > 0 ? tr('À régler à Kaislo le mois suivant. L’équipe vous écrit pour le paiement.') : tr('Aucune commission ce mois-ci.')}</p>
+            {releve.pointsDeduits > 0 && (
+              <>
+                <div className="ligne espace"><span>{tr('Bons de points de vos clients, pris en charge par Kaislo')}</span><b>− {prix(releve.pointsDeduits)}</b></div>
+                <div className="ligne espace"><b>{tr('À régler')}</b><b>{prix(Math.max(0, releve.net))}</b></div>
+                {releve.net < 0 && <p className="tres-petit muet">{tr('Kaislo vous doit {0} : l’équipe vous écrit pour le régler.', [prix(-releve.net)])}</p>}
+              </>
+            )}
+            <p className={releve.regleLe ? 'info-verte petit' : 'tres-petit muet'}>{releve.regleLe ? tr('Réglée le {0}. Merci !', [formatDate(releve.regleLe)]) : releve.net > 0 ? tr('À régler à Kaislo le mois suivant. L’équipe vous écrit pour le paiement.') : tr('Aucune commission ce mois-ci.')}</p>
             {releve.lignes.length > 0 && (
               <div className="pile">
                 {releve.lignes.map((l) => (

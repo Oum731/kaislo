@@ -29,7 +29,7 @@ export default function CarteDueKaislo() {
       </div>
       <p className="petit">
         {m.nbCommandes > 0
-          ? tr('Ce mois-ci : {0} commande(s) · {1} trouvée(s) grâce à Kaislo, {2} de vos clients directs · {3}', [m.nbCommandes, m.nbAccueil, m.nbDirect, s.prix(m.total)])
+          ? tr('Ce mois-ci : {0} commande(s) · {1} trouvée(s) grâce à Kaislo, {2} de vos clients directs · {3}', [m.nbCommandes, m.nbAccueil, m.nbDirect, s.prix(m.net ?? m.total)])
           : tr('Aucune commande livrée ce mois-ci : vous ne devez rien pour le moment.')}
       </p>
       {anterieurs.map((a) => (

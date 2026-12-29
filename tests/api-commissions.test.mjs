@@ -37,7 +37,7 @@ async function demarrer(extra, jeune = false) {
   await api('POST', '/donnees', { elements: [{ type: 'produits', id: 'p1', modifieLe: maintenant(), contenu: { id: 'p1', nom: 'Lait', prix: 100, actif: true, enLigne: true, groupes: [] } }] }, g.jeton);
   assert.equal((await api('POST', '/boutique', { actif: true, slug: 'epicerie-l4', whatsapp: '0612340001', conditionsAcceptees: true, fraisLivraison: 10 }, g.jeton)).ok, true);
   const adm = await api('POST', '/admin/installer', { cle: 'cle-de-test-0123456789', nom: 'Équipe', email: 'equipe@kaislo.test', motDePasse: 'MotDePasse2026' });
-  return { api, jeton: g.jeton, admin: adm.jeton };
+  return { api, jeton: g.jeton, admin: adm.jeton, base: path.join(dossier, `t-${port}.sqlite`) };
 }
 
 
@@ -154,4 +154,24 @@ test('une commande livrée puis annulée (vente annulée par le vendeur) ne port
   assert.equal((await api('GET', '/public/commande-suivi?cle=' + suivi)).commande.statut, 'annulee', 'le client voit « annulée »');
   const apres = await api('GET', '/commissions?mois=' + mois, null, jeton);
   assert.equal(apres.releve.total, 0, 'plus de commission sur une commande annulée');
+});
+
+test('règlement unique : les bons de points pris en charge par Kaislo se déduisent de la commission, et se réglent avec elle', async () => {
+  const { api, jeton, admin, base } = await demarrer(ACTIF);
+  const id = await livrerRetrait(api, jeton); // commission 8 % de 200 = 16
+  execFileSync('php', ['-r', `$p = new PDO('sqlite:${base}'); $p->exec("UPDATE commandes_en_ligne SET bon_points_id = 'bon-test', remise_points = 5, frais_offerts = 3 WHERE id = '${id}'");`]);
+  const r = await api('GET', '/commissions?mois=' + mois, null, jeton);
+  assert.equal(r.releve.total, 16);
+  assert.equal(r.releve.pointsDeduits, 8);
+  assert.equal(r.releve.net, 8);
+  assert.equal(r.solde.du, 8, 'le commerçant ne doit que le net');
+  const liste = await api('GET', '/admin/commissions-commandes?mois=' + mois, null, admin);
+  assert.equal(liste.commerces[0].net, 8);
+  const cid = liste.commerces[0].commerceId;
+  assert.equal((await api('POST', '/admin/commissions-commandes', { commerceId: cid, mois, action: 'regler' }, admin)).ok, true);
+  assert.equal((await api('GET', '/admin/points', null, admin)).aRegler.length, 0, 'les bons du mois sont remboursés avec le règlement');
+  assert.equal((await api('GET', '/commissions?mois=' + mois, null, jeton)).releve.net, 8, 'relevé stable après règlement');
+  assert.equal((await api('POST', '/admin/commissions-commandes', { commerceId: cid, mois, action: 'annuler-reglement' }, admin)).ok, true);
+  assert.equal((await api('GET', '/admin/points', null, admin)).aRegler.length, 1, 'redus à rembourser après annulation');
+  assert.equal((await api('GET', '/commissions', null, jeton)).solde.du, 8);
 });

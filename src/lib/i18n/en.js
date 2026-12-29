@@ -1672,6 +1672,8 @@ export const EN = {
   "Un stock juste, même avec de gros volumes.": "Accurate stock, even with large volumes.",
   "Dépôts de boissons, grossistes alimentaires, distributeurs : les catégories sont prêtes à l’inscription.": "Drinks depots, food wholesalers, distributors: categories are ready at sign-up.",
   "Le crédit des revendeurs": "Resellers' credit",
+  "Bons de points de vos clients, pris en charge par Kaislo": "Your customers' points vouchers, covered by Kaislo",
+  "Kaislo vous doit {0} : l’équipe vous écrit pour le régler.": "Kaislo owes you {0}: the team will contact you to settle it.",
   "Chaque revendeur a son compte : marchandise prise, versements, solde. Rappel WhatsApp en un clic.": "Each reseller has an account: goods taken, payments, balance. WhatsApp reminder in one click.",
   "Vente au carton ou au sac": "Selling by the carton or bag",
   "Carton, sac, lot, paquet : chaque article a son unité.": "Carton, bag, batch, packet: each item has its unit.",
