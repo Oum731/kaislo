@@ -87,8 +87,9 @@ test('les robots, les chemins privés et les chemins invalides ne sont pas compt
   assert.equal((await stats()).periode.visites, avant);
 });
 
-test('réglage des alertes : chaque | pubs | aucune, le reste est refusé', async () => {
+test('réglage des alertes : chaque | utiles | pubs | aucune, le reste est refusé', async () => {
   assert.equal((await stats()).alertes, 'chaque');
+  assert.equal((await api('POST', '/admin/visites/reglage', { alertes: 'utiles' }, admin)).alertes, 'utiles');
   assert.equal((await api('POST', '/admin/visites/reglage', { alertes: 'pubs' }, admin)).alertes, 'pubs');
   assert.equal((await stats()).alertes, 'pubs');
   assert.equal((await api('POST', '/admin/visites/reglage', { alertes: 'bizarre' }, admin)).statut, 400);
@@ -109,6 +110,22 @@ test('une notification part vers l’équipe à chaque nouvelle visite (au plus 
   await visite({}, 'Mozilla/5.0 (Linux; Android 11; Redmi) Chrome/118 Mobile Safari/537.36'); // pendant la pause : pas de nouvelle alerte
   await new Promise((r) => setTimeout(r, 600));
   assert.equal(nb(), apres, 'au plus une alerte par pause');
+  await api('POST', '/admin/visites/reglage', { alertes: 'aucune' }, admin);
+});
+
+test('mode « utiles » : pas d’alerte pour « Direct ou inconnu », alerte pour une source connue', async () => {
+  const JETON = 'dFq4' + 'y'.repeat(60);
+  assert.equal((await api('POST', '/admin/push-natif', { jeton: JETON, appareil: 'test2' }, admin)).ok, true);
+  const nb = () => sql("SELECT COUNT(*) AS n FROM notifications WHERE type = 'visite'")[0].n;
+  await api('POST', '/admin/visites/reglage', { alertes: 'utiles' }, admin);
+  await new Promise((r) => setTimeout(r, 2200));
+  const avant = nb();
+  await visite({}, 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120 Safari/537.36'); // direct : pas d'alerte
+  await new Promise((r) => setTimeout(r, 800));
+  assert.equal(nb(), avant, 'visite directe : aucune alerte');
+  await new Promise((r) => setTimeout(r, 2200));
+  await visite({ utm: { source: 'tiktok', medium: 'live' } }, 'Mozilla/5.0 (Linux; Android 13; Pixel 7) Chrome/120 Mobile Safari/537.36');
+  assert.ok(await attendre(() => nb() > avant), 'source connue : alerte');
   await api('POST', '/admin/visites/reglage', { alertes: 'aucune' }, admin);
 });
 
