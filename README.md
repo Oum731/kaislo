@@ -156,7 +156,7 @@ redirection écrite à chaque publication (`scripts/anciennes-adresses.mjs`), qu
 si une ancienne page s'affiche malgré tout : ouvrir `https://kaislo.com/purge-cache.txt?cle=VOTRE_CLE` (vide le cache du serveur ; la clé est la ligne `ClePurge=…` du `.env`, ou à défaut `CleCron=…`), ou hPanel → Gestionnaire de cache → tout purger.
 
 **Surveillance :** le workflow « Surveillance du site » vérifie toutes les 30 minutes la page d'accueil et `/api/sante` (base de données comprise) ;
-en cas d'échec, GitHub envoie un e-mail au propriétaire du dépôt. Si `/api/sante` affiche une erreur de base, le champ `diagnostic` dit quoi corriger.
+en cas d'échec, une **alerte « Panne détectée » s'ouvre sur GitHub** (e-mail au propriétaire, notification de l'appli GitHub), reçoit un commentaire tant que la panne dure et **se ferme toute seule** au retour du site. Si `/api/sante` affiche une erreur de base, le champ `diagnostic` dit quoi corriger.
 
 **Réglages à faire une seule fois dans hPanel :**
 1. Avancé → Configuration PHP : PHP 8.1 ou plus récent.
@@ -524,7 +524,7 @@ Le serveur prévient chaque gérant par **e-mail** et/ou **WhatsApp** (code : `a
 - [x] `src/config.js` : numéro WhatsApp définitif (`CONTACT_WHATSAPP`, +212 649 31 84 08) renseigné.
 - [ ] Tarifs en EUR, CAD, USD et GNF : conversions provisoires à confirmer dans `/admin` → Tarifs.
 - [ ] Montants des primes des commerciaux : `/admin` → Commerciaux → Règles.
-- [ ] Sauvegardes : hPanel → Bases de données → sauvegarde automatique activée ; exporter la base (phpMyAdmin) avant chaque grosse mise à jour.
+- [ ] Sauvegardes : hPanel → Sauvegardes (copies automatiques de Hostinger) vérifiées ; exporter la base avant chaque grosse mise à jour (espace Kaislo ou `GET /api/admin/export-base`). Procédure : [docs/sauvegardes.md](docs/sauvegardes.md).
 - [ ] Après chaque publication : ouvrir `/api/sante` (`versionBase` à jour) et tester une connexion.
 - Sécurité déjà en place : HTTPS forcé, en-têtes de sécurité (`public/.htaccess`), PIN et mots de passe chiffrés,
   limitation des tentatives de connexion, API jamais mise en cache par l'application.

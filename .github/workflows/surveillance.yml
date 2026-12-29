@@ -8,6 +8,9 @@ on:
     - cron: '7,37 * * * *'
   workflow_dispatch:
 
+permissions:
+  issues: write
+
 jobs:
   verifier:
     runs-on: ubuntu-latest
@@ -28,3 +31,30 @@ jobs:
         run: |
           reponse=$(curl --silent --show-error --max-time 30 --retry 2 --retry-delay 10 https://kaislo.com/api/sante || true)
           if echo "$reponse" | grep -q '"integrite":"alerte"'; then echo "Fichier PHP inconnu ou modifié sur le serveur : voir l'alerte Kaislo ou /api/admin/integrite"; exit 1; fi
+      # Alerte de panne : à la première vérification en échec, une « issue » s'ouvre (GitHub envoie un e-mail et une notification sur l'appli GitHub) ;
+      # elle reçoit un commentaire si la panne continue, et se ferme toute seule quand le site répond de nouveau.
+      - name: Ouvrir l'alerte de panne
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LIEN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          existante=$(gh issue list --repo "$GITHUB_REPOSITORY" --label panne --state open --json number --jq '.[0].number // empty')
+          if [ -z "$existante" ]; then
+            gh label create panne --color B60205 --description "Le site ou l'API ne répond plus" --repo "$GITHUB_REPOSITORY" 2>/dev/null || true
+            gh issue create --repo "$GITHUB_REPOSITORY" --label panne --title "Panne détectée sur kaislo.com" --body "La surveillance automatique a échoué à $(date -u '+%H:%M UTC le %d/%m/%Y'). Détail : $LIEN. Voir « Que faire en cas de panne » dans docs/sauvegardes.md. Cette alerte se fermera toute seule quand le site répondra de nouveau."
+          else
+            gh issue comment "$existante" --repo "$GITHUB_REPOSITORY" --body "Toujours en panne à $(date -u '+%H:%M UTC'). Détail : $LIEN"
+          fi
+  rapporter-retour:
+    needs: verifier
+    if: success()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fermer l'alerte de panne si le site est revenu
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for n in $(gh issue list --repo "$GITHUB_REPOSITORY" --label panne --state open --json number --jq '.[].number'); do
+            gh issue close "$n" --repo "$GITHUB_REPOSITORY" --comment "Le site répond de nouveau ($(date -u '+%H:%M UTC')). Alerte fermée automatiquement."
+          done
