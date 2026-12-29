@@ -29,6 +29,7 @@
 //   GET  /api/pays          pays du visiteur d'après son adresse IP (voir lib/pays.php)
 //   /api/notifications      notifications au commerçant : résumé du soir, nouvelles commandes (voir lib/notifications.php)
 //   /api/commercial/...     espace des commerciaux Kaislo (voir lib/commerciaux.php)
+//   GET  /api/admin/export-base   copie complète de la base, gzip (voir lib/export-base.php)
 //   /api/admin/...          espace Kaislo : commerces, abonnements, offres, équipe (voir lib/admin.php)
 //
 // Réponses en JSON : { ok: true, ... } ou { ok: false, erreur: "message" }.
@@ -62,6 +63,7 @@ require __DIR__ . '/lib/suppression.php';
 require __DIR__ . '/lib/defi.php';
 require __DIR__ . '/lib/parrainage.php';
 require __DIR__ . '/lib/points.php';
+require __DIR__ . '/lib/export-base.php';
 require __DIR__ . '/lib/tarifs.php';
 require __DIR__ . '/lib/pays.php';
 require __DIR__ . '/lib/android.php';
@@ -204,6 +206,7 @@ try {
         'GET /admin/marketing' => routeAdminMarketing(),
         'GET /admin/activite' => routeAdminActivite(),
         'GET /admin/integrite' => routeAdminIntegrite(),
+        'GET /admin/export-base' => routeAdminExportBase(),
         'GET /admin/visites' => routeAdminVisites(),
         'GET /admin/a-la-une' => routeAdminUneLire(),
         'POST /admin/a-la-une' => routeAdminUneAgir(),
