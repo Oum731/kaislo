@@ -10,12 +10,13 @@ declare(strict_types=1);
 //
 //   POST /api/public/visite            { chemin, referent, utm: { source, medium, campagne, contenu }, clic, langue }   (le site, à l'arrivée)
 //   GET  /api/admin/visites?jours=7    chiffres, sources, campagnes, pages, pays, appareils, dernières visites   (équipe)
-//   POST /api/admin/visites/reglage    { alertes: chaque | pubs | aucune }                                       (équipe)
+//   POST /api/admin/visites/reglage    { alertes: chaque | utiles | pubs | aucune }                                       (équipe)
 // ------------------------------------------------------------
 
 const VISITE_PAUSE_ALERTE_SECONDES = 15; // réglable : « VisitesPauseAlerte=15 » dans le .env
 const VISITE_CONSERVATION_JOURS = 180;
-const MODES_ALERTE_VISITES = ['chaque', 'pubs', 'aucune'];
+// « utiles » : pas d'alerte pour les visites « Direct ou inconnu » (souvent des robots qui exécutent du JavaScript) ; les pubs, réseaux, moteurs et assistants IA alertent toujours
+const MODES_ALERTE_VISITES = ['chaque', 'utiles', 'pubs', 'aucune'];
 
 /** Robots, aperçus de liens, outils d'audit : jamais comptés. */
 function agentRobot(string $ua): bool
@@ -172,7 +173,7 @@ function routeVisiteEnregistrer(): never
             if ($pays) requete('UPDATE visites SET pays = ? WHERE id = ?', [$pays, $id]);
             if (random_int(1, 50) === 1) requete('DELETE FROM visites WHERE cree_le < ?', [maintenant(-VISITE_CONSERVATION_JOURS * 86400)]);
             $mode = modeAlerteVisites();
-            if ($mode === 'aucune' || ($mode === 'pubs' && !$pub)) return;
+            if ($mode === 'aucune' || ($mode === 'pubs' && !$pub) || ($mode === 'utiles' && !$pub && $source === 'Direct ou inconnu')) return;
             $pause = max(0, (int) (lireFichierEnvCle('VisitesPauseAlerte') ?? VISITE_PAUSE_ALERTE_SECONDES));
             $fichier = sys_get_temp_dir() . '/kaislo-visite-alerte-' . substr(hash('sha256', __DIR__ . '|' . (string) lireFichierEnvCle('DbFichier')), 0, 12);
             if (is_file($fichier) && time() - (int) @filemtime($fichier) < $pause) return;

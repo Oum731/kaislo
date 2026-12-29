@@ -5,7 +5,7 @@ import { paysParId } from '@/lib/donnees/modeles';
 import { SITE_URL } from '@/config';
 
 const PERIODES = [[1, 'Aujourd’hui'], [7, '7 jours'], [30, '30 jours']];
-const ALERTES = [['chaque', 'Chaque visite'], ['pubs', 'Seulement les pubs'], ['aucune', 'Aucune']];
+const ALERTES = [['chaque', 'Chaque visite'], ['utiles', 'Sans « direct ou inconnu »'], ['pubs', 'Seulement les pubs'], ['aucune', 'Aucune']];
 const SOURCES_LIEN = [['facebook', 'Facebook'], ['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['google', 'Google'], ['whatsapp', 'WhatsApp'], ['autre', 'Autre']];
 const heure = (iso) => { try { return new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
 const jourCourt = (iso) => { try { return new Date(iso + 'T12:00:00Z').toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }); } catch { return iso; } };
