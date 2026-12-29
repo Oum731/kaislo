@@ -396,6 +396,7 @@ function routeCronNotifications(): never
             error_log('[Kaislo notifications] ' . $commerce['id'] . ' : ' . $e->getMessage());
         }
     }
+    noterPassageCron(['envoyes' => $envoyes, 'echecs' => $echecs]);
     repondre(['ok' => true, 'envoyes' => $envoyes, 'ignores' => $ignores, 'echecs' => $echecs, 'rappels' => $rappels, 'supprimes' => $supprimes]);
 }
 

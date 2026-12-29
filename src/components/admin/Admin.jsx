@@ -27,6 +27,7 @@ import { HautMetriques, BasMetriques } from './MetriquesAdmin';
 import { VueVisites } from './Visites';
 import { VuePoints } from './Points';
 import { ExportBase } from './ExportBase';
+import { DiagnosticNotifications } from './DiagnosticNotifications';
 import { VueALaUne } from './ALaUne';
 import CarteProfil from '@/components/CarteProfil';
 import { telechargerFacture } from '@/lib/export/telecharger-facture';
@@ -274,6 +275,7 @@ function TableauAdmin({ admin, jeton, surDeconnexion }) {
                     aideMotDePasse="Vos autres appareils seront déconnectés."
                     enregistrer={async (ch) => { if (!ch.motDePasseActuel || !ch.nouveauMotDePasse) return 'Remplissez les deux champs'; try { await ctx.api('POST', '/admin/profil', ch); return null; } catch (err) { return err.message; } }} />
                   {admin.role === 'admin' && <ExportBase jeton={jeton} />}
+                  {admin.role === 'admin' && <DiagnosticNotifications ctx={ctx} />}
                 </div>
               </div>
             )}

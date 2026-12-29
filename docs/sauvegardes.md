@@ -34,3 +34,10 @@ La surveillance (workflow « Surveillance du site », toutes les 30 minutes) ouv
 5. Si besoin, restaurer comme ci-dessus.
 
 Pour recevoir l'e-mail et la notification : GitHub → Settings → Notifications → activer « Issues » et « Actions » ; installer l'appli GitHub sur le téléphone.
+
+## Vérifier les notifications
+Espace Kaislo → **Mon profil** → « Diagnostic des notifications » (administrateurs) :
+- liste ce qui manque : Firebase (Android), WhatsApp Business (`WhatsAppToken`, `WhatsAppNumeroId`, modèles), `CleCron` et passage du planificateur, appareils de l'équipe ayant activé les alertes, `NotificationsMode=test` oublié ;
+- montre les envois des 7 derniers jours par canal et les derniers échecs (sans aucun secret) ;
+- « Envoyer un essai à l'équipe » : notification + e-mail à l'équipe seulement, jamais aux commerçants. L'essai prouve que Kaislo a remis le message au service d'envoi ; **c'est vous qui confirmez la réception** sur le téléphone et dans la boîte mail.
+- WhatsApp : tant que `WhatsAppToken` et `WhatsAppNumeroId` sont absents, aucun message WhatsApp ne part ; un vrai test demande un modèle approuvé par Meta et un numéro volontaire.
