@@ -268,7 +268,7 @@ function geocoderAdresse(string $adresse, string $ville, string $pays): ?array
 {
     if (strtolower((string) lireFichierEnvCle('Geocodage')) === 'non' || strtolower((string) lireFichierEnvCle('NotificationsMode')) === 'test' || trim($adresse) === '') return null; // pas de réseau pendant les tests
     $url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=' . rawurlencode(strtolower($pays)) . '&q=' . rawurlencode($adresse . ', ' . $ville);
-    $ctx = stream_context_create(['http' => ['timeout' => 4, 'header' => "User-Agent: Kaislo/1.0 (suivi de livraison)\r\nAccept-Language: fr\r\n"]]);
+    $ctx = stream_context_create(['http' => ['timeout' => 4, 'follow_location' => 0, 'header' => "User-Agent: Kaislo/1.0 (suivi de livraison)\r\nAccept-Language: fr\r\n"]]);
     $r = json_decode((string) @file_get_contents($url, false, $ctx), true);
     if (!is_array($r) || empty($r[0]['lat']) || empty($r[0]['lon'])) return null;
     return ['lat' => round((float) $r[0]['lat'], 5), 'lng' => round((float) $r[0]['lon'], 5)];
