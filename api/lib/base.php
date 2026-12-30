@@ -8,7 +8,7 @@
 // ET écrire l'ALTER TABLE correspondant dans migrer() (bases déjà installées).
 // ------------------------------------------------------------
 
-const VERSION_BASE = 70;
+const VERSION_BASE = 71;
 
 // Types « neutres », traduits pour MySQL ou SQLite
 //   ID : identifiant texte · TEXTE : texte court · LONG : texte long (JSON) · ENTIER · MONTANT · DATE (texte ISO)
@@ -311,6 +311,7 @@ const STRUCTURE = [
             'publique' => 'ENTIER', // 1 = affichée sur l'accueil de kaislo.com (boutiques proches du client)
             'dispatch' => 'VARCHAR(8)', // règle d'envoi des commandes aux livreurs du restaurant : 'tous' (défaut) ou 'manuel' (voir lib/livreurs-compte.php)
             'reseau_prix' => 'MONTANT', 'reseau_delai' => 'ENTIER', // passage automatique au réseau de livreurs Kaislo : prix de la course proposé et délai (minutes) sans livreur du restaurant
+            'moyens_paiement' => 'LONG', // moyens de paiement que le commerçant montre à ses clients (JSON : mobile money, lien de paiement, compte bancaire) : Kaislo ne touche pas cet argent
             'paiement_en_ligne' => 'ENTIER', 'reversement' => 'TEXTE', // lot L4 : la boutique accepte le paiement en ligne, et où le prestataire lui reverse l'argent
             'frais_livraison' => 'MONTANT', 'minimum_commande' => 'MONTANT', 'livraison_off' => 'ENTIER', 'retrait_off' => 'ENTIER', // commande dans Kaislo (lot L1)
             'menu_jour' => 'LONG', // menu du jour (JSON : jour, titre, prix, plats), affiché seulement le jour indiqué
@@ -844,6 +845,9 @@ function migrer(PDO $pdo, string $driver): void
         $essayer("ALTER TABLE commandes_en_ligne ADD COLUMN remise_points $montant NULL");
         $essayer("ALTER TABLE commandes_en_ligne ADD COLUMN frais_offerts $montant NULL");
         $essayer("ALTER TABLE commandes_en_ligne ADD COLUMN points_regle_le $date NULL");
+    }
+    if ($version >= 1 && $version < 71) {
+        $essayer('ALTER TABLE boutiques ADD COLUMN moyens_paiement ' . typeSql('LONG', $driver) . ' NULL');
     }
     $pdo->prepare('INSERT INTO kaislo_version (version) VALUES (?)')->execute([VERSION_BASE]);
 }

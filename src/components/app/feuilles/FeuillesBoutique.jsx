@@ -189,7 +189,46 @@ export function FeuilleCodesPromo() {
 
 // Ce qu'on envoie au serveur pour enregistrer la boutique (le serveur remplace tout : toujours envoyer l'ensemble). Partagé avec les réglages rapides de l'accueil.
 export function donneesBoutique(b, commerce, { l1, pay }, plus = {}) {
-  return ({ actif: b.actif, conditionsAcceptees: !!b.accord, publique: b.publique !== false, chat: b.chat !== false, pro: !!b.proActif, slug: b.slug, whatsapp: b.whatsapp, description: b.description, livraison: b.livraison, horaires: b.horaires || null, delai: b.delai || null, localisation: commerce.localisation || null, ...(l1 && b.commande ? { minimumCommande: b.commande.minimumCommande, livre: b.commande.livre, retrait: b.commande.retrait, ...(pay ? { paiementEnLigne: b.commande.paiementEnLigne, reversement: b.commande.reversement } : {}) } : {}), ...plus });
+  return ({ actif: b.actif, conditionsAcceptees: !!b.accord, publique: b.publique !== false, chat: b.chat !== false, pro: !!b.proActif, slug: b.slug, whatsapp: b.whatsapp, ...(Array.isArray(b.moyensPaiement) ? { moyensPaiement: b.moyensPaiement } : {}), description: b.description, livraison: b.livraison, horaires: b.horaires || null, delai: b.delai || null, localisation: commerce.localisation || null, ...(l1 && b.commande ? { minimumCommande: b.commande.minimumCommande, livre: b.commande.livre, retrait: b.commande.retrait, ...(pay ? { paiementEnLigne: b.commande.paiementEnLigne, reversement: b.commande.reversement } : {}) } : {}), ...plus });
+}
+
+// Moyens de paiement que le commerçant montre à ses clients après leur commande (Kaislo n'encaisse rien : api/lib/boutique.php, moyensPaiementLus)
+const OPERATEURS = ['Orange Money', 'Wave', 'MTN MoMo', 'Moov Money', 'Airtel Money', 'M-Pesa'];
+function MoyensPaiement({ valeur, surChanger }) {
+  const liste = valeur;
+  const change = (i, partiel) => surChanger(liste.map((m, k) => (k === i ? { ...m, ...partiel } : m)));
+  const ajouter = (type) => surChanger([...liste, { type, operateur: type === 'mobile' ? OPERATEURS[0] : '', numero: '', titulaire: '', lien: '' }].slice(0, 5));
+  return (
+    <div className="carte pile">
+      <b>{tr('Recevoir les paiements de vos clients')}</b>
+      <p className="tres-petit muet">{tr('Indiquez comment vos clients peuvent vous payer : ils voient ces informations après leur commande, avec le montant à payer. Kaislo n’encaisse pas cet argent : il va directement chez vous, et c’est vous qui vérifiez que vous l’avez reçu avant de livrer.')}</p>
+      {liste.map((m, i) => (
+        <div key={i} className="carte pile" style={{ gap: 8 }}>
+          <div className="ligne espace">
+            <b className="petit">{m.type === 'lien' ? tr('Lien de paiement') : m.type === 'banque' ? tr('Compte bancaire') : tr('Mobile money')}</b>
+            <button type="button" className="btn fantome petit" onClick={() => surChanger(liste.filter((_, k) => k !== i))}>{tr('Retirer')}</button>
+          </div>
+          {m.type === 'mobile' && (
+            <label className="champ"><span>{tr('Opérateur')}</span>
+              <select value={m.operateur} onChange={(e) => change(i, { operateur: e.target.value })}>{[...new Set([...OPERATEURS, m.operateur].filter(Boolean))].map((o) => <option key={o} value={o}>{o}</option>)}</select>
+            </label>
+          )}
+          {m.type === 'banque' && <label className="champ"><span>{tr('Banque')}</span><input value={m.operateur} onChange={(e) => change(i, { operateur: e.target.value })} maxLength={30} /></label>}
+          {m.type !== 'lien' && <label className="champ"><span>{m.type === 'banque' ? tr('IBAN ou numéro de compte') : tr('Numéro')}</span><input value={m.numero} onChange={(e) => change(i, { numero: e.target.value })} maxLength={60} inputMode={m.type === 'mobile' ? 'tel' : 'text'} /></label>}
+          {m.type === 'lien' && <label className="champ"><span>{tr('Lien de paiement (https://…)')}</span><input value={m.lien} onChange={(e) => change(i, { lien: e.target.value })} maxLength={300} inputMode="url" placeholder="https://pay.wave.com/m/…" /></label>}
+          <label className="champ"><span>{tr('Nom du titulaire (facultatif)')}</span><input value={m.titulaire} onChange={(e) => change(i, { titulaire: e.target.value })} maxLength={80} /></label>
+        </div>
+      ))}
+      {liste.length < 5 && (
+        <div className="ligne" style={{ flexWrap: 'wrap', gap: 8 }}>
+          <button type="button" className="btn secondaire petit" onClick={() => ajouter('mobile')}>{tr('+ Mobile money')}</button>
+          <button type="button" className="btn secondaire petit" onClick={() => ajouter('lien')}>{tr('+ Lien de paiement')}</button>
+          <button type="button" className="btn secondaire petit" onClick={() => ajouter('banque')}>{tr('+ Compte bancaire')}</button>
+        </div>
+      )}
+      <p className="tres-petit muet">{tr('N’indiquez que des comptes qui vous appartiennent. Vérifiez bien les numéros : une erreur envoie l’argent à quelqu’un d’autre.')}</p>
+    </div>
+  );
 }
 
 export function FeuilleBoutique() {
@@ -316,6 +355,7 @@ export function FeuilleBoutique() {
                 <label className="champ"><span>{tr('Commande minimum (facultatif)')}</span><input inputMode="decimal" value={b.commande.minimumCommande ?? ''} onChange={(e) => maj({ commande: { ...b.commande, minimumCommande: e.target.value === '' ? null : Number(e.target.value.replace(',', '.')) || 0 } })} /></label>
               </div>
             )}
+            <MoyensPaiement valeur={b.moyensPaiement || []} surChanger={(m) => maj({ moyensPaiement: m })} />
             {b.actif && b.slug && <StoriesGerant />}
             {b.actif && b.slug && TYPES_RESTAURATION.includes(s.d.commerce.type) && <MenuDuJour b={b} enregistrer={async (menuJour) => { setErreur(''); setMessage(''); try { const r = await appelApi('POST', '/boutique', donnees({ menuJour }), s.jetonServeur()); setB((x) => ({ ...x, ...r.boutique })); setMessage(menuJour ? tr('Menu du jour publié.') : tr('Menu du jour retiré.')); } catch (e) { setErreur(messageErreur(e)); } }} />}
             {l1 && b.commande && <CodesPromo />}
