@@ -15,7 +15,7 @@ export function meta(lang) {
   choisirLangue(lang);
   return metaPage({
     title: tr('Tarifs par métier, dans la devise de votre pays'),
-    description: tr('Tarifs Kaislo par métier, affichés dans la devise de votre pays : épicerie, boutique, maquis, restaurant, bar, quincaillerie, grossiste. 1 poste et 5 vendeurs inclus, premier mois gratuit, 2 mois offerts à l’année.'),
+    description: tr('Tarifs Kaislo par métier, affichés dans la devise de votre pays : épicerie, boutique, maquis, restaurant, bar, quincaillerie, grossiste. 1 poste et 5 vendeurs inclus, 15 jours gratuits, 2 mois offerts à l’année.'),
     alternates: alternates('/tarifs/', lang),
     langue: lang,
   });
@@ -50,7 +50,7 @@ export default function Tarifs({ lang }) {
           <div className="site-largeur">
             <span className="etiquette">{tr('Tarifs')}</span>
             <h1>{tr('Un prix simple, selon votre métier.')}</h1>
-            <p className="chapo">{tr('Chaque formule comprend')} <b>{tr('1 poste avec jusqu’à {0} vendeurs', [VENDEURS_PAR_POSTE])}</b>{tr(', plus le gérant. Premier mois gratuit, sans engagement.')}</p>
+            <p className="chapo">{tr('Chaque formule comprend')} <b>{tr('1 poste avec jusqu’à {0} vendeurs', [VENDEURS_PAR_POSTE])}</b>{tr(', plus le gérant. 15 jours gratuits, sans engagement.')}</p>
             <div className="ligne" style={{ gap: 10, flexWrap: 'wrap', marginTop: 18 }}>
               <Link prefetch={false} href={LIEN_INSCRIPTION} className="btn grand">{tr('Essayer gratuitement 15 jours')}</Link>
               <Link prefetch={false} href={LIEN_DEMO_RESTO} className="btn secondaire grand">{tr('Voir la démo')}</Link>

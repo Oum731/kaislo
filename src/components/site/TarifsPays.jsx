@@ -89,7 +89,7 @@ export default function TarifsPays() {
         <ul className="liste-points">
           {catalogue && <li><b>{tr('Code parrain')}</b> {tr(': un commercial Kaislo vous a présenté l’application ? Saisissez son code à la création de votre compte et payez le prix de la colonne « Avec un code parrain ».')}</li>}
           <li><b>{tr('Paiement annuel : {0} mois offerts.', [REGLES_TARIFS.moisOffertsAnnuel])}</b></li>
-          <li><b>{tr('Premier mois gratuit')}</b> {tr('et')} <b>{tr('installation offerte')}</b> {tr('pendant le lancement.')}</li>
+          <li><b>{tr('15 jours gratuits')}</b> {tr('et')} <b>{tr('installation offerte')}</b> {tr('pendant le lancement.')}</li>
           <li><b>{tr('Tarif fondateur')}</b> {tr(': remise de {0} % à vie pour les {1} premiers clients.', [REGLES_TARIFS.remiseFondateur, REGLES_TARIFS.placesFondateur])}</li>
           <li>{tr('Matériel à part : imprimante vendue ou louée (facultative).')}</li>
         </ul>
