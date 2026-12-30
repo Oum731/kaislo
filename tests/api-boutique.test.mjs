@@ -234,3 +234,24 @@ test('présentation et livraison : retours à la ligne gardés, majuscule après
   assert.equal(b.livraison, 'Cocody. Marcory');
   assert.equal((await api('POST', '/boutique', { ...reglages, description: 'y'.repeat(601) }, gerant.jeton)).statut, 400);
 });
+
+test('moyens de paiement du commerçant : nettoyés, montrés aux clients, liens https seulement, retirables', async () => {
+  const moyens = [
+    { type: 'mobile', operateur: 'Wave', numero: '0712345603', titulaire: 'Awa Traoré' },
+    { type: 'lien', operateur: 'Wave', lien: 'https://pay.wave.com/m/abc' },
+    { type: 'lien', lien: 'javascript:alert(1)' },
+    { type: 'mobile', operateur: 'Orange Money' },
+    { type: 'banque', operateur: 'Banque X', numero: 'CI93 0000 1111 2222' },
+  ];
+  const r = await api('POST', '/boutique', { ...reglages, moyensPaiement: moyens }, gerant.jeton);
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.deepEqual(r.boutique.moyensPaiement.map((m) => [m.type, m.numero, m.lien]), [['mobile', '0712345603', ''], ['lien', '', 'https://pay.wave.com/m/abc'], ['banque', 'CI93 0000 1111 2222', '']], 'lien dangereux et moyen vide écartés');
+  const pub = (await api('GET', '/public/boutique?b=chez-awa')).boutique;
+  assert.equal(pub.moyensPaiement.length, 3);
+  assert.equal(pub.moyensPaiement[0].titulaire, 'Awa Traoré');
+  assert.equal((await api('POST', '/boutique', { ...reglages, moyensPaiement: Array.from({ length: 9 }, (_, i) => ({ type: 'mobile', numero: '07' + i })) }, gerant.jeton)).boutique.moyensPaiement.length, 5, 'cinq au plus');
+  // Un enregistrement qui n'en parle pas les garde ; une liste vide les retire
+  assert.equal((await api('POST', '/boutique', reglages, gerant.jeton)).boutique.moyensPaiement.length, 5);
+  assert.equal((await api('POST', '/boutique', { ...reglages, moyensPaiement: [] }, gerant.jeton)).boutique.moyensPaiement.length, 0);
+  assert.equal((await api('GET', '/public/boutique?b=chez-awa')).boutique.moyensPaiement.length, 0);
+});

@@ -46,6 +46,27 @@ const garderClient = (slug, c) => {
 };
 
 // slugFixe : la boutique s'ouvre dans l'accueil du site (sans adresse propre) ; sinon elle se lit dans l'adresse (démo, lien des grossistes)
+// Comment payer le commerçant maintenant (numéros et liens qu'il a lui-même indiqués) : Kaislo n'encaisse rien
+function PayerLeCommercant({ moyens, commande, devise, nom }) {
+  const [copie, setCopie] = useState('');
+  if (!Array.isArray(moyens) || !moyens.length) return null;
+  const copier = (texte) => { try { navigator.clipboard?.writeText(texte); setCopie(texte); setTimeout(() => setCopie(''), 2000); } catch { /* pas de presse-papiers */ } };
+  return (
+    <div className="carte pile" style={{ textAlign: 'left' }}>
+      <b>{tr('Payer {0} maintenant (facultatif)', [nom])}</b>
+      <p className="petit">{tr('Montant : {0}. Indiquez « commande n° {1} » avec votre paiement.', [formatPrix(commande.total, devise), commande.numero])}</p>
+      {moyens.map((m, i) => (
+        <div key={i} className="ligne espace" style={{ gap: 8, flexWrap: 'wrap' }}>
+          <span className="petit"><b>{m.operateur || (m.lien ? tr('Lien de paiement') : tr('Paiement'))}</b>{m.numero ? <> · {m.numero}</> : null}{m.titulaire ? <span className="muet"> ({m.titulaire})</span> : null}</span>
+          {m.numero && <button type="button" className="btn secondaire petit" onClick={() => copier(m.numero)}>{copie === m.numero ? tr('Copié') : tr('Copier')}</button>}
+          {m.lien && <a className="btn secondaire petit" href={m.lien} target="_blank" rel="noopener noreferrer nofollow">{tr('Ouvrir le lien')}</a>}
+        </div>
+      ))}
+      <p className="tres-petit muet">{tr('Vérifiez le nom du bénéficiaire avant de payer. Ce paiement va directement au commerçant : Kaislo ne le reçoit pas et ne peut pas le rembourser.')}</p>
+    </div>
+  );
+}
+
 export default function Boutique({ slugFixe = '', origine = 'accueil', panierOuvertDepart = false }) {
   const [slug, setSlug] = useState(null);
   const [boutique, setBoutique] = useState(null);
@@ -311,6 +332,7 @@ export default function Boutique({ slugFixe = '', origine = 'accueil', panierOuv
           <p>{tr('{0} a reçu votre commande. Suivez-la ici : vous voyez quand elle est acceptée, prête et {1}.', [boutique.nom, envoi.commande.mode === 'retrait' ? tr('retirée') : tr('livrée')])}</p>
           <button className="btn grand" onClick={() => setSuiviCle(envoi.commande.suivi)}>{tr('Suivre ma commande')}</button>
           <a className="btn secondaire" href={envoi.lien}>{tr('Prévenir la boutique sur WhatsApp')}</a>
+          <PayerLeCommercant moyens={boutique.moyensPaiement} commande={envoi.commande} devise={devise} nom={boutique.nom} />
           <p className="petit muet">{tr('Total : {0}{1}. Vous payez {2} directement, à la {3} ou comme convenu avec le vendeur. Kaislo n’est pas le vendeur.', [formatPrix(envoi.commande.total, devise), envoi.commande.frais > 0 ? tr(' (livraison comprise)') : '', boutique.nom, envoi.commande.mode === 'retrait' ? tr('remise') : tr('livraison')])}</p>
           <button className="btn fantome" onClick={() => setEnvoi(null)}>{tr('Retour à la boutique')}</button>
         </div>
@@ -332,6 +354,7 @@ export default function Boutique({ slugFixe = '', origine = 'accueil', panierOuv
             </div>
           )}
           {message && <p className="alerte">{message}</p>}
+          <PayerLeCommercant moyens={boutique.moyensPaiement} commande={envoi.commande} devise={devise} nom={boutique.nom} />
           <p className="petit muet">{tr('Total : {0}. Vous payez {1} directement, à la livraison ou comme convenu avec le vendeur. Kaislo n’est pas le vendeur.', [formatPrix(envoi.commande.total, devise), boutique.nom])}</p>
           <button className="btn secondaire" onClick={() => setEnvoi(null)}>{tr('Retour à la boutique')}</button>
         </div>
