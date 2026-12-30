@@ -444,6 +444,18 @@ export const trancheGestion = (set, get) => ({
   },
 
   // Notifications (résumé du soir, commandes) : réglages du commerce, envoyés au serveur par la synchronisation habituelle
+  // Articles qui viennent de passer sous leur seuil : message à l'écran (sauf si le gérant a coupé l'alerte) et notification sur ses appareils
+  alerterStockBas(articles) {
+    const d = get().d;
+    if (!d?.commerce || d.commerce.notifications?.stockBas === false) return;
+    const texte = (a) => (a.stock <= 0 ? tr('{0} : rupture', [a.nom]) : tr('{0} : {1} restant(s)', [a.nom, String(a.stock).replace('.', ',')]));
+    // Un peu après : le message de la vente (« Vente enregistrée ») ne doit pas le recouvrir
+    setTimeout(() => get().message(tr('Stock bas — {0}', [articles.slice(0, 3).map(texte).join(' · ')]), 'info'), 1600);
+    if (estServeur(d) && !get().estDemoActuel()) {
+      appelApi('POST', '/notifications/stock-bas', { articles: articles.slice(0, 5).map((a) => ({ nom: a.nom, stock: a.stock, seuil: a.seuil })) }, get().jetonServeur()).catch(() => {});
+    }
+  },
+
   enregistrerNotifications(partiel) {
     get().majDonnees((d) => ({ commerce: { ...d.commerce, notifications: { ...(d.commerce.notifications || {}), ...partiel } } }));
   },

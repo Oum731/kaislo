@@ -117,3 +117,22 @@ test('nouvelle commande : notification push immédiate avec le client et le tota
   assert.equal(m.messages[0].titre, 'Nouvelle commande n° 1');
   assert.match(m.messages[0].texte, /Koffi · 5 000 FCFA/);
 });
+
+test('stock bas : notification au gérant, une seule fois par article, coupée par le réglage', async () => {
+  const avant = sql("SELECT COUNT(*) AS n FROM notifications WHERE type = 'stockbas'")[0].n;
+  assert.equal((await api('POST', '/notifications/stock-bas', { articles: [{ nom: 'Lait', stock: 3, seuil: 5 }] })).statut, 401);
+  const r = await api('POST', '/notifications/stock-bas', { articles: [{ nom: 'Lait', stock: 3, seuil: 5 }, { nom: 'Pain', stock: 0, seuil: 5 }] }, gerant.jeton);
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.equal(r.envoyes, 1, 'un appareil abonné');
+  const note = sql("SELECT detail FROM notifications WHERE type = 'stockbas' ORDER BY cree_le DESC")[0].detail;
+  assert.match(note, /Stock bas · Chez Awa Push/);
+  assert.match(note, /Lait : 3 restant\(s\)/);
+  assert.match(note, /Pain : rupture/);
+  // Même article dans les 12 heures : rien de plus ; un autre article : oui
+  assert.equal((await api('POST', '/notifications/stock-bas', { articles: [{ nom: 'Lait', stock: 2, seuil: 5 }] }, gerant.jeton)).envoyes, 0);
+  assert.equal((await api('POST', '/notifications/stock-bas', { articles: [{ nom: 'Riz', stock: 1, seuil: 5 }] }, gerant.jeton)).envoyes, 1);
+  assert.equal(sql("SELECT COUNT(*) AS n FROM notifications WHERE type = 'stockbas'")[0].n, avant + 2);
+  // Réglage coupé par le gérant : plus rien
+  await api('POST', '/donnees', { elements: [{ type: 'reglages', id: 'commerce', modifieLe: new Date(Date.now() + 1000).toISOString(), contenu: { nom: 'Chez Awa Push', notifications: { stockBas: false } } }] }, gerant.jeton);
+  assert.equal((await api('POST', '/notifications/stock-bas', { articles: [{ nom: 'Sucre', stock: 1, seuil: 5 }] }, gerant.jeton)).envoyes, 0);
+});
