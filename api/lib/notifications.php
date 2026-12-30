@@ -7,7 +7,9 @@
 //   POST /api/notifications/tester     envoie le résumé du jour tout de suite, pour essayer (gérant)
 //   GET|POST /api/cron/notifications?cle=…   envoie les résumés dont l'heure est venue (appelé chaque heure par le planificateur)
 //
-// Réglages du commerçant : élément « reglages » → notifications { resume, heure, email, whatsapp, commandes }.
+//   POST /api/notifications/stock-bas  un article vient de passer sous son seuil : notification au gérant (voir routeNotificationsStockBas)
+//
+// Réglages du commerçant : élément « reglages » → notifications { resume, heure, email, whatsapp, commandes, stockBas }.
 // Par défaut : résumé à 21 h, par e-mail si le commerce a une adresse ; WhatsApp seulement si le gérant l'a activé (son accord).
 //
 // Canaux :
@@ -33,6 +35,7 @@ function prefsNotifications(array $reglages): array
         'email' => ($n['email'] ?? true) !== false,
         'whatsapp' => ($n['whatsapp'] ?? false) === true, // jamais sans l'accord du gérant
         'commandes' => ($n['commandes'] ?? true) !== false,
+        'stockBas' => ($n['stockBas'] ?? true) !== false, // alerte quand un article passe sous son seuil (notification sur le téléphone)
         'emailCommandes' => ($n['emailCommandes'] ?? false) === true, // une commande se signale sur le téléphone (push) : l'e-mail n'est envoyé que si le gérant le demande
         'push' => ($n['push'] ?? true) !== false, // notification sur les appareils où le gérant l'a autorisée
     ];
@@ -432,6 +435,47 @@ function notifierNouvelleCommande(string $commerceId, array $commande): void
     } catch (Throwable $e) {
         error_log('[Kaislo notifications] commande : ' . $e->getMessage()); // une notification ratée ne bloque jamais la commande
     }
+}
+
+// ---------- Stock bas ----------
+
+/**
+ * POST /api/notifications/stock-bas { articles: [{ nom, stock, seuil }] }
+ * L'application détecte qu'un article vient de passer sous son seuil (le stock se calcule sur l'appareil) et le signale ici : le gérant reçoit
+ * une notification sur ses appareils. Notification seulement (jamais d'e-mail ni de WhatsApp) ; un même article n'est signalé qu'une fois toutes les 12 h,
+ * et au plus 20 alertes par jour et par commerce.
+ */
+function routeNotificationsStockBas(): never
+{
+    $u = utilisateurConnecte();
+    $e = entree();
+    $liste = is_array($e['articles'] ?? null) ? array_slice($e['articles'], 0, 5) : [];
+    $commerce = requete('SELECT * FROM commerces WHERE id = ?', [$u['commerce_id']])->fetch();
+    if (!$commerce || !$liste) repondre(['ok' => true, 'envoyes' => 0]);
+    $reglages = reglagesCommerce($u['commerce_id']);
+    $prefs = prefsNotifications($reglages);
+    if (!$prefs['stockBas'] || !$prefs['push']) repondre(['ok' => true, 'envoyes' => 0]);
+    $langue = langueNotifications($commerce, $reglages);
+    $en = $langue === 'en';
+    $aujourdhui = (int) requete("SELECT COUNT(DISTINCT cree_le) AS n FROM notifications WHERE commerce_id = ? AND type = 'stockbas' AND cree_le > ?", [$u['commerce_id'], maintenant(-86400)])->fetch()['n'];
+    if ($aujourdhui >= 20) repondre(['ok' => true, 'envoyes' => 0]);
+    $lignes = [];
+    foreach ($liste as $a) {
+        if (!is_array($a)) continue;
+        $nom = trim(preg_replace('/\s+/u', ' ', (string) ($a['nom'] ?? '')));
+        if ($nom === '') continue;
+        $nom = mb_substr($nom, 0, 60);
+        // Déjà signalé il y a moins de 12 h ? (la trace garde le nom de l'article en première ligne du détail)
+        $deja = (int) requete("SELECT COUNT(*) AS n FROM notifications WHERE commerce_id = ? AND type = 'stockbas' AND cree_le > ? AND detail LIKE ?", [$u['commerce_id'], maintenant(-12 * 3600), '%' . str_replace(['%', '_'], '_', $nom) . ' : %'])->fetch()['n'];
+        if ($deja) continue;
+        $stock = (float) ($a['stock'] ?? 0);
+        $q = rtrim(rtrim(number_format($stock, 2, '.', ''), '0'), '.');
+        $lignes[] = $nom . ' : ' . ($stock <= 0 ? ($en ? 'out of stock' : 'rupture') : ($en ? "$q left" : "$q restant(s)"));
+    }
+    if (!$lignes) repondre(['ok' => true, 'envoyes' => 0]);
+    $titre = ($en ? 'Low stock · ' : 'Stock bas · ') . $commerce['nom'];
+    $r = envoyerPush($u['commerce_id'], 'stockbas', $titre, implode(' · ', $lignes), '/app/');
+    repondre(['ok' => true, 'envoyes' => $r ? $r[0] : 0]);
 }
 
 // ---------- Côté application (gérant) ----------
