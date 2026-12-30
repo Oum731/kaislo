@@ -92,7 +92,7 @@ function signalerPush(array $abo): array
     $entete = enteteVapid($abo['endpoint']);
     if (modeEssaiNotifications()) return [true, "essai : Authorization: $entete"];
     $ctx = stream_context_create(['http' => [
-        'method' => 'POST', 'timeout' => 8, 'ignore_errors' => true, 'content' => '',
+        'method' => 'POST', 'timeout' => 8, 'ignore_errors' => true, 'content' => '', 'follow_location' => 0, // jamais de redirection : l'adresse est fixée par la liste des services autorisés
         'header' => "Authorization: $entete\r\nTTL: 86400\r\nUrgency: high\r\nContent-Length: 0\r\n",
     ]]);
     @file_get_contents($abo['endpoint'], false, $ctx);
