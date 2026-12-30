@@ -55,3 +55,11 @@ test('l’essai ne part qu’à l’équipe et reste honnête sur ce qu’il pro
   assert.equal(r.appareilsWeb, 0);
   assert.match(r.note, /Confirmez vous-même/);
 });
+
+test('le diagnostic décrit aussi le paiement en ligne sans montrer de clé', async () => {
+  const r = await api('GET', '/admin/diagnostic-notifications', null, admin);
+  assert.equal(r.paiement.actif, false);
+  assert.equal(r.paiement.choix, 'aucun');
+  assert.equal(r.paiement.secret, 'absent');
+  assert.match(r.paiement.adresseNotification, /\/api\/paiement\/flutterwave$/);
+});

@@ -8,6 +8,8 @@
 //   LivraisonOptions=…,paiement      PaiementEnLigne=flutterwave      PaiementCommission=<% retenu par Kaislo>
 //   FlutterwaveSecret=<clé secrète>  FlutterwaveHash=<« secret hash » saisi dans le tableau de bord Flutterwave>
 //   FlutterwaveBase=<facultatif, https://api.flutterwave.com/v3 par défaut>
+//   FlutterwaveEmailClient=<facultatif, adresse e-mail transmise à Flutterwave pour les reçus ; client@kaislo.com par défaut>
+//   FlutterwaveSansSousCompte=oui   (essais seulement : accepte un paiement pour un commerce sans sous-compte ; l'argent reste alors chez Kaislo)
 // Dans Flutterwave : adresse du webhook = https://kaislo.com/api/paiement/flutterwave
 // Chaque commerce reçoit son identifiant de sous-compte (fiche du commerce dans l'espace équipe, ou POST /api/admin/commerce action « sous-compte ») ; sans lui, tout reste sur le compte Kaislo.
 //
@@ -48,13 +50,20 @@ final class PasserelleFlutterwave implements InterfacePasserelle
         return is_array($j) ? $j : null;
     }
 
+    /** Adresse e-mail envoyée à Flutterwave (obligatoire chez lui ; Kaislo ne demande pas l'e-mail du client). Réglable : « FlutterwaveEmailClient=paiements@kaislo.com ». */
+    public static function emailClient(): string
+    {
+        $e = trim((string) (lireFichierEnvCle('FlutterwaveEmailClient') ?? ''));
+        return filter_var($e, FILTER_VALIDATE_EMAIL) ? $e : 'client@kaislo.com';
+    }
+
     public function creerSession(array $commande, string $retour): array
     {
         $devise = self::devise((string) $commande['devise']) ?? throw new ErreurApi('Cette devise n’est pas acceptée pour le paiement en ligne', 400);
         $ref = 'kfw_' . bin2hex(random_bytes(8));
         $corps = [
             'tx_ref' => $ref, 'amount' => (float) $commande['total'], 'currency' => $devise, 'redirect_url' => $retour,
-            'customer' => ['email' => 'client@kaislo.com', 'name' => (string) $commande['client']['nom'], 'phonenumber' => (string) $commande['client']['telephone']],
+            'customer' => ['email' => self::emailClient(), 'name' => (string) $commande['client']['nom'], 'phonenumber' => (string) $commande['client']['telephone']],
             'customizations' => ['title' => mb_substr((string) $commande['boutique'], 0, 60), 'description' => 'Commande n° ' . (int) $commande['numero']],
             'meta' => ['commande' => (int) $commande['numero']],
         ];
