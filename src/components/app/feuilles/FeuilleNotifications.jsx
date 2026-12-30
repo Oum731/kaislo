@@ -30,6 +30,7 @@ export function FeuilleNotifications() {
   const whatsapp = choix.whatsapp === true;
   const commandes = choix.commandes !== false;
   const emailCommandes = choix.emailCommandes === true;
+  const stockBas = choix.stockBas !== false;
 
   const charger = () => appelApi('GET', '/notifications', null, s.jetonServeur()).then(setEtat).catch((e) => setErreur(e.horsLigne ? tr('Connexion internet nécessaire') : e.message));
   useEffect(() => { charger(); etatPush().then(setAppareil); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -161,6 +162,15 @@ export function FeuilleNotifications() {
               <Interrupteur actif={emailCommandes} surChanger={(v) => regler({ emailCommandes: v })} label={tr('Commandes aussi par e-mail')} />
             </div>
           )}
+        </div>
+
+        {/* Stock bas */}
+        <div className="carte notif-carte">
+          <div className="ligne">
+            <span className="notif-icone safran"><Icone nom="stock" /></span>
+            <span className="grandit"><b>{tr('Stock bas')}</b><span className="tres-petit muet bloc-texte">{tr('Une notification dès qu’un article passe sous son seuil d’alerte')}</span></span>
+            <Interrupteur actif={stockBas} surChanger={(v) => regler({ stockBas: v })} label={tr('Alerte de stock bas')} />
+          </div>
         </div>
 
         {/* Résultat de l'essai et derniers envois */}

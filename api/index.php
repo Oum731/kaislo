@@ -247,6 +247,7 @@ try {
         'POST /push/desabonner' => routePushDesabonner(),
         'POST /push/message' => routePushMessage(),
         'POST /notifications/tester' => routeNotificationsTester(),
+        'POST /notifications/stock-bas' => routeNotificationsStockBas(),
         'GET /cron/notifications', 'POST /cron/notifications' => routeCronNotifications(),
         'GET /purge-cache' => routePurgeCache(),
         'GET /a-la-une' => routeUneLire(),

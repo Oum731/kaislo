@@ -14,6 +14,7 @@
 // ------------------------------------------------------------
 import { create } from 'zustand';
 import { avecStocks } from '@/lib/donnees/stock.js';
+import { passagesStockBas } from '@/lib/donnees/stock-bas.js';
 import { garderCopie, copieDuJourFaite } from '@/lib/donnees/sauvegarde.js';
 import { enregistrerCommerce, chargerPreferences, enregistrerPreferences, estDemo, initialiserStockage, surErreurStockage } from '@/lib/donnees/stockage.js';
 import { PAYS, paysDuNavigateur } from '@/lib/donnees/modeles.js';
@@ -136,6 +137,8 @@ const trancheCommune = (set, get) => ({
     // Garde la personne connectée à jour (droits modifiés par le gérant…)
     const u = get().utilisateur;
     set({ d: nouvelles, utilisateur: u ? nouvelles.utilisateurs.find((x) => x.id === u.id) || u : u });
+    // Un article vient de passer sous son seuil : alerte sur cet appareil, et sur le téléphone du gérant (voir alerterStockBas)
+    try { const bas = passagesStockBas(d, nouvelles); if (bas.length) get().alerterStockBas(bas); } catch { /* une alerte ratée ne gêne jamais la vente */ }
     return nouvelles;
   },
 
