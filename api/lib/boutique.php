@@ -531,7 +531,7 @@ function routeBoutiquePublique(): never
 // Ce que le client peut choisir à la commande dans Kaislo (lot L1)
 function reglagesCommande(array $b): array
 {
-    return ['livre' => empty($b['livraison_off']), 'retrait' => empty($b['retrait_off']), 'minimum' => (float) ($b['minimum_commande'] ?? 0), 'paiementEnLigne' => paiementEnLigneActif() && !empty($b['paiement_en_ligne'])];
+    return ['livre' => empty($b['livraison_off']), 'retrait' => empty($b['retrait_off']), 'minimum' => (float) ($b['minimum_commande'] ?? 0), 'paiementEnLigne' => paiementEnLigneDisponible($b)];
 }
 
 // Ce que le public voit d'une boutique : réglages, catégories utilisées et articles publiés (API et page pour Google)
@@ -698,7 +698,7 @@ function routeCommandePublique(): never
     }
     // Paiement en ligne (lot L4) : seulement si la boutique l'accepte ; sinon on le dit plutôt que de prendre une commande à payer dans le vide
     $enLigne = $l1 && ($e['paiement'] ?? '') === 'en_ligne';
-    if ($enLigne && !(paiementEnLigneActif() && !empty($b['paiement_en_ligne']))) throw new ErreurApi('Cette boutique n’accepte pas le paiement en ligne', 400);
+    if ($enLigne && !paiementEnLigneDisponible($b)) throw new ErreurApi('Cette boutique n’accepte pas le paiement en ligne', 400);
     $mode = $l1 && ($e['mode'] ?? '') === 'retrait' ? 'retrait' : 'livraison';
     if ($l1) {
         if ($mode === 'livraison' && !empty($b['livraison_off'])) throw new ErreurApi('Cette boutique ne livre pas : choisissez le retrait');

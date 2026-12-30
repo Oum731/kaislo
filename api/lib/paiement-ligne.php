@@ -69,6 +69,20 @@ function paiementEnLigneActif(): bool
     return passerelle() !== null;
 }
 
+/**
+ * Cette boutique peut-elle recevoir un paiement en ligne maintenant ? Il faut que le prestataire soit branché et que la boutique l'accepte.
+ * Avec Flutterwave, il faut aussi que le commerce ait son sous-compte : sans lui, l'argent des clients resterait sur le compte de Kaislo,
+ * alors que Kaislo ne doit jamais détenir l'argent des commerçants. « FlutterwaveSansSousCompte=oui » (.env) lève cette règle, pour les essais seulement.
+ */
+function paiementEnLigneDisponible(array $boutique): bool
+{
+    if (!paiementEnLigneActif() || empty($boutique['paiement_en_ligne'])) return false;
+    if (!(passerelle() instanceof PasserelleFlutterwave)) return true;
+    if (strtolower(trim((string) (lireFichierEnvCle('FlutterwaveSansSousCompte') ?? ''))) === 'oui') return true;
+    $sous = (string) (requete('SELECT paiement_sous_compte FROM commerces WHERE id = ?', [$boutique['commerce_id'] ?? ''])->fetch()['paiement_sous_compte'] ?? '');
+    return $sous !== '';
+}
+
 function commissionPaiement(float $total, string $devise): float
 {
     $pourcent = max(0.0, min(30.0, (float) str_replace(',', '.', (string) (lireFichierEnvCle('PaiementCommission') ?? '0'))));
