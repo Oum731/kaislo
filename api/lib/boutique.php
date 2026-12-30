@@ -122,6 +122,32 @@ function horairesLus(?string $json): ?array
     return count($liste) === 1 ? $liste[0] : $liste[0] + ['creneaux' => $liste];
 }
 
+// ---------- Moyens de paiement montrés aux clients ----------
+// Le commerçant indique comment ses clients peuvent le payer (numéro de mobile money, lien de paiement, compte bancaire). Kaislo n'encaisse rien :
+// ces informations sont seulement affichées au client après sa commande, avec le montant et le numéro de commande. Le commerçant vérifie lui-même
+// qu'il a reçu l'argent. Au plus 5 moyens.
+const MOYENS_PAIEMENT_MAX = 5;
+
+/** Liste propre de moyens de paiement : [{ type: 'mobile'|'lien'|'banque', operateur, numero, titulaire, lien }]. $brut : JSON gardé en base, ou tableau reçu. */
+function moyensPaiementLus($brut): array
+{
+    $liste = is_array($brut) ? $brut : (json_decode((string) $brut, true) ?: []);
+    $propres = [];
+    foreach ($liste as $m) {
+        if (!is_array($m)) continue;
+        $type = in_array($m['type'] ?? '', ['mobile', 'lien', 'banque'], true) ? $m['type'] : 'mobile';
+        $nettoyer = fn ($v, int $max) => mb_substr(trim(preg_replace('/[\x00-\x1F\x7F]+/u', ' ', (string) $v)), 0, $max);
+        $lien = $nettoyer($m['lien'] ?? '', 300);
+        $p = parse_url($lien);
+        if ($lien !== '' && (!is_array($p) || ($p['scheme'] ?? '') !== 'https' || empty($p['host']) || isset($p['user']))) $lien = ''; // seulement des liens https
+        $x = ['type' => $type, 'operateur' => $nettoyer($m['operateur'] ?? '', 30), 'numero' => $nettoyer($m['numero'] ?? '', 60), 'titulaire' => $nettoyer($m['titulaire'] ?? '', 80), 'lien' => $lien];
+        if ($x['numero'] === '' && $x['lien'] === '') continue; // un moyen sans numéro ni lien ne sert à rien
+        $propres[] = $x;
+        if (count($propres) >= MOYENS_PAIEMENT_MAX) break;
+    }
+    return $propres;
+}
+
 function versBoutique(?array $b, array $commerce): array
 {
     $nbPublies = count(articlesPublies($commerce['id']));
@@ -131,6 +157,7 @@ function versBoutique(?array $b, array $commerce): array
         'slug' => $b['slug'] ?? '',
         'suggestion' => $b ? '' : slugBoutique($commerce['nom']),
         'whatsapp' => $b['whatsapp'] ?? '',
+        'moyensPaiement' => moyensPaiementLus($b['moyens_paiement'] ?? null),
         'publique' => $b ? ($b['publique'] === null ? true : (bool) $b['publique']) : true,
         'conditionsAcceptees' => !empty($b['conditions_le']),
         'chat' => empty($b['chat_off']),
@@ -327,6 +354,12 @@ function routeBoutiqueEnregistrer(): never
         if ($livre && $retrait) throw new ErreurApi('Proposez au moins la livraison ou le retrait');
         requete('UPDATE boutiques SET frais_livraison = ?, minimum_commande = ?, livraison_off = ?, retrait_off = ? WHERE commerce_id = ?',
             [$montantOuNul($e['fraisLivraison'] ?? ($avant['frais_livraison'] ?? null)), $montantOuNul($e['minimumCommande'] ?? ($avant['minimum_commande'] ?? null)), $livre, $retrait, $c['id']]);
+    }
+    // Moyens de paiement montrés aux clients (mobile money, lien, banque) : le serveur remplace la liste quand elle est envoyée
+    if (array_key_exists('moyensPaiement', $e)) {
+        $moyens = moyensPaiementLus(is_array($e['moyensPaiement']) ? $e['moyensPaiement'] : []);
+        requete('UPDATE boutiques SET moyens_paiement = ? WHERE commerce_id = ?', [$moyens ? json_encode($moyens, JSON_UNESCAPED_UNICODE) : null, $c['id']]);
+        journaliser($c['id'], $u['id'], 'boutique-moyens-paiement', ['nb' => count($moyens)]);
     }
     // Paiement en ligne (lot L4) : la boutique l'accepte, et dit où le prestataire lui reverse l'argent (obligatoire)
     if (paiementEnLigneActif() && array_key_exists('paiementEnLigne', $e)) {
@@ -538,7 +571,7 @@ function donneesBoutiquePublique(array $b, array $c, bool $gros = false): array
         'slug' => $b['slug'], 'nom' => $c['nom'], 'type' => $c['type'], 'ville' => $c['ville'], 'quartier' => $c['quartier'] ?? '', 'devise' => $c['devise'], 'pays' => $c['pays'],
         'description' => $b['description'], 'livraison' => $b['livraison'], 'whatsapp' => $b['whatsapp_cle'], 'chat' => empty($b['chat_off']), 'logo' => logoBoutique($c['id']),
         'categories' => array_values(array_filter($categories, fn ($x) => isset($utilisees[$x['id']]))), 'produits' => $produits,
-        'menuJour' => menuDuJour($b, $c), 'offres' => offresPubliques($c['id']), 'stories' => storiesActives($c['id']), 'pauseJusqua' => pauseBoutique($b),
+        'moyensPaiement' => moyensPaiementLus($b['moyens_paiement'] ?? null), 'menuJour' => menuDuJour($b, $c), 'offres' => offresPubliques($c['id']), 'stories' => storiesActives($c['id']), 'pauseJusqua' => pauseBoutique($b),
     ] + ($gros ? ['gros' => true] : []) + (livraisonActive() && !$gros ? ['commande' => reglagesCommande($b), 'note' => noteBoutique($c['id'])] : []);
 }
 
