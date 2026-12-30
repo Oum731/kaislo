@@ -44,7 +44,7 @@ Modèle commission (restaurants) : 12 % des commandes trouvées grâce à Kaislo
 
 ## Ce que cela dit de la place de Kaislo
 1. **Face aux plateformes de livraison** : 12 % ou 2,5 % contre 28 % et plus. Exemple repris des sources : 45 000 MAD de ventes mensuelles à 28 % font environ 12 600 MAD de commission. L'argument « vos clients restent les vôtres » tient.
-2. **Face aux logiciels locaux** : Kaislo est le moins cher des abonnements payants à 12 000 FCFA (les autres commencent à 15 000), et le seul avec un modèle à la commission sans abonnement avec Wassa360. Le point dur est **RestoLive**, qui offre 100 commandes par mois gratuites et 0 % de commission. Baobab promet aussi le hors ligne et Wave/Orange Money dans la caisse.
+2. **Face aux logiciels locaux** : Kaislo est le moins cher des abonnements payants à 12 000 FCFA (les autres commencent à 15 000), et, avec Wassa360, le seul à proposer aussi une formule à la commission sans abonnement. Le point dur est **RestoLive**, qui offre 100 commandes par mois gratuites et 0 % de commission. Baobab promet aussi le hors ligne et Wave/Orange Money dans la caisse.
 3. **Face à Square, Toast et Loyverse** : ils gagnent sur les paiements par carte, ce que Kaislo ne fait pas. Pas de contrat, pas de matériel obligatoire, pas de frais de résiliation : c'est un avantage à dire clairement. Loyverse reste gratuit : il faut gagner sur le hors ligne pensé pour l'Afrique, la boutique en ligne avec livraison, le crédit clients et WhatsApp.
 
 ## Pistes à décider (rien n'est changé dans l'application)
