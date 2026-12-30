@@ -43,7 +43,18 @@ function routeAdminDiagnosticNotifications(): never
     elseif ($age > 180) $problemes[] = 'Le planificateur n’est pas passé depuis ' . $age . ' minutes (il doit passer chaque heure).';
     if (modeEssaiNotifications()) $problemes[] = 'NotificationsMode=test : rien n’est réellement envoyé, les messages sont seulement notés.';
     if ($web + $natifs === 0) $problemes[] = 'Aucun appareil de l’équipe n’a activé les alertes (Accueil → « Alertes sur ce téléphone »).';
-    repondre(['ok' => true,
+    // Paiement en ligne : ce qui est branché, et les boutiques qui l'ont coché sans sous-compte (le paiement ne leur est pas proposé)
+    $choix = strtolower(trim((string) (lireFichierEnvCle('PaiementEnLigne') ?? '')));
+    $passerelle = passerelle();
+    $paiement = ['choix' => $choix === '' ? 'aucun' : $choix, 'actif' => $passerelle !== null, 'modeleReel' => $passerelle instanceof PasserelleFlutterwave,
+        'secret' => presentOuAbsent('FlutterwaveSecret'), 'codeNotification' => presentOuAbsent('FlutterwaveHash'), 'commission' => (float) str_replace(',', '.', (string) (lireFichierEnvCle('PaiementCommission') ?? '0')),
+        'adresseNotification' => 'https://' . (domaineSite() ?: 'kaislo.com') . '/api/paiement/flutterwave',
+        'sansSousCompteAutorise' => strtolower(trim((string) (lireFichierEnvCle('FlutterwaveSansSousCompte') ?? ''))) === 'oui',
+        'boutiquesAvecPaiement' => (int) requete('SELECT COUNT(*) AS n FROM boutiques WHERE paiement_en_ligne = 1')->fetch()['n'],
+        'boutiquesSansSousCompte' => (int) requete("SELECT COUNT(*) AS n FROM boutiques b JOIN commerces c ON c.id = b.commerce_id WHERE b.paiement_en_ligne = 1 AND (c.paiement_sous_compte IS NULL OR c.paiement_sous_compte = '')")->fetch()['n']];
+    if ($passerelle instanceof PasserelleFlutterwave && $paiement['boutiquesSansSousCompte'] > 0 && !$paiement['sansSousCompteAutorise']) $problemes[] = $paiement['boutiquesSansSousCompte'] . ' boutique(s) ont coché le paiement en ligne sans sous-compte Flutterwave : il ne leur est pas proposé (fiche du commerce → sous-compte).';
+    if ($choix === 'flutterwave' && !$passerelle) $problemes[] = 'Paiement en ligne : PaiementEnLigne=flutterwave, mais FlutterwaveSecret, FlutterwaveHash ou LivraisonOptions=…paiement manque : le paiement reste coupé.';
+    repondre(['ok' => true, 'paiement' => $paiement,
         'config' => ['firebase' => firebaseEtat(), 'whatsappToken' => presentOuAbsent('WhatsAppToken'), 'whatsappNumero' => presentOuAbsent('WhatsAppNumeroId'), 'modeleResume' => presentOuAbsent('WhatsAppModeleResume'),
             'modeleCommande' => presentOuAbsent('WhatsAppModeleCommande'), 'emailExpediteur' => presentOuAbsent('EmailExpediteur'), 'emailEquipe' => presentOuAbsent('EmailEquipe'), 'cleCron' => presentOuAbsent('CleCron'), 'modeEssai' => modeEssaiNotifications()],
         'appareilsEquipe' => ['web' => $web, 'android' => $natifs],

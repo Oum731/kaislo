@@ -33,6 +33,11 @@ export function DiagnosticNotifications({ ctx }) {
           <p className="tres-petit muet">
             Appareils de l’équipe : {d.appareilsEquipe.web} web, {d.appareilsEquipe.android} Android · Planificateur : {d.planificateur ? `passé il y a ${d.planificateur.ilYAMinutes} min` : 'jamais passé'} · 7 derniers jours : {d.envois7Jours.length ? d.envois7Jours.map((e) => `${e.canal} ${e.statut} ${e.nombre}`).join(', ') : 'aucun envoi'}
           </p>
+          {d.paiement && (
+            <p className="tres-petit muet">
+              Paiement en ligne : {d.paiement.actif ? (d.paiement.modeleReel ? 'Flutterwave actif' : 'mode essai (simulation)') : 'coupé'} · clé secrète {d.paiement.secret} · code de notification {d.paiement.codeNotification} · commission Kaislo {d.paiement.commission} % · boutiques qui l’ont choisi : {d.paiement.boutiquesAvecPaiement} (sans sous-compte : {d.paiement.boutiquesSansSousCompte}) · adresse de notification à saisir chez Flutterwave : {d.paiement.adresseNotification}
+            </p>
+          )}
           {d.derniersEchecs.length > 0 && <ul className="pile tres-petit muet">{d.derniersEchecs.map((e, i) => <li key={i}>{e.canal} · {e.statut} · {e.detail}</li>)}</ul>}
           {ctx.estAdmin && <button className="btn secondaire" onClick={tester}>Envoyer un essai à l’équipe</button>}
           {essai && <p className="petit" role="status">{essai}</p>}

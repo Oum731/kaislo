@@ -63,7 +63,7 @@ test('sans clés Flutterwave : le prestataire reste coupé', async () => {
 });
 
 test('Flutterwave : lien de paiement, webhook vérifié auprès de Flutterwave, montant contrôlé, remboursement', async () => {
-  const { api, jeton } = await demarrer(ACTIF);
+  const { api, jeton } = await demarrer(ACTIF + 'FlutterwaveSansSousCompte=oui\nFlutterwaveEmailClient=paiements@kaislo.test\n');
   assert.equal((await api('POST', '/boutique', { actif: true, slug: 'epicerie-fw', whatsapp: '0612340077', paiementEnLigne: true, reversement: 'Orange Money 0661482735' }, jeton)).ok, true);
   const c = await commander(api, { paiement: 'en_ligne' });
   assert.equal(c.statut, 201, JSON.stringify(c));
@@ -73,6 +73,7 @@ test('Flutterwave : lien de paiement, webhook vérifié auprès de Flutterwave, 
   assert.equal(demande.corps.currency, 'MAD');
   assert.equal(demande.corps.amount, c.commande.total);
   assert.equal(demande.corps.subaccounts, undefined, 'sans sous-compte, tout reste sur le compte Kaislo');
+  assert.equal(demande.corps.customer.email, 'paiements@kaislo.test', 'e-mail réglable pour les reçus');
   const txRef = demande.corps.tx_ref;
   assert.match(txRef, /^kfw_[a-f0-9]{16}$/);
   const id = await idDe(api, jeton, c.commande.numero);
@@ -132,4 +133,19 @@ test('Flutterwave : paiement échoué, et sous-compte réservé à l’équipe',
   assert.equal((await webhook(api, { event: 'charge.completed', data: { id: 778, tx_ref: txRef } })).ok, true);
   const id = await idDe(api, jeton, c.commande.numero);
   assert.equal((await api('GET', '/commandes-en-ligne', null, jeton)).commandes.find((x) => x.id === id).paiement.statut, 'echoue');
+});
+
+test('Flutterwave : sans sous-compte, le paiement en ligne n’est pas proposé (l’argent ne doit pas rester chez Kaislo)', async () => {
+  const { api, jeton } = await demarrer(ACTIF);
+  assert.equal((await api('POST', '/boutique', { actif: true, slug: 'epicerie-fw', whatsapp: '0612340077', paiementEnLigne: true, reversement: 'Orange Money 0661482735' }, jeton)).ok, true);
+  assert.equal((await api('GET', '/public/boutique?b=epicerie-fw')).boutique.commande.paiementEnLigne, false);
+  const refus = await commander(api, { paiement: 'en_ligne' });
+  assert.equal(refus.statut, 400);
+  assert.match(refus.erreur, /n’accepte pas le paiement en ligne/);
+  assert.equal((await commander(api, {})).statut, 201, 'paiement à la livraison : toujours possible');
+  const commerceId = (await api('GET', '/moi', null, jeton)).commerce?.id;
+  const adm = (await api('POST', '/admin/installer', { cle: 'cle-de-test-0123456789', nom: 'Équipe', email: 'equipe@kaislo.test', motDePasse: 'MotDePasse2026' })).jeton;
+  assert.equal((await api('POST', '/admin/commerce', { id: commerceId, action: 'sous-compte', sousCompte: 'RS_ABCD1234' }, adm)).ok, true);
+  assert.equal((await api('GET', '/public/boutique?b=epicerie-fw')).boutique.commande.paiementEnLigne, true);
+  assert.equal((await commander(api, { paiement: 'en_ligne' })).statut, 201);
 });
