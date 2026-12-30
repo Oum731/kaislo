@@ -97,6 +97,7 @@ require __DIR__ . '/lib/paiement-ligne.php';
 require __DIR__ . '/lib/paiement-flutterwave.php';
 
 ini_set('display_errors', '0'); // jamais de détail technique affiché au visiteur
+header_remove('X-Powered-By'); // ne dit pas aux curieux quelle version de PHP tourne
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
