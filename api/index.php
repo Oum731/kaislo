@@ -64,6 +64,7 @@ require __DIR__ . '/lib/defi.php';
 require __DIR__ . '/lib/parrainage.php';
 require __DIR__ . '/lib/points.php';
 require __DIR__ . '/lib/export-base.php';
+require __DIR__ . '/lib/admin-2fa.php';
 require __DIR__ . '/lib/diagnostic-notifications.php';
 require __DIR__ . '/lib/tarifs.php';
 require __DIR__ . '/lib/pays.php';
@@ -278,6 +279,11 @@ try {
         'GET /admin/etat' => routeAdminEtat(),
         'POST /admin/installer' => routeAdminInstaller(),
         'POST /admin/connexion' => routeAdminConnexion(),
+        'POST /admin/connexion/code' => routeAdminConnexionCode(),
+        'POST /admin/2fa/preparer' => routeAdmin2faPreparer(),
+        'POST /admin/2fa/activer' => routeAdmin2faActiver(),
+        'POST /admin/2fa/desactiver' => routeAdmin2faDesactiver(),
+        'POST /admin/2fa/codes' => routeAdmin2faCodes(),
         'GET /admin/utilisateurs' => routeAdminUtilisateurs(),
         'POST /admin/utilisateurs' => routeAdminUtilisateursAgir(),
         'GET /admin/demandes-role' => routeAdminDemandesRole(),

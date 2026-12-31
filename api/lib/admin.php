@@ -25,13 +25,13 @@ function adminConnecte(bool $adminSeulement = false): array
     if (!$a['actif']) throw new ErreurApi('Compte désactivé', 403);
     if ($adminSeulement && $a['role'] !== 'admin') throw new ErreurApi('Réservé aux administrateurs Kaislo', 403);
     requete('UPDATE jetons_admin SET expire_le = ? WHERE jeton_hash = ?', [maintenant(DUREE_SESSION_ADMIN), $empreinte]);
-    unset($a['expire_le'], $a['mdp_hash']);
+    unset($a['expire_le'], $a['mdp_hash'], $a['totp_secret'], $a['codes_secours']);
     return $a;
 }
 
 function versAdmin(array $a): array
 {
-    return ['id' => $a['id'], 'email' => $a['email'], 'nom' => $a['nom'], 'role' => $a['role'], 'actif' => (bool) $a['actif'], 'vuLe' => $a['vu_le'] ?? null];
+    return ['id' => $a['id'], 'email' => $a['email'], 'nom' => $a['nom'], 'role' => $a['role'], 'actif' => (bool) $a['actif'], 'vuLe' => $a['vu_le'] ?? null, 'deuxFacteurs' => !empty($a['totp_actif'])];
 }
 
 function ouvrirSessionAdmin(array $a): array
@@ -95,6 +95,13 @@ function routeAdminConnexion(): never
         $bloque = noterEchec($cleEmail);
         $bloque = noterEchec($cleIp, 20) || $bloque;
         throw new ErreurApi($bloque ? 'Trop d’essais : réessayez dans ' . MINUTES_BLOCAGE . ' minutes.' : 'E-mail ou mot de passe incorrect', $bloque ? 429 : 401);
+    }
+    // Double authentification activée : le mot de passe ne suffit pas, il faut encore le code à 6 chiffres (étape suivante : admin-2fa.php)
+    if (!empty($a['totp_actif'])) {
+        $defi = bin2hex(random_bytes(24));
+        requete('DELETE FROM defis_admin WHERE expire_le < ?', [maintenant()]);
+        requete('INSERT INTO defis_admin (jeton_hash, admin_id, expire_le, essais) VALUES (?, ?, ?, 0)', [hash('sha256', $defi), $a['id'], maintenant(300)]);
+        repondre(['ok' => true, 'deuxFacteurs' => true, 'defi' => $defi]);
     }
     effacerEchecs($cleEmail);
     journaliser(null, $a['id'], 'admin-connexion');
@@ -453,6 +460,12 @@ function routeAdminEquipeEnregistrer(): never
         requete('UPDATE admins SET email = ?, nom = ?, role = ?, actif = ? WHERE id = ?', [$email, $nom, $role, $actif ? 1 : 0, $id]);
         if ($mdp !== '') { verifierMotDePasse($mdp); requete('UPDATE admins SET mdp_hash = ? WHERE id = ?', [password_hash($mdp, PASSWORD_DEFAULT), $id]); }
         if (!$actif || $mdp !== '') requete('DELETE FROM jetons_admin WHERE admin_id = ?', [$id]);
+        // Un administrateur a perdu son téléphone et ses codes de secours : un autre administrateur retire sa double authentification (il la réactive ensuite)
+        if (!empty($e['reinitialiser2fa']) && $id !== $moi['id']) {
+            requete('UPDATE admins SET totp_secret = NULL, totp_actif = 0, totp_dernier = NULL, codes_secours = NULL WHERE id = ?', [$id]);
+            requete('DELETE FROM jetons_admin WHERE admin_id = ?', [$id]);
+            journaliser(null, $moi['id'], 'admin-2fa-reinitialisee', ['compte' => $email]);
+        }
     } else {
         verifierMotDePasse($mdp);
         $id = nouvelId('a');

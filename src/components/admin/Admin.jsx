@@ -28,6 +28,7 @@ import { VueVisites } from './Visites';
 import { VuePoints } from './Points';
 import { ExportBase } from './ExportBase';
 import { DiagnosticNotifications } from './DiagnosticNotifications';
+import { DoubleAuthentification } from './DoubleAuthentification';
 import { VueALaUne } from './ALaUne';
 import CarteProfil from '@/components/CarteProfil';
 import { telechargerFacture } from '@/lib/export/telecharger-facture';
@@ -100,21 +101,43 @@ function ConnexionAdmin({ surConnexion }) {
   const [f, setF] = useState({ email: '', motDePasse: '' });
   const [erreur, setErreur] = useState('');
   const [enCours, setEnCours] = useState(false);
+  const [defi, setDefi] = useState(null); // double authentification : { defi } en attente du code
+  const [code, setCode] = useState('');
   const valider = async (e) => {
     e.preventDefault();
     setEnCours(true);
-    try { surConnexion(await appelApi('POST', '/admin/connexion', f)); } catch (err) { setErreur(err.message); }
+    setErreur('');
+    try {
+      if (defi) {
+        surConnexion(await appelApi('POST', '/admin/connexion/code', { defi, code }));
+      } else {
+        const r = await appelApi('POST', '/admin/connexion', f);
+        if (r.deuxFacteurs) { setDefi(r.defi); setCode(''); } else surConnexion(r);
+      }
+    } catch (err) {
+      setErreur(err.message);
+      if (defi && /recommencez|expiré/i.test(err.message)) { setDefi(null); setF((x) => ({ ...x, motDePasse: '' })); }
+    }
     setEnCours(false);
   };
   return (
     <Cadre>
       <h2>Espace équipe</h2>
-      <p className="petit muet">Gestion des commerces, abonnements, messages et offres.</p>
+      <p className="petit muet">{defi ? 'Double authentification : entrez le code à 6 chiffres de votre application d’authentification.' : 'Gestion des commerces, abonnements, messages et offres.'}</p>
       <form className="pile" onSubmit={valider}>
-        <label className="champ"><span>E-mail</span><input type="email" autoComplete="username" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} autoFocus /></label>
-        <label className="champ"><span>Mot de passe</span><input type="password" autoComplete="current-password" value={f.motDePasse} onChange={(e) => setF({ ...f, motDePasse: e.target.value })} /></label>
+        {!defi ? (
+          <>
+            <label className="champ"><span>E-mail</span><input type="email" autoComplete="username" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} autoFocus /></label>
+            <label className="champ"><span>Mot de passe</span><input type="password" autoComplete="current-password" value={f.motDePasse} onChange={(e) => setF({ ...f, motDePasse: e.target.value })} /></label>
+          </>
+        ) : (
+          <>
+            <label className="champ"><span>Code à 6 chiffres (ou code de secours)</span><input inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} autoFocus maxLength={14} /></label>
+            <button type="button" className="btn fantome petit" onClick={() => { setDefi(null); setErreur(''); }}>← Retour</button>
+          </>
+        )}
         {erreur && <p className="alerte">{erreur}</p>}
-        <button className="btn bloc" disabled={enCours}>{enCours ? 'Connexion…' : 'Se connecter'}</button>
+        <button className="btn bloc" disabled={enCours}>{enCours ? 'Connexion…' : defi ? 'Valider le code' : 'Se connecter'}</button>
       </form>
       <p className="tres-petit muet">Commerçant, vendeur ou commercial ? <a className="lien" href={chemin('/app/')}>Connexion Kaislo →</a></p>
     </Cadre>
@@ -267,6 +290,7 @@ function TableauAdmin({ admin, jeton, surDeconnexion }) {
                       { cle: 'email', libelle: 'E-mail de connexion', lecture: true, aide: 'Cet e-mail sert à vous connecter : il ne change pas ici.' },
                     ]}
                     enregistrer={async (ch) => { try { await ctx.api('POST', '/admin/profil', ch); return null; } catch (err) { return err.message; } }} />
+                  <DoubleAuthentification ctx={ctx} admin={admin} />
                   <CarteProfil titre="Changer mon mot de passe" valeurs={{}}
                     champs={[
                       { cle: 'motDePasseActuel', libelle: 'Mot de passe actuel', type: 'motdepasse', autoComplete: 'current-password' },
@@ -1318,7 +1342,7 @@ function VueEquipe({ ctx }) {
               <span className="avatar gerant">{initiales(a.nom)}</span>
               <span className="grandit">
                 <b className="bloc-texte">{a.nom} {a.id === ctx.admin.id ? <span className="badge">vous</span> : null}</b>
-                <span className="tres-petit muet">{a.email} · dernière connexion {a.vuLe ? formatDate(a.vuLe) : '—'}</span>
+                <span className="tres-petit muet">{a.email} · dernière connexion {a.vuLe ? formatDate(a.vuLe) : '—'} · {a.deuxFacteurs ? 'double authentification activée' : 'sans double authentification'}</span>
               </span>
               <span className={`badge ${a.role === 'admin' ? 'safran' : 'gris'}`}>{a.role === 'admin' ? 'Administrateur' : 'Support'}{a.actif ? '' : ' · désactivé'}</span>
             </button>
@@ -1340,6 +1364,7 @@ function VueEquipe({ ctx }) {
               <input type="password" autoComplete="new-password" value={edition.motDePasse} onChange={(e) => setEdition({ ...edition, motDePasse: e.target.value })} />
             </label>
             {edition.id && <label className="case-accord"><input type="checkbox" checked={edition.actif} onChange={(e) => setEdition({ ...edition, actif: e.target.checked })} /><span>Compte actif</span></label>}
+            {edition.id && edition.id !== ctx.admin.id && edition.deuxFacteurs && <label className="case-accord"><input type="checkbox" checked={!!edition.reinitialiser2fa} onChange={(e) => setEdition({ ...edition, reinitialiser2fa: e.target.checked })} /><span>Retirer sa double authentification (téléphone et codes de secours perdus) : la personne la réactive ensuite elle-même</span></label>}
             {erreur && <p className="alerte">{erreur}</p>}
           </div>
         </Feuille>
