@@ -8,7 +8,7 @@
 // ET écrire l'ALTER TABLE correspondant dans migrer() (bases déjà installées).
 // ------------------------------------------------------------
 
-const VERSION_BASE = 71;
+const VERSION_BASE = 72;
 
 // Types « neutres », traduits pour MySQL ou SQLite
 //   ID : identifiant texte · TEXTE : texte court · LONG : texte long (JSON) · ENTIER · MONTANT · DATE (texte ISO)
@@ -134,12 +134,18 @@ const STRUCTURE = [
         'colonnes' => [
             'id' => 'ID', 'email' => 'VARCHAR(190)', 'nom' => 'TEXTE', 'mdp_hash' => 'TEXTE', 'cree_le' => 'DATE',
             'role' => 'VARCHAR(20)', 'actif' => 'ENTIER', 'vu_le' => 'DATE', // role : 'admin' (tout) ou 'support' (messages, consultation)
+            'totp_secret' => 'VARCHAR(64)', 'totp_actif' => 'ENTIER', 'totp_dernier' => 'ENTIER', 'codes_secours' => 'LONG', // double authentification (lib/admin-2fa.php)
         ],
         'cle' => ['id'], 'uniques' => [['email']], 'index' => [],
     ],
     // Sessions de l'espace Kaislo (8 heures, empreinte du jeton seulement)
     'jetons_admin' => [
         'colonnes' => ['jeton_hash' => 'VARCHAR(64)', 'admin_id' => 'ID', 'cree_le' => 'DATE', 'expire_le' => 'DATE', 'appareil' => 'TEXTE'],
+        'cle' => ['jeton_hash'], 'uniques' => [], 'index' => [['admin_id']],
+    ],
+    // Connexion à l'espace Kaislo en cours (mot de passe bon, code de la double authentification attendu) : 5 minutes, 5 essais
+    'defis_admin' => [
+        'colonnes' => ['jeton_hash' => 'VARCHAR(64)', 'admin_id' => 'ID', 'expire_le' => 'DATE', 'essais' => 'ENTIER'],
         'cle' => ['jeton_hash'], 'uniques' => [], 'index' => [['admin_id']],
     ],
     // Messagerie entre chaque commerce et l'équipe Kaislo
@@ -845,6 +851,12 @@ function migrer(PDO $pdo, string $driver): void
         $essayer("ALTER TABLE commandes_en_ligne ADD COLUMN remise_points $montant NULL");
         $essayer("ALTER TABLE commandes_en_ligne ADD COLUMN frais_offerts $montant NULL");
         $essayer("ALTER TABLE commandes_en_ligne ADD COLUMN points_regle_le $date NULL");
+    }
+    if ($version >= 1 && $version < 72) {
+        $essayer('ALTER TABLE admins ADD COLUMN totp_secret VARCHAR(64) NULL');
+        $essayer('ALTER TABLE admins ADD COLUMN totp_actif INTEGER NULL');
+        $essayer('ALTER TABLE admins ADD COLUMN totp_dernier INTEGER NULL');
+        $essayer('ALTER TABLE admins ADD COLUMN codes_secours ' . typeSql('LONG', $driver) . ' NULL');
     }
     if ($version >= 1 && $version < 71) {
         $essayer('ALTER TABLE boutiques ADD COLUMN moyens_paiement ' . typeSql('LONG', $driver) . ' NULL');
