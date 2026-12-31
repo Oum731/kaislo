@@ -18,7 +18,7 @@ Revue du code et du site en ligne. Rien ici n'est une garantie : c'est ce qui a 
 - Les appels du serveur vers le service de notification et vers la recherche d'adresse **ne suivent plus de redirection** (défense en profondeur contre une redirection vers une adresse interne).
 
 ## Reste à faire, par priorité
-1. **Double authentification de l'espace Kaislo (priorité n° 1).** Le compte administrateur peut tout faire : voir les commerces, valider des paiements, télécharger la copie complète de la base. Un mot de passe volé suffit aujourd'hui. À faire : code à 6 chiffres (application d'authentification) en plus du mot de passe, avec codes de secours.
+1. **Double authentification de l'espace Kaislo : faite (31 décembre 2026), facultative par compte.** Reste à **l'activer sur chaque compte de l'équipe** (Mon profil → Double authentification) et à vérifier que tous les administrateurs l'ont fait. Voir la section ci-dessous.
 2. **Protéger vos comptes d'hébergement, pas seulement l'application.** Ce sont les voies d'attaque les plus courantes :
    - activer la double authentification sur le compte **GitHub** (le dépôt déploie le site en production) et sur le compte **Hostinger** ;
    - un mot de passe unique et long pour chacun, dans un gestionnaire de mots de passe ;
@@ -29,6 +29,14 @@ Revue du code et du site en ligne. Rien ici n'est une garantie : c'est ce qui a 
 6. **CSP** : `script-src 'unsafe-inline'` est nécessaire au site actuel (pages générées par Next.js). Le retirer demande des empreintes (nonces) à chaque page.
 7. **HSTS** : ajouter `includeSubDomains` (et `preload`) seulement après avoir vérifié qu'aucun sous-domaine ne reste en HTTP.
 8. **Pare-feu devant le site** (service de filtrage des robots et des attaques) : utile à partir d'un certain trafic ; ce n'est pas un réglage du dépôt.
+
+## Double authentification de l'espace Kaislo
+- **Activer** (chaque membre de l'équipe, une fois) : Mon profil → « Activer la double authentification » → scanner le code QR avec une application d'authentification (Google Authenticator, Microsoft Authenticator, Aegis…) → taper le code à 6 chiffres et le mot de passe → **noter les 8 codes de secours** (montrés une seule fois).
+- **Se connecter ensuite** : e-mail et mot de passe, puis le code à 6 chiffres (ou un code de secours, utilisable une fois). La connexion en cours expire après 5 minutes et 5 essais.
+- **Téléphone perdu, codes de secours perdus** : un **autre administrateur** ouvre Équipe → le compte → coche « Retirer sa double authentification » → Enregistrer ; la personne la réactive ensuite.
+- **Si c'est le seul administrateur qui est bloqué** : dans phpMyAdmin, table `admins`, ligne de ce compte : mettre `totp_actif` à `0` (et vider `totp_secret`), puis se reconnecter avec le mot de passe. Garder cette procédure à portée de main.
+- La clé secrète de chaque compte est gardée dans la base ; les codes de secours sont gardés sous forme d'empreintes. Un code ne marche qu'une fois.
+- Pas encore imposée : rien n'oblige un compte à l'activer. À rendre obligatoire quand toute l'équipe l'aura fait.
 
 ## À contrôler régulièrement
 - `/api/sante` : `integrite` doit rester « ok » ; l'alerte « Panne détectée » prévient en cas de problème.
